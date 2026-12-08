@@ -1,0 +1,375 @@
+/**
+ * The organizer's own state, kept outside the shipped workspace store:
+ *  - folders and which Workspace sits in which folder (saved on the Host, so
+ *    every browser window sees the same layout; cached in localStorage so the
+ *    first paint does not wait for the network);
+ *  - the git status of every Workspace (polled from the Host);
+ *  - which dialog is open.
+ *
+ * Every store is a tiny "observable": `get()` returns an immutable snapshot and
+ * `subscribe()` tells React when it changed. Components read them with
+ * `useSyncExternalStore`, so a change re-renders only what reads it.
+ */
+import { useSyncExternalStore } from 'react'
+import { api, type Folder, type OrganizerState, type RepoStatus, type StatusPayload, type WorkspaceGit } from './api.ts'
+
+/* ------------------------------------------------------------------ */
+/* A minimal observable                                                */
+/* ------------------------------------------------------------------ */
+
+export interface Observable<T> {
+  get(): T
+  set(next: T): void
+  subscribe(listener: () => void): () => void
+}
+
+export function observable<T>(initial: T): Observable<T> {
+  let value = initial
+  const listeners = new Set<() => void>()
+  return {
+    get: () => value,
+    set(next) {
+      if (Object.is(next, value)) return
+      value = next
+      for (const listener of [...listeners]) listener()
+    },
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    },
+  }
+}
+
+export function useObservable<T>(source: Observable<T>): T {
+  return useSyncExternalStore(source.subscribe, source.get, source.get)
+}
+
+/* ------------------------------------------------------------------ */
+/* Folder layout                                                       */
+/* ------------------------------------------------------------------ */
+
+const CACHE_KEY = 'b-dsh-workspace-organizer.state.v1'
+const EMPTY: OrganizerState = { version: 1, folders: [], placement: {}, folderExpanded: {}, sectionCollapsed: false }
+
+function sanitize(raw: unknown): OrganizerState {
+  if (typeof raw !== 'object' || raw === null) return EMPTY
+  const input = raw as Partial<OrganizerState>
+  const folders = Array.isArray(input.folders)
+    ? input.folders.filter((f): f is Folder => typeof f === 'object' && f !== null
+      && typeof f.id === 'string' && typeof f.name === 'string'
+      && (f.parentId === null || typeof f.parentId === 'string') && typeof f.order === 'number')
+    : []
+  const ids = new Set(folders.map(f => f.id))
+  // A folder whose parent vanished moves to the top level instead of disappearing.
+  const repaired = folders.map(f => (f.parentId !== null && !ids.has(f.parentId) ? { ...f, parentId: null } : f))
+  const placement: Record<string, string> = {}
+  if (typeof input.placement === 'object' && input.placement !== null) {
+    for (const [workspaceId, folderId] of Object.entries(input.placement)) {
+      if (typeof folderId === 'string' && ids.has(folderId)) placement[workspaceId] = folderId
+    }
+  }
+  const folderExpanded: Record<string, boolean> = {}
+  if (typeof input.folderExpanded === 'object' && input.folderExpanded !== null) {
+    for (const [id, open] of Object.entries(input.folderExpanded)) {
+      if (typeof open === 'boolean' && ids.has(id)) folderExpanded[id] = open
+    }
+  }
+  return { version: 1, folders: repaired, placement, folderExpanded, sectionCollapsed: input.sectionCollapsed === true }
+}
+
+function readCache(): OrganizerState {
+  try {
+    const raw = globalThis.localStorage?.getItem(CACHE_KEY)
+    return raw == null ? EMPTY : sanitize(JSON.parse(raw))
+  } catch {
+    return EMPTY
+  }
+}
+
+export const layout = observable<OrganizerState>(readCache())
+
+let saveTimer: ReturnType<typeof setTimeout> | undefined
+let hostAvailable = true
+
+/** Replace the layout, cache it, and save it on the Host shortly after. */
+function commit(next: OrganizerState): void {
+  const clean = sanitize(next)
+  layout.set(clean)
+  try { globalThis.localStorage?.setItem(CACHE_KEY, JSON.stringify(clean)) } catch { /* storage full or blocked */ }
+  if (!hostAvailable) return
+  if (saveTimer !== undefined) clearTimeout(saveTimer)
+  saveTimer = setTimeout(() => {
+    saveTimer = undefined
+    api.writeState(layout.get()).catch((error: unknown) => {
+      console.warn('[b-dsh-workspace-organizer] could not save the folder layout on the Host', error)
+    })
+  }, 400)
+}
+
+/** Load the Host copy once; it wins over the local cache. */
+export async function loadLayout(): Promise<void> {
+  try {
+    const state = await api.readState()
+    const clean = sanitize(state)
+    layout.set(clean)
+    try { globalThis.localStorage?.setItem(CACHE_KEY, JSON.stringify(clean)) } catch { /* ignore */ }
+    hostAvailable = true
+  } catch (error) {
+    hostAvailable = false
+    console.warn('[b-dsh-workspace-organizer] Host layout unavailable; using this browser\'s copy', error)
+  }
+}
+
+export function flushLayout(): void {
+  if (saveTimer === undefined) return
+  clearTimeout(saveTimer)
+  saveTimer = undefined
+  api.writeState(layout.get()).catch(() => { /* best effort while unloading */ })
+}
+
+function newId(): string {
+  return `f-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
+}
+
+/** All folder ids below `id` (not including it). */
+export function descendantsOf(state: OrganizerState, id: string): Set<string> {
+  const out = new Set<string>()
+  const walk = (parent: string): void => {
+    for (const folder of state.folders) {
+      if (folder.parentId === parent && !out.has(folder.id)) {
+        out.add(folder.id)
+        walk(folder.id)
+      }
+    }
+  }
+  walk(id)
+  return out
+}
+
+/** Folders under one parent, in display order. */
+export function childFolders(state: OrganizerState, parentId: string | null): Folder[] {
+  return state.folders
+    .filter(folder => folder.parentId === parentId)
+    .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
+}
+
+/** "Research / Protein design" style label for menus. */
+export function folderPath(state: OrganizerState, id: string): string {
+  const names: string[] = []
+  const byId = new Map(state.folders.map(f => [f.id, f]))
+  for (let folder = byId.get(id); folder !== undefined; folder = folder.parentId === null ? undefined : byId.get(folder.parentId)) {
+    names.unshift(folder.name)
+    if (names.length > 32) break
+  }
+  return names.join(' / ')
+}
+
+export const folders = {
+  create(name: string, parentId: string | null, placeWorkspaceId?: string): string {
+    const state = layout.get()
+    const id = newId()
+    const siblings = childFolders(state, parentId)
+    const order = siblings.length === 0 ? 0 : Math.max(...siblings.map(f => f.order)) + 1
+    const placement = placeWorkspaceId === undefined ? state.placement : { ...state.placement, [placeWorkspaceId]: id }
+    const folderExpanded = parentId === null ? state.folderExpanded : { ...state.folderExpanded, [parentId]: true }
+    commit({ ...state, folders: [...state.folders, { id, name: name.trim(), parentId, order }], placement, folderExpanded })
+    return id
+  },
+  rename(id: string, name: string): void {
+    const state = layout.get()
+    commit({ ...state, folders: state.folders.map(f => (f.id === id ? { ...f, name: name.trim() } : f)) })
+  },
+  /** Delete one folder; its subfolders and Workspaces move up to its parent. */
+  remove(id: string): void {
+    const state = layout.get()
+    const target = state.folders.find(f => f.id === id)
+    if (target === undefined) return
+    const parent = target.parentId
+    const nextFolders = state.folders
+      .filter(f => f.id !== id)
+      .map(f => (f.parentId === id ? { ...f, parentId: parent } : f))
+    const placement: Record<string, string> = {}
+    for (const [workspaceId, folderId] of Object.entries(state.placement)) {
+      if (folderId !== id) placement[workspaceId] = folderId
+      else if (parent !== null) placement[workspaceId] = parent
+    }
+    const { [id]: _dropped, ...folderExpanded } = state.folderExpanded
+    commit({ ...state, folders: nextFolders, placement, folderExpanded })
+  },
+  /** Move a folder under another (null = top level); refuses to create a loop. */
+  move(id: string, parentId: string | null): void {
+    const state = layout.get()
+    if (parentId === id || (parentId !== null && descendantsOf(state, id).has(parentId))) return
+    const siblings = childFolders(state, parentId).filter(f => f.id !== id)
+    const order = siblings.length === 0 ? 0 : Math.max(...siblings.map(f => f.order)) + 1
+    commit({ ...state, folders: state.folders.map(f => (f.id === id ? { ...f, parentId, order } : f)) })
+  },
+  /** Swap a folder with its neighbour among its siblings. */
+  shift(id: string, delta: -1 | 1): void {
+    const state = layout.get()
+    const target = state.folders.find(f => f.id === id)
+    if (target === undefined) return
+    const siblings = childFolders(state, target.parentId)
+    const index = siblings.findIndex(f => f.id === id)
+    const other = siblings[index + delta]
+    if (other === undefined) return
+    const renumbered = new Map(siblings.map((f, i) => [f.id, i]))
+    renumbered.set(id, index + delta)
+    renumbered.set(other.id, index)
+    commit({ ...state, folders: state.folders.map(f => (renumbered.has(f.id) ? { ...f, order: renumbered.get(f.id)! } : f)) })
+  },
+  place(workspaceId: string, folderId: string | null): void {
+    const state = layout.get()
+    const placement = { ...state.placement }
+    if (folderId === null) delete placement[workspaceId]
+    else placement[workspaceId] = folderId
+    const folderExpanded = folderId === null ? state.folderExpanded : { ...state.folderExpanded, [folderId]: true }
+    commit({ ...state, placement, folderExpanded })
+  },
+  setExpanded(id: string, expanded: boolean): void {
+    const state = layout.get()
+    commit({ ...state, folderExpanded: { ...state.folderExpanded, [id]: expanded } })
+  },
+  setSectionCollapsed(collapsed: boolean): void {
+    commit({ ...layout.get(), sectionCollapsed: collapsed })
+  },
+}
+
+/* ------------------------------------------------------------------ */
+/* Git status                                                          */
+/* ------------------------------------------------------------------ */
+
+export interface GitSnapshot {
+  phase: 'idle' | 'loading' | 'ready' | 'unavailable'
+  byWorkspace: Readonly<Record<string, WorkspaceGit>>
+  fetchIntervalMinutes: number
+  /** Repo path → a local action in flight from this window. */
+  pending: Readonly<Record<string, 'pull' | 'commit' | 'push' | 'refresh'>>
+}
+
+export const git = observable<GitSnapshot>({ phase: 'idle', byWorkspace: {}, fetchIntervalMinutes: 10, pending: {} })
+
+function applyStatus(payload: StatusPayload): void {
+  const current = git.get()
+  git.set({
+    ...current,
+    phase: 'ready',
+    byWorkspace: payload.workspaces ?? {},
+    fetchIntervalMinutes: payload.fetchIntervalMinutes ?? current.fetchIntervalMinutes,
+  })
+}
+
+/** Replace one repo inside the snapshot after an action answered with its fresh status. */
+function applyRepo(repo: RepoStatus): void {
+  const current = git.get()
+  const byWorkspace: Record<string, WorkspaceGit> = {}
+  for (const [id, workspace] of Object.entries(current.byWorkspace)) {
+    if (!workspace.repos.some(r => r.id === repo.id)) {
+      byWorkspace[id] = workspace
+      continue
+    }
+    const repos = workspace.repos.map(r => (r.id === repo.id ? repo : r))
+    byWorkspace[id] = { ...workspace, repos, summary: { state: worstState(repos.map(r => r.state)), repoCount: repos.length } }
+  }
+  git.set({ ...current, byWorkspace })
+}
+
+const SEVERITY = ['error', 'conflict', 'diverged', 'behind', 'dirty', 'ahead', 'no-upstream', 'no-remote', 'clean', 'none'] as const
+
+export function worstState(states: readonly string[]): WorkspaceGit['summary']['state'] {
+  let best: number = SEVERITY.length - 1
+  for (const state of states) {
+    const rank = SEVERITY.indexOf(state as typeof SEVERITY[number])
+    if (rank !== -1 && rank < best) best = rank
+  }
+  return SEVERITY[best]
+}
+
+function setPending(repo: string, kind: GitSnapshot['pending'][string] | null): void {
+  const current = git.get()
+  const pending = { ...current.pending }
+  if (kind === null) delete pending[repo]
+  else pending[repo] = kind
+  git.set({ ...current, pending })
+}
+
+let polling: AbortController | undefined
+
+export async function pollStatus(): Promise<void> {
+  polling?.abort()
+  const controller = new AbortController()
+  polling = controller
+  if (git.get().phase === 'idle') git.set({ ...git.get(), phase: 'loading' })
+  try {
+    applyStatus(await api.status(controller.signal))
+  } catch (error) {
+    if (controller.signal.aborted) return
+    if (git.get().phase !== 'ready') git.set({ ...git.get(), phase: 'unavailable' })
+    console.warn('[b-dsh-workspace-organizer] git status unavailable', error)
+  }
+}
+
+/** Start polling while the page is visible; returns the stop function. */
+export function startPolling(intervalMs = 20_000): () => void {
+  void pollStatus()
+  const timer = setInterval(() => {
+    if (document.visibilityState === 'visible') void pollStatus()
+  }, intervalMs)
+  const onVisible = (): void => { if (document.visibilityState === 'visible') void pollStatus() }
+  document.addEventListener('visibilitychange', onVisible)
+  return () => {
+    clearInterval(timer)
+    document.removeEventListener('visibilitychange', onVisible)
+    polling?.abort()
+  }
+}
+
+export interface ActionOutcome { ok: boolean; output: string }
+
+async function runAction(repo: string, kind: 'pull' | 'commit' | 'push', call: () => Promise<{ ok: boolean; output: string; repo?: RepoStatus }>): Promise<ActionOutcome> {
+  setPending(repo, kind)
+  try {
+    const result = await call()
+    if (result.repo !== undefined) applyRepo(result.repo)
+    return { ok: result.ok, output: result.output ?? '' }
+  } catch (error) {
+    return { ok: false, output: error instanceof Error ? error.message : String(error) }
+  } finally {
+    setPending(repo, null)
+    void pollStatus()
+  }
+}
+
+export const gitActions = {
+  pull: (repo: string) => runAction(repo, 'pull', () => api.pull(repo)),
+  push: (repo: string) => runAction(repo, 'push', () => api.push(repo)),
+  commit: (repo: string, message: string) => runAction(repo, 'commit', () => api.commit(repo, message)),
+  async refresh(workspaceId?: string, fetchRemote = true): Promise<void> {
+    try {
+      applyStatus(await api.refresh(workspaceId, fetchRemote))
+    } catch (error) {
+      console.warn('[b-dsh-workspace-organizer] refresh failed', error)
+    }
+  },
+}
+
+export function findRepo(path: string): RepoStatus | undefined {
+  for (const workspace of Object.values(git.get().byWorkspace)) {
+    const repo = workspace.repos.find(r => r.id === path)
+    if (repo !== undefined) return repo
+  }
+  return undefined
+}
+
+/* ------------------------------------------------------------------ */
+/* Dialogs                                                             */
+/* ------------------------------------------------------------------ */
+
+export type DialogRequest =
+  | { kind: 'commit'; repo: string; repoLabel: string; pushAfter?: boolean }
+  | { kind: 'folder-new'; parentId: string | null; placeWorkspaceId?: string }
+  | { kind: 'folder-rename'; folderId: string }
+  | { kind: 'folder-delete'; folderId: string }
+  | { kind: 'git-output'; title: string; output: string }
+
+export const dialog = observable<DialogRequest | null>(null)

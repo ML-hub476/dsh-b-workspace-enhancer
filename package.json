@@ -1,0 +1,64 @@
+{
+  "name": "@ml-hub476/b-dsh-workspace-organizer",
+  "version": "0.1.0",
+  "private": false,
+  "description": "B-dsh Workspace Organizer — a foldable Workspaces section with your own nested folders, plus git status and Update / Commit / Push for every workspace.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "host",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "sidebar",
+    "workspace",
+    "folders",
+    "git"
+  ],
+  "license": "MIT",
+  "author": "Bing Dai",
+  "engines": {
+    "dsh": ">=0.2.2-0 <0.3.0"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "test": "node test/host.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-context-menu",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "devDependencies": {
+    "clsx": "^2.1.1",
+    "esbuild": "^0.25.12"
+  }
+}

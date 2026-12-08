@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "B-dsh Workspace organizer",
+    "description": "Fold the Workspaces section, sort workspaces into your own nested folders, and see each workspace's git state at a glance: up to date, update available, uncommitted changes or unpushed commits. Update, Commit and Push from the status chip or the workspace menu. Pulls are fast-forward only and pushes are never forced.",
+    "detail": "docs/DETAIL.md"
+  }
+}

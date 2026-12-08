@@ -1,0 +1,152 @@
+/* B-dsh Workspace Organizer — styles for the pieces it adds.
+   Every class starts with `bwo-`; colours come only from DSH theme tokens. */
+
+/* ---- Section fold ------------------------------------------------- */
+.bwo-sectionFold {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  padding: 0 4px 0 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: var(--dsw-radius-sm);
+}
+.bwo-sectionFold > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bwo-sectionFold:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+@media (hover: hover) {
+  .bwo-sectionFold:hover { color: var(--dsw-alias-label-secondary); }
+}
+.bwo-sectionArrow {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  transition: transform 150ms ease-in-out;
+}
+.bwo-sectionArrowOpen { transform: rotate(90deg); }
+
+/* ---- Git chip ----------------------------------------------------- */
+.bwo-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 18px;
+  padding: 0 5px;
+  margin-inline-start: 2px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  color: var(--dsw-alias-label-secondary);
+}
+.bwo-badgeStatic { cursor: default; }
+.bwo-badge:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 0; }
+@media (hover: hover) {
+  .bwo-badge:not(.bwo-badgeStatic):hover {
+    background: var(--dsw-alias-bg-layer-2);
+  }
+}
+.bwo-token { display: inline-flex; align-items: center; gap: 1px; }
+.bwo-count { opacity: 0.7; }
+
+.bwo-tone-ok { color: var(--dsw-alias-state-success-primary); }
+.bwo-tone-info { color: var(--dsw-alias-brand-primary); }
+.bwo-tone-warn { color: var(--dsw-alias-state-warn-primary); }
+.bwo-tone-bad { color: var(--dsw-alias-state-error-primary); }
+.bwo-tone-quiet { color: var(--dsw-alias-label-secondary); }
+/* An all-clear chip stays quiet until you look for it. */
+.bwo-tone-ok.bwo-badge { opacity: 0.75; }
+
+.bwo-spin { animation: bwo-spin 0.9s linear infinite; }
+@keyframes bwo-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bwo-spin { animation: none; } }
+
+/* ---- Folder rows -------------------------------------------------- */
+.bwo-folderIcon { color: var(--dsw-alias-label-secondary); }
+.bwo-folderTitle { font-weight: 500; }
+.bwo-folderCount {
+  flex: none;
+  font-size: 11px;
+  color: var(--dsw-alias-label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.bwo-dropTarget {
+  background-color: var(--dsw-alias-bg-layer-2);
+  box-shadow: inset 0 0 0 1px var(--dsw-alias-brand-primary);
+}
+
+/* ---- Dialogs ------------------------------------------------------ */
+.bwo-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+}
+.bwo-input:focus { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -1px; }
+.bwo-textarea { resize: vertical; min-height: 64px; }
+.bwo-commit { display: flex; flex-direction: column; gap: 10px; }
+.bwo-files {
+  list-style: none;
+  margin: 0;
+  padding: 6px 8px;
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
+  font-size: 12px;
+  line-height: 20px;
+}
+.bwo-file { display: flex; gap: 8px; min-width: 0; }
+.bwo-fileKind {
+  flex: none;
+  width: 14px;
+  text-align: center;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.bwo-kind-modified, .bwo-kind-renamed { color: var(--dsw-alias-state-warn-primary); }
+.bwo-kind-added, .bwo-kind-untracked { color: var(--dsw-alias-state-success-primary); }
+.bwo-kind-deleted, .bwo-kind-conflict { color: var(--dsw-alias-state-error-primary); }
+.bwo-filePath {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.bwo-muted { color: var(--dsw-alias-label-secondary); font-size: 13px; }
+.bwo-error { color: var(--dsw-alias-state-error-primary); font-size: 13px; }
+.bwo-output {
+  margin: 0;
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12px;
+  line-height: 18px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--dsw-alias-label-primary);
+}
+.bwo-danger { color: var(--dsw-alias-state-error-primary); }
+
+/* ---- Menu glyphs -------------------------------------------------- */
+.bwo-menuIcon { display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; }
