@@ -19,6 +19,8 @@ import { registerMenus } from '../organizer/menus.ts'
 import { en, followLocale, NS, runtime, zh } from '../organizer/runtime.ts'
 import { flushLayout, loadLayout, startPolling } from '../organizer/stores.ts'
 import { OrganizerDialogs } from '../organizer/ui.tsx'
+import { GitGuideArt, GitPanelBody, PANEL_ID, PANEL_KIND, SessionGitChip } from '../organizer/panel.tsx'
+import { tr } from '../organizer/runtime.ts'
 
 export const name = 'b-dsh-workspace-organizer'
 export const inject = ['slots', 'contextMenus', 'locale']
@@ -118,6 +120,31 @@ export function apply(ctx: Ctx): void {
     slots.inject('shell.overlay', () => slots.register({ name: 'shell.overlay', id: 'b-organizer.dialogs' }, OrganizerDialogs))
   } catch (error) {
     console.warn('[b-dsh-workspace-organizer] overlay seat unavailable', error)
+  }
+
+  // Right sidebar: a "Git changes" page tied to the open session.
+  const tabs = ctx.get('sidebarRightTabs') as { register(definition: Record<string, unknown>): Dispose } | undefined
+  if (tabs !== undefined) {
+    ctx.effect(() => tabs.register({
+      id: PANEL_ID,
+      kind: PANEL_KIND,
+      priority: 'extension',
+      title: () => tr('panel.title'),
+      guide: [{ id: 'changes', order: 35, title: () => tr('panel.title'), description: () => tr('panel.guide'), icon: GitGuideArt }],
+    }), 'b-organizer: git page type')
+    try {
+      slots.inject('sidebar.right.pane.tab', () => slots.register({ name: 'sidebar.right.pane.tab', key: PANEL_ID }, GitPanelBody))
+    } catch (error) {
+      console.warn('[b-dsh-workspace-organizer] right sidebar seat unavailable', error)
+    }
+  }
+  // Session header: a git chip that opens that page.
+  try {
+    slots.inject('conversation.session.header.utilities', () => slots.register(
+      { name: 'conversation.session.header.utilities', id: 'b-organizer.git-chip', order: 40 }, SessionGitChip,
+    ))
+  } catch (error) {
+    console.warn('[b-dsh-workspace-organizer] session header seat unavailable', error)
   }
 
   // Seat swap.

@@ -26,7 +26,7 @@ __export(index_exports, {
   name: () => name
 });
 module.exports = __toCommonJS(index_exports);
-var import_react8 = require("react");
+var import_react9 = require("react");
 
 // src/browser/rows/WorkspaceBrowser.tsx
 var import_react7 = require("react");
@@ -870,9 +870,25 @@ function assertNever(value, context) {
   throw new Error(`unreachable variant${context ? ` in ${context}` : ""}: ${rendered}`);
 }
 
+// src/vendor/util-workspace-path/file-address.ts
+var FILE_ADDRESS_PREFIX = "dsh-resource://file/";
+function encodeSegment(segment) {
+  return encodeURIComponent(segment).replace(/%3A/gi, ":");
+}
+function encodePath(path) {
+  return path.split("/").map(encodeSegment).join("/");
+}
+function sessionFileAddress(sessionId, path) {
+  const normalized = path.replace(/\\/g, "/").replace(/^(?:\.\/)+/, "");
+  return `${FILE_ADDRESS_PREFIX}session/${encodeSegment(sessionId)}/${encodePath(normalized)}`;
+}
+
 // src/vendor/util-workspace-path/index.ts
 function isWindowsStylePath(value) {
   return /^[A-Za-z]:[/\\]/.test(value) || value.startsWith("\\\\");
+}
+function isAbsoluteWorkspacePath(path) {
+  return path.startsWith("/") || isWindowsStylePath(path);
 }
 function abbreviateHomePath(path, home) {
   if (home === void 0 || home === "") return path;
@@ -887,6 +903,14 @@ function workspaceTitleOf(path) {
   const trimmed = path.replace(/[/\\]+$/, "");
   const separator = Math.max(trimmed.lastIndexOf("/"), trimmed.lastIndexOf("\\"));
   return trimmed.slice(separator + 1);
+}
+function fileAddressFor(sessionId, cwd, path) {
+  const normalized = path.replace(/\\/g, "/");
+  if (!isAbsoluteWorkspacePath(normalized)) return sessionFileAddress(sessionId, normalized);
+  const root = cwd === void 0 ? "" : cwd.replace(/\\/g, "/").replace(/\/+$/, "");
+  if (root !== "" && normalized === root) return sessionFileAddress(sessionId, "");
+  if (root !== "" && normalized.startsWith(`${root}/`)) return sessionFileAddress(sessionId, normalized.slice(root.length + 1));
+  return sessionFileAddress(sessionId, normalized);
 }
 
 // src/browser/tree.ts
@@ -1262,6 +1286,8 @@ var api = {
   pull: (repo) => request("POST", "/pull", { repo }),
   push: (repo) => request("POST", "/push", { repo }),
   commit: (repo, message) => request("POST", "/commit", { repo, message }),
+  forPath: (path, signal) => request("GET", `/for-path?path=${encodeURIComponent(path)}`, void 0, signal),
+  diff: (repo, file, signal) => request("GET", `/diff?repo=${encodeURIComponent(repo)}&file=${encodeURIComponent(file)}`, void 0, signal),
   readState: () => request("GET", "/state"),
   writeState: (state) => request("PUT", "/state", state)
 };
@@ -1633,6 +1659,35 @@ var en = {
   "commit.confirm": "Commit",
   "commit.confirmPush": "Commit and push",
   "output.title": "Git said",
+  "panel.title": "Git changes",
+  "panel.guide": "What changed in this session's workspace, file by file, with Update, Commit and Push.",
+  "panel.openAria": "Open Git changes. {status}",
+  "panel.noSession": "Open a session to see its git changes.",
+  "panel.loading": "Reading git…",
+  "panel.outside": "This session's folder is not inside a registered workspace.",
+  "panel.noRepo": "No git repository in this workspace.",
+  "panel.repos": "Repositories in this workspace",
+  "panel.detached": "detached",
+  "panel.noChanges": "No uncommitted changes.",
+  "panel.group.conflict": "Conflicts",
+  "panel.group.staged": "Staged",
+  "panel.group.changed": "Changed",
+  "panel.group.new": "New files",
+  "panel.kind.modified": "M",
+  "panel.kind.added": "A",
+  "panel.kind.deleted": "D",
+  "panel.kind.renamed": "R",
+  "panel.kind.untracked": "N",
+  "panel.kind.conflict": "!",
+  "panel.openFile": "Open file",
+  "panel.openFileNamed": "Open {name}",
+  "panel.openFailed": "Could not open the file.",
+  "panel.diffOf": "Changes in {name}",
+  "panel.diffLoading": "Loading changes…",
+  "panel.binary": "Binary file — no text diff.",
+  "panel.tooBig": "File too large to show here.",
+  "panel.noDiff": "No line changes (only mode or rename).",
+  "panel.truncated": "…cut here — the change is too long to show in full.",
   "close": "Close",
   "cancel": "Cancel",
   "time.justNow": "just now",
@@ -1712,6 +1767,35 @@ var zh = {
   "commit.confirm": "提交",
   "commit.confirmPush": "提交并推送",
   "output.title": "Git 的输出",
+  "panel.title": "Git 改动",
+  "panel.guide": "这个会话所在工作区改了什么，逐个文件查看，并可更新、提交、推送。",
+  "panel.openAria": "打开 Git 改动。{status}",
+  "panel.noSession": "打开一个会话即可查看它的 git 改动。",
+  "panel.loading": "正在读取 git…",
+  "panel.outside": "这个会话的文件夹不在任何已登记的工作区里。",
+  "panel.noRepo": "这个工作区里没有 git 仓库。",
+  "panel.repos": "这个工作区里的仓库",
+  "panel.detached": "游离状态",
+  "panel.noChanges": "没有未提交的改动。",
+  "panel.group.conflict": "冲突",
+  "panel.group.staged": "已暂存",
+  "panel.group.changed": "已修改",
+  "panel.group.new": "新文件",
+  "panel.kind.modified": "改",
+  "panel.kind.added": "增",
+  "panel.kind.deleted": "删",
+  "panel.kind.renamed": "名",
+  "panel.kind.untracked": "新",
+  "panel.kind.conflict": "!",
+  "panel.openFile": "打开文件",
+  "panel.openFileNamed": "打开 {name}",
+  "panel.openFailed": "无法打开这个文件。",
+  "panel.diffOf": "{name} 的改动",
+  "panel.diffLoading": "正在读取改动…",
+  "panel.binary": "二进制文件——没有文字对比。",
+  "panel.tooBig": "文件太大，这里不显示。",
+  "panel.noDiff": "没有行内容改动（只改了权限或名字）。",
+  "panel.truncated": "……到此截断——改动太长，无法全部显示。",
   "close": "关闭",
   "cancel": "取消",
   "time.justNow": "刚刚",
@@ -4338,13 +4422,330 @@ function registerMenus(menus) {
   };
 }
 
-// src/client/index.tsx
+// src/organizer/panel.tsx
+var import_react8 = require("react");
 var import_jsx_runtime6 = require("react/jsx-runtime");
+var PANEL_KIND = "b-organizer-git";
+var PANEL_ID = "@ml-hub476/b-dsh-workspace-organizer/git";
+function useSessionGit(cwd, active) {
+  const [data, setData] = (0, import_react8.useState)({ phase: "loading", payload: null, error: null });
+  const [tick, setTick] = (0, import_react8.useState)(0);
+  const generation = useObservable(git);
+  const reload = (0, import_react8.useCallback)(() => {
+    setTick((n) => n + 1);
+  }, []);
+  (0, import_react8.useEffect)(() => {
+    if (cwd === void 0 || !active) return;
+    const controller = new AbortController();
+    api.forPath(cwd, controller.signal).then((payload) => {
+      setData({ phase: "ready", payload, error: null });
+    }).catch((error) => {
+      if (controller.signal.aborted) return;
+      setData((prev) => ({ ...prev, phase: prev.payload === null ? "error" : "ready", error: error instanceof Error ? error.message : String(error) }));
+    });
+    return () => {
+      controller.abort();
+    };
+  }, [cwd, active, tick, generation.byWorkspace]);
+  return { data, reload };
+}
+var GROUP_ORDER = ["conflict", "staged", "changed", "new"];
+function groupsOf(files) {
+  const out = /* @__PURE__ */ new Map();
+  const push = (group, file) => {
+    const list = out.get(group);
+    if (list === void 0) out.set(group, [file]);
+    else list.push(file);
+  };
+  for (const file of files) {
+    if (file.kind === "conflict") push("conflict", file);
+    else if (file.kind === "untracked") push("new", file);
+    else {
+      if (file.index !== "." && file.index !== "?" && file.index !== " ") push("staged", file);
+      if (file.worktree !== "." && file.worktree !== " ") push("changed", file);
+    }
+  }
+  return out;
+}
+function splitPath(path) {
+  const at = path.lastIndexOf("/");
+  return at === -1 ? { dir: "", name: path } : { dir: path.slice(0, at + 1), name: path.slice(at + 1) };
+}
+function DiffView({ repo, file }) {
+  const t = useTr();
+  const [state, setState] = (0, import_react8.useState)({ payload: null, error: null });
+  (0, import_react8.useEffect)(() => {
+    const controller = new AbortController();
+    api.diff(repo, file, controller.signal).then((payload) => {
+      setState({ payload, error: null });
+    }).catch((error) => {
+      if (!controller.signal.aborted) setState({ payload: null, error: error instanceof Error ? error.message : String(error) });
+    });
+    return () => {
+      controller.abort();
+    };
+  }, [repo, file]);
+  if (state.error !== null) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote bwo-error", children: state.error });
+  if (state.payload === null) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote", children: t("panel.diffLoading") });
+  const { diff, binary, truncated } = state.payload;
+  if (binary) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote", children: t("panel.binary") });
+  if (diff === "") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote", children: truncated ? t("panel.tooBig") : t("panel.noDiff") });
+  const lines = diff.split("\n").filter((line) => !/^(diff --git|index |--- |\+\+\+ |new file mode|deleted file mode|similarity index|rename (from|to) )/.test(line));
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-diff", role: "region", "aria-label": t("panel.diffOf", { name: file }), children: [
+    lines.map((line, index) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+      "div",
+      {
+        className: clsx_default(
+          "bwo-diffLine",
+          line.startsWith("@@") && "bwo-diffHunk",
+          line.startsWith("+") && "bwo-diffAdd",
+          line.startsWith("-") && "bwo-diffDel"
+        ),
+        children: line === "" ? " " : line
+      },
+      index
+    )),
+    truncated && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote", children: t("panel.truncated") })
+  ] });
+}
+function FileRow({ file, repo, open, onToggle, onOpenFile }) {
+  const t = useTr();
+  const { dir, name: name2 } = splitPath(file.path);
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("li", { className: "bwo-pFile", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: clsx_default("bwo-pFileRow", open && "bwo-pFileRowOpen"), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { type: "button", className: "bwo-pFileMain", "aria-expanded": open, onClick: onToggle, title: file.path, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: clsx_default("bwo-fileKind", `bwo-kind-${file.kind}`), children: t(`panel.kind.${file.kind}`) }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-pFileName", children: name2 }),
+        dir !== "" && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-pFileDir", children: dir })
+      ] }),
+      file.kind !== "deleted" && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "bwo-pIcon", title: t("panel.openFile"), "aria-label": t("panel.openFileNamed", { name: name2 }), onClick: onOpenFile, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("svg", { width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("path", { d: "M9 3 H13 V7 M13 3 L7.5 8.5 M11 9.5 V12.5 a.5 .5 0 0 1-.5.5 H3.5 a.5 .5 0 0 1-.5-.5 V5.5 a.5 .5 0 0 1 .5-.5 H6.5", fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) }) })
+    ] }),
+    open && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(DiffView, { repo, file: file.path })
+  ] });
+}
+function RepoSection({ repo, workspaceId, onChanged, onOpenFile }) {
+  const t = useTr();
+  const pending = useObservable(git).pending[repo.id];
+  const [files, setFiles] = (0, import_react8.useState)(null);
+  const [openFile, setOpenFile] = (0, import_react8.useState)(null);
+  const [checking, setChecking] = (0, import_react8.useState)(false);
+  const signature = `${repo.checkedAt ?? 0}:${changeCount(repo)}:${repo.ahead}:${repo.behind}`;
+  (0, import_react8.useEffect)(() => {
+    if (changeCount(repo) === 0) {
+      setFiles([]);
+      return;
+    }
+    const controller = new AbortController();
+    api.changes(repo.id, controller.signal).then((result) => {
+      setFiles(result.files);
+    }).catch(() => {
+      if (!controller.signal.aborted) setFiles(null);
+    });
+    return () => {
+      controller.abort();
+    };
+  }, [repo.id, signature]);
+  const busy = pending !== void 0 || repo.busy !== null || checking;
+  const label = repo.relative === "" ? repo.name : repo.relative;
+  const run = async (kind) => {
+    const result = kind === "pull" ? await gitActions.pull(repo.id) : await gitActions.push(repo.id);
+    notify(result.ok ? tr(`git.done.${kind}`, { name: label }) : tr(`git.failed.${kind}`, { name: label }), result.ok, result.ok ? void 0 : result.output);
+    onChanged();
+  };
+  const canPull = !busy && repo.upstream !== null && repo.behind > 0 && repo.state !== "conflict";
+  const canCommit = !busy && changeCount(repo) > 0 && repo.conflicted === 0;
+  const canPush = !busy && repo.hasRemote && !repo.detached && (repo.upstream === null || repo.ahead > 0) && repo.state !== "conflict";
+  const groups = (0, import_react8.useMemo)(() => groupsOf(files ?? []), [files]);
+  const busyText = pending !== void 0 ? tr(`git.busy.${pending === "refresh" ? "fetch" : pending}`) : repo.busy !== null ? tr(`git.busy.${repo.busy}`) : checking ? tr("git.busy.fetch") : null;
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "bwo-pRepo", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-pRepoHead", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-pRepoTitle", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-pRepoName", title: repo.path, children: label }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-pBranch", children: repo.detached ? t("panel.detached") : repo.branch ?? "—" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: clsx_default("bwo-badge", "bwo-badgeStatic"), children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(BadgeBody, { repos: [repo], busy }) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pStatus", children: busyText ?? repoDetailParts(repo).join(" · ") }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-pActions", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "bwo-pBtn", disabled: !canPull, onClick: () => {
+          void run("pull");
+        }, children: t("git.update") }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+          "button",
+          {
+            type: "button",
+            className: "bwo-pBtn bwo-pBtnPrimary",
+            disabled: !canCommit,
+            onClick: () => {
+              dialog.set({ kind: "commit", repo: repo.id, repoLabel: label });
+            },
+            children: t("git.commit")
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "bwo-pBtn", disabled: !canPush, onClick: () => {
+          void run("push");
+        }, children: t("git.push") }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+          "button",
+          {
+            type: "button",
+            className: "bwo-pBtn bwo-pBtnQuiet",
+            disabled: busy,
+            onClick: () => {
+              setChecking(true);
+              void gitActions.refresh(workspaceId, true).finally(() => {
+                setChecking(false);
+                onChanged();
+              });
+            },
+            children: t("git.check")
+          }
+        )
+      ] })
+    ] }),
+    changeCount(repo) === 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pEmpty", children: t("panel.noChanges") }) : files === null ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pEmpty", children: t("commit.loading") }) : GROUP_ORDER.filter((group) => groups.has(group)).map((group) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-pGroup", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-pGroupHead", children: [
+        t(`panel.group.${group}`),
+        " ",
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-pGroupCount", children: groups.get(group).length })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { className: "bwo-pFiles", children: groups.get(group).map((file) => {
+        const key = `${group}:${file.path}`;
+        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+          FileRow,
+          {
+            file,
+            repo: repo.id,
+            open: openFile === key,
+            onToggle: () => {
+              setOpenFile((current) => current === key ? null : key);
+            },
+            onOpenFile: () => {
+              onOpenFile(`${repo.path}/${file.path}`);
+            }
+          },
+          key
+        );
+      }) })
+    ] }, group)),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-pFoot", children: [
+      repo.lastFetchAt === null ? t("git.neverChecked") : t("git.lastChecked", { when: relativeTime(repo.lastFetchAt) }),
+      repo.remoteUrl !== null && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+        " · ",
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-pRemote", title: repo.remoteUrl, children: repo.remoteUrl.replace(/^https?:\/\//, "").replace(/\.git$/, "") })
+      ] })
+    ] })
+  ] });
+}
+function GitPanelBody(props) {
+  const t = useTr();
+  const { tab, panel } = props.useTabInfo();
+  const cwd = props.useSessions((state) => state.byId[props.sessionId]?.cwd);
+  const { data, reload } = useSessionGit(cwd, tab.visible);
+  const [chosen, setChosen] = (0, import_react8.useState)(null);
+  const reloadRef = (0, import_react8.useRef)(reload);
+  reloadRef.current = reload;
+  (0, import_react8.useEffect)(() => tab.actions.bindCommands?.({ refresh: () => {
+    reloadRef.current();
+  } }), [tab.actions]);
+  const onOpenFile = (0, import_react8.useCallback)((absolutePath) => {
+    const address = fileAddressFor(props.sessionId, cwd, absolutePath);
+    try {
+      if (panel.isFloating) tab.actions.openResource(address);
+      else tab.actions.openResource(address, { paneId: panel.id });
+    } catch (error) {
+      notify(tr("panel.openFailed"), false, error instanceof Error ? error.message : String(error));
+    }
+  }, [props.sessionId, cwd, panel.id, panel.isFloating, tab.actions]);
+  if (cwd === void 0) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-panel", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pEmpty", children: t("panel.noSession") }) });
+  if (data.phase === "loading" && data.payload === null) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-panel", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pEmpty", children: t("panel.loading") }) });
+  if (data.payload === null) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-panel", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pEmpty bwo-error", children: data.error ?? t("git.state.error") }) });
+  const payload = data.payload;
+  if (payload.repos.length === 0) {
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-panel", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pPath", title: cwd, children: cwd }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pEmpty", children: payload.workspaceId === null ? t("panel.outside") : t("panel.noRepo") })
+    ] });
+  }
+  const ordered = [...payload.repos].sort((a, b) => Number(b.id === payload.focusRepo) - Number(a.id === payload.focusRepo));
+  const selected = ordered.find((repo) => repo.id === chosen) ?? ordered[0];
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-panel", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pPath", title: cwd, children: payload.workspacePath ?? cwd }),
+    ordered.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pTabs", role: "tablist", "aria-label": t("panel.repos"), children: ordered.map((repo) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+      "button",
+      {
+        type: "button",
+        role: "tab",
+        "aria-selected": repo.id === selected.id,
+        className: clsx_default("bwo-pTab", repo.id === selected.id && "bwo-pTabOn"),
+        title: repoDetailParts(repo).join(" · "),
+        onClick: () => {
+          setChosen(repo.id);
+        },
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: repo.relative === "" ? repo.name : repo.relative }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-badge bwo-badgeStatic", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(BadgeBody, { repos: [repo], busy: false }) })
+        ]
+      },
+      repo.id
+    )) }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(RepoSection, { repo: selected, workspaceId: payload.workspaceId ?? void 0, onChanged: reload, onOpenFile }, selected.id)
+  ] });
+}
+function GitGuideArt() {
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("svg", { width: "40", height: "40", viewBox: "0 0 40 40", "aria-hidden": "true", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("rect", { x: "4", y: "4", width: "32", height: "32", rx: "8", fill: "var(--dsw-alias-bg-layer-2)" }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("circle", { cx: "14", cy: "13", r: "3", fill: "none", stroke: "var(--dsw-alias-brand-primary)", strokeWidth: "2" }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("circle", { cx: "14", cy: "27", r: "3", fill: "none", stroke: "var(--dsw-alias-brand-primary)", strokeWidth: "2" }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("circle", { cx: "26", cy: "17", r: "3", fill: "none", stroke: "var(--dsw-alias-state-warn-primary)", strokeWidth: "2" }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("path", { d: "M14 16 V24 M26 20 C26 24 18 23 15.5 25", fill: "none", stroke: "var(--dsw-alias-label-secondary)", strokeWidth: "2", strokeLinecap: "round" })
+  ] });
+}
+function SessionGitChip(props) {
+  useTr();
+  const cwd = props.useSessions?.((state) => props.sessionId === void 0 ? void 0 : state.byId[props.sessionId]?.cwd);
+  const snapshot = useObservable(git);
+  const repos = (0, import_react8.useMemo)(() => {
+    if (cwd === void 0) return [];
+    let best;
+    for (const workspace of Object.values(snapshot.byWorkspace)) {
+      const inside = cwd === workspace.path || cwd.startsWith(`${workspace.path}/`);
+      if (inside && (best === void 0 || workspace.path.length > best.path.length)) best = workspace;
+    }
+    return best?.repos ?? [];
+  }, [cwd, snapshot.byWorkspace]);
+  if (repos.length === 0) return null;
+  const status = repos.map((repo) => `${repo.relative || repo.name}: ${repoDetailParts(repo).join(", ")}`).join("\n");
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+    "button",
+    {
+      type: "button",
+      className: "bwo-headerChip",
+      title: `${tr("panel.title")}
+${status}`,
+      "aria-label": tr("panel.openAria", { status }),
+      onClick: () => {
+        const sidebar = runtime.get("sidebarRight");
+        try {
+          sidebar?.openTab?.(PANEL_KIND);
+        } catch (error) {
+          console.warn("[b-dsh-workspace-organizer] could not open the Git page", error);
+        }
+      },
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("svg", { width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("path", { d: "M4.5 3 V13 M4.5 5.5 A1.5 1.5 0 1 0 4.5 2.5 M11.5 6 A1.5 1.5 0 1 0 11.5 3 M11.5 6 C11.5 9 4.5 8 4.5 11", fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(BadgeBody, { repos, busy: false })
+      ]
+    }
+  );
+}
+
+// src/client/index.tsx
+var import_jsx_runtime7 = require("react/jsx-runtime");
 var name = "b-dsh-workspace-organizer";
 var inject = ["slots", "contextMenus", "locale"];
 var PACKAGE = "@ml-hub476/b-dsh-workspace-organizer";
 var SLOT = "sidebar.workspaces";
-var SeatBoundary = class extends import_react8.Component {
+var SeatBoundary = class extends import_react9.Component {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
@@ -4357,7 +4758,7 @@ var SeatBoundary = class extends import_react8.Component {
   }
 };
 var glyph = (d) => function Glyph() {
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-menuIcon", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("path", { d, fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwo-menuIcon", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d, fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) }) });
 };
 var ICONS = {
   "b-organizer.pull": glyph("M8 2.5 V11 M4.5 7.5 L8 11 L11.5 7.5 M3 13.5 H13"),
@@ -4383,7 +4784,7 @@ function apply(ctx) {
   ctx.effect(() => {
     const tag = document.createElement("style");
     tag.dataset.plugin = PACKAGE;
-    tag.textContent = "/* src/browser/rows/WorkspaceBrowser.module.css */\n.WorkspaceBrowser_root {\n  --workspace-toolbar-height: 36px;\n  --workspace-toolbar-gap: 0px;\n  position: relative;\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  box-sizing: border-box;\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) {\n  flex: none;\n  max-height: 100cqh;\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail):has(.WorkspaceBrowser_searchExpanded) {\n  height: 100cqh;\n}\n.WorkspaceBrowser_iconButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: var(--dsw-alias-label-secondary);\n}\n.WorkspaceBrowser_iconButton:focus-visible,\n.WorkspaceBrowser_searchButton:focus-visible,\n.WorkspaceBrowser_clearButton:focus-visible {\n  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));\n  outline-offset: -2px;\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_iconButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.WorkspaceBrowser_viewOptionsMenu {\n  min-width: 200px;\n}\n.WorkspaceBrowser_sectionHeader {\n  flex: none;\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 4px;\n  height: var(--workspace-toolbar-height);\n  padding-left: var(--dsh-sidebar-row-padding);\n  margin-bottom: var(--workspace-toolbar-gap);\n  box-sizing: border-box;\n  border-radius: var(--dsw-radius-md);\n  overflow: hidden;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader.WorkspaceBrowser_searchSpacingMotion {\n  transition:\n    margin-right 180ms var(--ds-ease-in-out),\n    padding-inline 180ms var(--ds-ease-in-out),\n    gap 180ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader:not(:has(.WorkspaceBrowser_searchExpanded)) {\n  margin-right: -4px;\n  padding-right: 1px;\n}\n.WorkspaceBrowser_sectionLabel {\n  position: relative;\n  left: -1px;\n  flex: none;\n  max-width: 45%;\n  min-width: 0;\n  overflow: hidden;\n  white-space: nowrap;\n  line-height: 20px;\n  opacity: 1;\n  visibility: visible;\n  transition:\n    max-width 180ms var(--ds-ease-in-out),\n    margin-right 180ms var(--ds-ease-in-out),\n    opacity 120ms var(--ds-ease-in-out),\n    transform 180ms var(--ds-ease-in-out),\n    visibility 0s linear;\n}\n.WorkspaceBrowser_sectionLabelHidden {\n  max-width: 0;\n  margin-right: -4px;\n  opacity: 0;\n  transform: translateX(-4px);\n  visibility: hidden;\n  transition-delay:\n    0s,\n    0s,\n    0s,\n    0s,\n    180ms;\n}\n.WorkspaceBrowser_searchSlot {\n  flex: 1;\n  max-width: 28px;\n  min-width: 0;\n  display: flex;\n  align-items: center;\n  margin-left: auto;\n  padding-left: 0;\n  box-sizing: border-box;\n  transition: max-width 180ms var(--ds-ease-in-out), padding-left 180ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_searchSlotExpanded {\n  max-width: 100%;\n  padding-left: 0;\n}\n.WorkspaceBrowser_headerActions {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  max-width: 60px;\n  opacity: 1;\n  overflow: hidden;\n  visibility: visible;\n  transition:\n    max-width 180ms var(--ds-ease-in-out),\n    opacity 120ms var(--ds-ease-in-out),\n    transform 180ms var(--ds-ease-in-out),\n    visibility 0s linear;\n}\n.WorkspaceBrowser_headerActionsHidden {\n  max-width: 0;\n  opacity: 0;\n  transform: translateX(4px);\n  visibility: hidden;\n  pointer-events: none;\n  transition-delay:\n    0s,\n    0s,\n    0s,\n    180ms;\n}\n.WorkspaceBrowser_search {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 0;\n  width: 100%;\n  height: 28px;\n  margin: 0;\n  padding: 0;\n  box-sizing: border-box;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  background: transparent;\n  cursor: text;\n  color: var(--dsw-alias-label-secondary);\n  overflow: hidden;\n  transition:\n    width 180ms var(--ds-ease-in-out),\n    padding 180ms var(--ds-ease-in-out),\n    border-color 180ms var(--ds-ease-in-out),\n    background-color 180ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader:has(.WorkspaceBrowser_searchExpanded) {\n  margin-right: 0;\n  padding-inline: calc(var(--dsh-sidebar-paint-inset) + 1px);\n  gap: 0;\n}\n.WorkspaceBrowser_sectionHeader:has(.WorkspaceBrowser_searchExpanded) .WorkspaceBrowser_sectionLabelHidden {\n  margin-right: 0;\n}\n.WorkspaceBrowser_searchExpanded {\n  width: 100%;\n  height: 32px;\n  margin-inline: 0;\n  padding: 0 4px 0 0;\n  border: 0.5px solid var(--dsw-alias-border-l4);\n  border-radius: var(--dsw-radius-md);\n  background: transparent;\n  color: var(--dsw-alias-label-caption);\n}\n.WorkspaceBrowser_searchButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: inherit;\n}\n.WorkspaceBrowser_searchExpanded .WorkspaceBrowser_searchButton {\n  width: 28px;\n  height: 32px;\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_searchButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n  .WorkspaceBrowser_searchExpanded .WorkspaceBrowser_searchButton:hover {\n    background: transparent;\n  }\n}\n.WorkspaceBrowser_searchInput {\n  flex: 1;\n  width: 0;\n  min-width: 0;\n  border: none;\n  outline: none;\n  background: transparent;\n  opacity: 0;\n  pointer-events: none;\n  font-size: 13px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-primary);\n  transition: opacity 120ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_searchExpanded .WorkspaceBrowser_searchInput {\n  margin-left: -2px;\n  opacity: 1;\n  pointer-events: auto;\n}\n.WorkspaceBrowser_searchInput::placeholder {\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_clearButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: var(--dsw-alias-label-secondary);\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_clearButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_sectionHeader {\n  gap: 0;\n  padding-left: 0;\n  margin-bottom: 12px;\n  justify-content: flex-start;\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_headerActions {\n  max-width: none;\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_iconButton {\n  width: 36px;\n  height: 36px;\n  border-radius: var(--dsw-radius-md);\n  color: var(--dsw-alias-label-primary);\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_search {\n  width: 36px;\n  height: 36px;\n  padding: 0;\n  margin: 0 0 12px;\n  gap: 0;\n  border-radius: var(--dsw-radius-md);\n  border-color: transparent;\n  background: transparent;\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_searchButton {\n  width: 36px;\n  height: 36px;\n  border-radius: var(--dsw-radius-md);\n  color: var(--dsw-alias-label-primary);\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_rail .WorkspaceBrowser_searchButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.WorkspaceBrowser_listArea {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  overflow: visible;\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_listArea {\n  display: block;\n  margin-left: -4px;\n  margin-right: calc(2px - var(--dsh-sidebar-inline-padding));\n  padding-left: 4px;\n  padding-right: calc(var(--dsh-sidebar-inline-padding) - var(--dsh-scrollbar-width) - 2px);\n  overflow-x: hidden;\n  overflow-y: auto;\n  scrollbar-gutter: stable;\n}\n@container scroll-state(scrollable: bottom) {\n  .WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_listArea {\n    overflow-y: hidden;\n  }\n}\n.WorkspaceBrowser_treeBody {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  position: relative;\n}\n.WorkspaceBrowser_wide {\n  animation: WorkspaceBrowser_wide-in 200ms var(--ds-ease-in-out);\n}\n@keyframes WorkspaceBrowser_wide-in {\n  from {\n    opacity: 0;\n  }\n}\n.WorkspaceBrowser_list {\n  flex: 1;\n  min-height: 0;\n  overflow: visible;\n  padding-bottom: 16px;\n}\n.WorkspaceBrowser_flatList > * + *,\n.WorkspaceBrowser_searchTree > [role=treeitem] + [role=treeitem],\n.WorkspaceBrowser_groupSection > * + * {\n  margin-top: 2px;\n}\n.WorkspaceBrowser_searchStatus {\n  padding: 10px 12px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_skeletonRow {\n  display: flex;\n  align-items: flex-start;\n  gap: var(--dsh-sidebar-label-gap);\n  box-sizing: border-box;\n  min-height: 48px;\n  padding: 6px var(--dsh-sidebar-row-padding) 7px;\n}\n.WorkspaceBrowser_skeletonDot {\n  flex: none;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  corner-shape: round;\n}\n.WorkspaceBrowser_skeletonBars {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n.WorkspaceBrowser_skeletonDot,\n.WorkspaceBrowser_skeletonBar {\n  background: var(--dsw-alias-bg-skeleton);\n  animation: WorkspaceBrowser_search-skeleton 2s cubic-bezier(0.36, 0, 0.64, 1) infinite;\n}\n.WorkspaceBrowser_skeletonBar {\n  width: 65%;\n  height: 16px;\n  border-radius: var(--dsw-radius-xs);\n}\n.WorkspaceBrowser_skeletonBarWide {\n  width: 90%;\n  height: 13px;\n}\n@keyframes WorkspaceBrowser_search-skeleton {\n  0% {\n    opacity: 1;\n  }\n  40% {\n    opacity: 0.6;\n  }\n  80%, 100% {\n    opacity: 1;\n  }\n}\n.WorkspaceBrowser_groupSection {\n  position: relative;\n}\n.WorkspaceBrowser_groupSection + .WorkspaceBrowser_groupSection {\n  margin-top: 4px;\n}\n.WorkspaceBrowser_listTopDropIndicator,\n.WorkspaceBrowser_workspaceDropBefore::before,\n.WorkspaceBrowser_workspaceDropAfter::after {\n  content: \"\";\n  position: absolute;\n  z-index: 1;\n  left: 0;\n  right: 0;\n  height: 12px;\n  background:\n    linear-gradient(\n      55deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 0 / 5px 7px no-repeat,\n    linear-gradient(\n      125deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 5px / 5px 7px no-repeat,\n    linear-gradient(var(--dsw-alias-state-business-primary) 0 0) 4px 5px / calc(100% - 4px) 2px no-repeat;\n  pointer-events: none;\n}\n.WorkspaceBrowser_listTopDropIndicator {\n  top: -8px;\n}\n.WorkspaceBrowser_listTopDropActive > .WorkspaceBrowser_workspaceDropBefore:first-child::before {\n  display: none;\n}\n.WorkspaceBrowser_workspaceDropBefore::before {\n  top: -8px;\n}\n.WorkspaceBrowser_workspaceDropAfter::after {\n  bottom: -8px;\n}\n.WorkspaceBrowser_sessionOverflowButton {\n  width: 100%;\n  height: 28px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0 var(--dsh-sidebar-row-padding) 0 calc(var(--dsh-sidebar-row-padding) + 16px + var(--dsh-sidebar-label-gap) + var(--dsh-workspace-indent, 0px));\n  background: transparent;\n  cursor: pointer;\n  text-align: left;\n  font-size: 12px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_groupSection > .WorkspaceBrowser_sessionOverflowButton {\n  margin-top: 0;\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_sessionOverflowButton:hover {\n    background: transparent;\n    color: var(--dsw-alias-label-secondary);\n  }\n}\n.WorkspaceBrowser_empty {\n  padding: 16px 12px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 13px;\n}\n.WorkspaceBrowser_emptyState {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 8px;\n  margin-top: 80px;\n  padding: 0 12px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 13px;\n  line-height: 20px;\n}\n.WorkspaceBrowser_emptyState > svg {\n  margin-bottom: 4px;\n  color: var(--dsw-alias-label-caption);\n}\n.WorkspaceBrowser_emptyAction {\n  padding: 0;\n  border: none;\n  background: none;\n  cursor: pointer;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-link);\n}\n.WorkspaceBrowser_renameInput {\n  box-sizing: border-box;\n  width: 100%;\n  height: 44px;\n  padding: 7px 14px;\n  border: 0.5px solid var(--dsw-alias-border-l4);\n  border-radius: var(--dsw-radius-lg);\n  outline: none;\n  background: transparent;\n  font-size: 14px;\n  font-weight: 400;\n  line-height: 22px;\n  color: var(--dsw-alias-label-primary);\n}\n.WorkspaceBrowser_renameInput:disabled {\n  color: var(--dsw-alias-label-dimmed);\n}\n.WorkspaceBrowser_renameError {\n  margin-top: 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-state-error-primary);\n}\n.WorkspaceBrowser_deleteAction:not(:disabled) {\n  color: var(--dsw-alias-state-error-primary);\n}\n.WorkspaceBrowser_deleteStatus {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.WorkspaceBrowser_archiveActivity {\n  margin: 0 0 8px;\n  padding-left: 18px;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n}\n.WorkspaceBrowser_archiveActivity li {\n  overflow-wrap: anywhere;\n}\n@media (pointer: coarse) {\n  .WorkspaceBrowser_searchInput,\n  .WorkspaceBrowser_renameInput {\n    font-size: 16px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .WorkspaceBrowser_wide {\n    animation: none;\n  }\n  .WorkspaceBrowser_skeletonDot,\n  .WorkspaceBrowser_skeletonBar {\n    animation: none;\n  }\n  .WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader.WorkspaceBrowser_searchSpacingMotion,\n  .WorkspaceBrowser_search,\n  .WorkspaceBrowser_sectionLabel,\n  .WorkspaceBrowser_searchSlot,\n  .WorkspaceBrowser_searchInput,\n  .WorkspaceBrowser_headerActions {\n    transition: none;\n  }\n}\n\n/* src/browser/rows/Rows.module.css */\n.Rows_projectRow,\n.Rows_sessionRow {\n  display: flex;\n  align-items: center;\n  gap: var(--dsh-sidebar-label-gap);\n  border-radius: var(--dsw-radius-md);\n  border-inline: var(--dsh-sidebar-paint-inset) solid transparent;\n  background-clip: padding-box;\n  box-sizing: border-box;\n  padding: 0 8px;\n  padding-inline-start: calc(var(--dsh-sidebar-row-padding) - var(--dsh-sidebar-paint-inset) + var(--dsh-workspace-indent, 0px));\n  cursor: pointer;\n  -webkit-user-select: none;\n  user-select: none;\n  color: var(--dsw-alias-label-primary);\n}\n@media (hover: hover) {\n  .Rows_projectRow:hover {\n    background-color: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.Rows_sessionRow.Rows_selected {\n  background-color: var(--dsw-alias-interactive-bg-hover);\n}\n.Rows_dragPreview {\n  background: var(--dsw-specific-sidebar-fill);\n}\n.Rows_searchResultRow {\n  display: flex;\n  flex-direction: column;\n  align-items: stretch;\n  width: 100%;\n  min-height: 48px;\n  box-sizing: border-box;\n  border: none;\n  border-radius: var(--dsw-radius-lg);\n  padding: 4px calc(var(--dsh-sidebar-row-padding) - var(--dsh-sidebar-paint-inset));\n  border-inline: var(--dsh-sidebar-paint-inset) solid transparent;\n  background: transparent;\n  background-clip: padding-box;\n  cursor: pointer;\n  text-align: left;\n  color: var(--dsw-alias-label-primary);\n}\n@media (hover: hover) {\n  .Rows_searchResultRow:hover {\n    background-color: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.Rows_searchResultRow.Rows_selected {\n  background-color: var(--dsw-alias-interactive-bg-hover);\n}\n.Rows_searchResultHeading {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n}\n.Rows_searchResultTitle {\n  flex: 0 1 auto;\n  min-width: 0;\n  margin: 0 var(--dsh-sidebar-label-gap);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 14px;\n  line-height: 20px;\n}\n.Rows_searchResultMeta {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n  margin-left: calc(16px + var(--dsh-sidebar-label-gap));\n}\n.Rows_searchResultWorkspace,\n.Rows_searchResultSnippet {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 17px;\n}\n.Rows_searchResultWorkspace {\n  flex: none;\n  max-width: 40%;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_searchResultWorkspace:only-child {\n  max-width: 100%;\n}\n.Rows_searchResultSnippet {\n  flex: 1;\n  min-width: 0;\n  color: var(--dsw-alias-label-secondary);\n}\n.Rows_projectRow {\n  height: 32px;\n  align-items: center;\n  box-sizing: border-box;\n}\n.Rows_projectRow .Rows_rowActions {\n  height: 20px;\n}\n.Rows_sessionRow {\n  height: 32px;\n  gap: 0;\n}\n.Rows_sessionRow .Rows_title {\n  margin: 0 6px 0 var(--dsh-sidebar-label-gap);\n}\n.Rows_slot {\n  flex: none;\n  width: 16px;\n  height: 20px;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_visuallyHidden {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  overflow: hidden;\n  clip: rect(0 0 0 0);\n  white-space: nowrap;\n}\n.Rows_folderActive {\n  color: var(--dsw-alias-state-business-primary);\n}\n.Rows_projectRow .Rows_chevron {\n  display: none;\n}\n@media (hover: hover) {\n  .Rows_projectRow:hover .Rows_chevron {\n    display: inline-flex;\n  }\n  .Rows_projectRow:hover .Rows_folder {\n    display: none;\n  }\n}\n.Rows_arrow {\n  transition: transform 150ms var(--ds-ease-in-out);\n}\n.Rows_arrowOpen {\n  transform: rotate(90deg);\n}\n.Rows_projectText {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n.Rows_title {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 14px;\n  line-height: 20px;\n}\n.Rows_renameInput {\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  padding: 0 2px;\n  border: 0.5px solid var(--dsw-alias-border-l4);\n  border-radius: var(--dsw-radius-sm);\n  background: var(--dsw-alias-button-elevated-fill);\n  color: inherit;\n  outline: none;\n}\n.Rows_sessionRow .Rows_title {\n  flex: 1;\n}\n.Rows_sessionRow .Rows_title[data-scrolled] {\n  mask-image:\n    linear-gradient(\n      to right,\n      transparent,\n      #000 12px);\n}\n.Rows_sessionRow .Rows_title[data-clipped] {\n  mask-image:\n    linear-gradient(\n      to left,\n      transparent,\n      #000 12px);\n}\n.Rows_sessionRow .Rows_title[data-scrolled][data-clipped] {\n  mask-image:\n    linear-gradient(\n      to right,\n      transparent,\n      #000 12px,\n      #000 calc(100% - 12px),\n      transparent);\n}\n.Rows_meta {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_time {\n  flex: none;\n  font-size: 10px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n  margin-inline-end: -1px;\n}\n.Rows_pinIndicator {\n  display: inline-flex;\n  flex: none;\n  width: 16px;\n  height: 20px;\n  align-items: center;\n  justify-content: center;\n  margin-left: 6px;\n  color: var(--dsw-alias-label-caption);\n}\n.Rows_sessionRow.Rows_archived .Rows_title,\n.Rows_searchResultRow.Rows_archived .Rows_searchResultTitle,\n.Rows_searchResultRow.Rows_archived .Rows_searchResultWorkspace,\n.Rows_searchResultRow.Rows_archived .Rows_searchResultSnippet {\n  color: var(--dsw-alias-label-caption);\n}\n.Rows_dot {\n  flex: none;\n}\n.Rows_rowActions {\n  flex: none;\n  display: none;\n  align-items: center;\n  gap: 13px;\n}\n@media (hover: hover) {\n  .Rows_projectRow:hover .Rows_rowActions,\n  .Rows_searchResultRow:hover .Rows_rowActions {\n    display: inline-flex;\n  }\n}\n.Rows_projectRow.Rows_menuOpen .Rows_rowActions {\n  display: inline-flex;\n}\n.Rows_rowQuickActions {\n  display: contents;\n}\n.Rows_searchResultHeading .Rows_rowActions {\n  margin-left: auto;\n}\n.Rows_rowResting {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_rowResting .Rows_pinIndicator {\n  margin-left: 0;\n}\n@media (hover: hover) {\n  .Rows_sessionRow:hover {\n    background-color: var(--dsw-alias-interactive-bg-hover);\n  }\n  .Rows_sessionRow:hover .Rows_rowActions,\n  .Rows_sessionRow.Rows_menuOpen .Rows_rowActions,\n  html[data-input-modality=keyboard] .Rows_sessionRow:focus-within .Rows_rowActions {\n    display: inline-flex;\n  }\n  .Rows_sessionRow:hover .Rows_rowResting,\n  .Rows_sessionRow.Rows_menuOpen .Rows_rowResting,\n  html[data-input-modality=keyboard] .Rows_sessionRow:focus-within .Rows_rowResting {\n    display: none;\n  }\n  .Rows_sessionRow:hover .Rows_title,\n  .Rows_sessionRow.Rows_menuOpen .Rows_title {\n    text-overflow: clip;\n  }\n}\n@media (hover: none) {\n  .Rows_projectRow .Rows_rowActions,\n  .Rows_searchResultRow .Rows_rowActions,\n  .Rows_sessionRow .Rows_rowActions {\n    display: inline-flex;\n  }\n  .Rows_sessionRow .Rows_timestamp,\n  .Rows_sessionRow:has(.Rows_pinnedAction) .Rows_pinIndicator,\n  .Rows_sessionRow .Rows_rowQuickActions > [data-slot] > :not(.Rows_pinnedAction),\n  .Rows_projectRow[aria-expanded=false] .Rows_rowActions {\n    display: none;\n  }\n  .Rows_sessionRow .Rows_pinnedAction {\n    order: -1;\n  }\n}\n.Rows_projectRow.Rows_menuOpen,\n.Rows_sessionRow.Rows_menuOpen {\n  background-color: var(--dsw-alias-interactive-bg-hover);\n}\n.Rows_sessionRow.Rows_dropBefore,\n.Rows_sessionRow.Rows_dropAfter {\n  position: relative;\n}\n.Rows_sessionRow.Rows_dropBefore::before,\n.Rows_sessionRow.Rows_dropAfter::after {\n  content: \"\";\n  position: absolute;\n  z-index: 1;\n  left: calc(-1 * var(--dsh-sidebar-paint-inset));\n  right: calc(4px - var(--dsh-sidebar-paint-inset));\n  height: 12px;\n  background:\n    linear-gradient(\n      55deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 0 / 5px 7px no-repeat,\n    linear-gradient(\n      125deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 5px / 5px 7px no-repeat,\n    linear-gradient(var(--dsw-alias-state-business-primary) 0 0) 4px 5px / calc(100% - 4px) 2px no-repeat;\n  pointer-events: none;\n}\n.Rows_sessionRow.Rows_dropBefore::before {\n  top: -7px;\n}\n.Rows_sessionRow.Rows_dropAfter::after {\n  bottom: -7px;\n}\n.Rows_hoverContent {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.Rows_hoverTitle {\n  font-size: 14px;\n  line-height: 20px;\n  color: var(--dsw-alias-hovercard-label-primary);\n  overflow-wrap: break-word;\n}\n.Rows_hoverPath {\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-hovercard-label-secondary);\n  word-break: break-all;\n}\n.Rows_hoverTime {\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-hovercard-label-secondary);\n}\n.Rows_hoverStatus {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 12px;\n  line-height: 20px;\n  color: var(--dsw-alias-hovercard-label-tertiary);\n}\n.Rows_hoverArchived svg {\n  flex-shrink: 0;\n  margin: 0 -4px;\n}\n.Rows_iconButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  margin: -4px;\n  border: none;\n  border-radius: var(--dsw-radius-xs);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_iconButton:focus-visible {\n  outline-offset: -2px;\n}\n@media (hover: hover) {\n  .Rows_iconButton:hover {\n    color: var(--dsw-alias-label-primary);\n  }\n}\n.Rows_chevron {\n  color: var(--dsw-alias-label-caption);\n}\n@media (prefers-reduced-motion: reduce) {\n  .Rows_arrow {\n    animation: none;\n    transition: none;\n  }\n}\n\n/* src/browser/WorkspacePicker.module.css */\n.WorkspacePicker_modalAction {\n  min-width: 72px;\n}\n.WorkspacePicker_modalError,\n.WorkspacePicker_menuStatus {\n  margin-top: 8px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.WorkspacePicker_modalError {\n  color: var(--dsw-alias-state-error-primary);\n}\n.WorkspacePicker_menuStatus,\n.WorkspacePicker_pathSuffix {\n  color: var(--dsw-alias-label-secondary);\n}\n.WorkspacePicker_disambiguated {\n  display: flex;\n  gap: 4px;\n  min-width: 0;\n}\n.WorkspacePicker_title,\n.WorkspacePicker_pathSuffix {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.WorkspacePicker_pathSuffix {\n  flex: none;\n  max-width: 75%;\n}\n\n/* B-dsh Workspace Organizer — styles for the pieces it adds.\n   Every class starts with `bwo-`; colours come only from DSH theme tokens. */\n\n/* ---- Section fold ------------------------------------------------- */\n.bwo-sectionFold {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  border: none;\n  background: transparent;\n  padding: 0 4px 0 0;\n  margin: 0;\n  font: inherit;\n  color: inherit;\n  cursor: pointer;\n  border-radius: var(--dsw-radius-sm);\n}\n.bwo-sectionFold > span {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.bwo-sectionFold:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n@media (hover: hover) {\n  .bwo-sectionFold:hover { color: var(--dsw-alias-label-secondary); }\n}\n.bwo-sectionArrow {\n  flex: none;\n  width: 10px;\n  height: 10px;\n  transition: transform 150ms ease-in-out;\n}\n.bwo-sectionArrowOpen { transform: rotate(90deg); }\n\n/* ---- Git chip ----------------------------------------------------- */\n.bwo-badge {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 18px;\n  padding: 0 5px;\n  margin-inline-start: 2px;\n  border: none;\n  border-radius: 9px;\n  background: transparent;\n  font: inherit;\n  font-size: 11px;\n  line-height: 18px;\n  font-variant-numeric: tabular-nums;\n  cursor: pointer;\n  color: var(--dsw-alias-label-secondary);\n}\n.bwo-badgeStatic { cursor: default; }\n.bwo-badge:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 0; }\n@media (hover: hover) {\n  .bwo-badge:not(.bwo-badgeStatic):hover {\n    background: var(--dsw-alias-bg-layer-2);\n  }\n}\n.bwo-token { display: inline-flex; align-items: center; gap: 1px; }\n.bwo-count { opacity: 0.7; }\n\n.bwo-tone-ok { color: var(--dsw-alias-state-success-primary); }\n.bwo-tone-info { color: var(--dsw-alias-brand-primary); }\n.bwo-tone-warn { color: var(--dsw-alias-state-warn-primary); }\n.bwo-tone-bad { color: var(--dsw-alias-state-error-primary); }\n.bwo-tone-quiet { color: var(--dsw-alias-label-secondary); }\n/* An all-clear chip stays quiet until you look for it. */\n.bwo-tone-ok.bwo-badge { opacity: 0.75; }\n\n.bwo-spin { animation: bwo-spin 0.9s linear infinite; }\n@keyframes bwo-spin { to { transform: rotate(360deg); } }\n@media (prefers-reduced-motion: reduce) { .bwo-spin { animation: none; } }\n\n/* ---- Folder rows -------------------------------------------------- */\n.bwo-folderIcon { color: var(--dsw-alias-label-secondary); }\n.bwo-folderTitle { font-weight: 500; }\n.bwo-folderCount {\n  flex: none;\n  font-size: 11px;\n  color: var(--dsw-alias-label-secondary);\n  font-variant-numeric: tabular-nums;\n}\n.bwo-dropTarget {\n  background-color: var(--dsw-alias-bg-layer-2);\n  box-shadow: inset 0 0 0 1px var(--dsw-alias-brand-primary);\n}\n\n/* ---- Dialogs ------------------------------------------------------ */\n.bwo-input {\n  width: 100%;\n  box-sizing: border-box;\n  padding: 8px 10px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-base);\n  color: var(--dsw-alias-label-primary);\n  font: inherit;\n  font-size: 14px;\n  line-height: 20px;\n}\n.bwo-input:focus { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -1px; }\n.bwo-textarea { resize: vertical; min-height: 64px; }\n.bwo-commit { display: flex; flex-direction: column; gap: 10px; }\n.bwo-files {\n  list-style: none;\n  margin: 0;\n  padding: 6px 8px;\n  max-height: 180px;\n  overflow: auto;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-layer-1);\n  font-size: 12px;\n  line-height: 20px;\n}\n.bwo-file { display: flex; gap: 8px; min-width: 0; }\n.bwo-fileKind {\n  flex: none;\n  width: 14px;\n  text-align: center;\n  font-weight: 600;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwo-kind-modified, .bwo-kind-renamed { color: var(--dsw-alias-state-warn-primary); }\n.bwo-kind-added, .bwo-kind-untracked { color: var(--dsw-alias-state-success-primary); }\n.bwo-kind-deleted, .bwo-kind-conflict { color: var(--dsw-alias-state-error-primary); }\n.bwo-filePath {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwo-muted { color: var(--dsw-alias-label-secondary); font-size: 13px; }\n.bwo-error { color: var(--dsw-alias-state-error-primary); font-size: 13px; }\n.bwo-output {\n  margin: 0;\n  max-height: 320px;\n  overflow: auto;\n  white-space: pre-wrap;\n  word-break: break-word;\n  font-size: 12px;\n  line-height: 18px;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n  color: var(--dsw-alias-label-primary);\n}\n.bwo-danger { color: var(--dsw-alias-state-error-primary); }\n\n/* ---- Menu glyphs -------------------------------------------------- */\n.bwo-menuIcon { display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; }\n";
+    tag.textContent = "/* src/browser/rows/WorkspaceBrowser.module.css */\n.WorkspaceBrowser_root {\n  --workspace-toolbar-height: 36px;\n  --workspace-toolbar-gap: 0px;\n  position: relative;\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  box-sizing: border-box;\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) {\n  flex: none;\n  max-height: 100cqh;\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail):has(.WorkspaceBrowser_searchExpanded) {\n  height: 100cqh;\n}\n.WorkspaceBrowser_iconButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: var(--dsw-alias-label-secondary);\n}\n.WorkspaceBrowser_iconButton:focus-visible,\n.WorkspaceBrowser_searchButton:focus-visible,\n.WorkspaceBrowser_clearButton:focus-visible {\n  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));\n  outline-offset: -2px;\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_iconButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.WorkspaceBrowser_viewOptionsMenu {\n  min-width: 200px;\n}\n.WorkspaceBrowser_sectionHeader {\n  flex: none;\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 4px;\n  height: var(--workspace-toolbar-height);\n  padding-left: var(--dsh-sidebar-row-padding);\n  margin-bottom: var(--workspace-toolbar-gap);\n  box-sizing: border-box;\n  border-radius: var(--dsw-radius-md);\n  overflow: hidden;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader.WorkspaceBrowser_searchSpacingMotion {\n  transition:\n    margin-right 180ms var(--ds-ease-in-out),\n    padding-inline 180ms var(--ds-ease-in-out),\n    gap 180ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader:not(:has(.WorkspaceBrowser_searchExpanded)) {\n  margin-right: -4px;\n  padding-right: 1px;\n}\n.WorkspaceBrowser_sectionLabel {\n  position: relative;\n  left: -1px;\n  flex: none;\n  max-width: 45%;\n  min-width: 0;\n  overflow: hidden;\n  white-space: nowrap;\n  line-height: 20px;\n  opacity: 1;\n  visibility: visible;\n  transition:\n    max-width 180ms var(--ds-ease-in-out),\n    margin-right 180ms var(--ds-ease-in-out),\n    opacity 120ms var(--ds-ease-in-out),\n    transform 180ms var(--ds-ease-in-out),\n    visibility 0s linear;\n}\n.WorkspaceBrowser_sectionLabelHidden {\n  max-width: 0;\n  margin-right: -4px;\n  opacity: 0;\n  transform: translateX(-4px);\n  visibility: hidden;\n  transition-delay:\n    0s,\n    0s,\n    0s,\n    0s,\n    180ms;\n}\n.WorkspaceBrowser_searchSlot {\n  flex: 1;\n  max-width: 28px;\n  min-width: 0;\n  display: flex;\n  align-items: center;\n  margin-left: auto;\n  padding-left: 0;\n  box-sizing: border-box;\n  transition: max-width 180ms var(--ds-ease-in-out), padding-left 180ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_searchSlotExpanded {\n  max-width: 100%;\n  padding-left: 0;\n}\n.WorkspaceBrowser_headerActions {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  max-width: 60px;\n  opacity: 1;\n  overflow: hidden;\n  visibility: visible;\n  transition:\n    max-width 180ms var(--ds-ease-in-out),\n    opacity 120ms var(--ds-ease-in-out),\n    transform 180ms var(--ds-ease-in-out),\n    visibility 0s linear;\n}\n.WorkspaceBrowser_headerActionsHidden {\n  max-width: 0;\n  opacity: 0;\n  transform: translateX(4px);\n  visibility: hidden;\n  pointer-events: none;\n  transition-delay:\n    0s,\n    0s,\n    0s,\n    180ms;\n}\n.WorkspaceBrowser_search {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 0;\n  width: 100%;\n  height: 28px;\n  margin: 0;\n  padding: 0;\n  box-sizing: border-box;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  background: transparent;\n  cursor: text;\n  color: var(--dsw-alias-label-secondary);\n  overflow: hidden;\n  transition:\n    width 180ms var(--ds-ease-in-out),\n    padding 180ms var(--ds-ease-in-out),\n    border-color 180ms var(--ds-ease-in-out),\n    background-color 180ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader:has(.WorkspaceBrowser_searchExpanded) {\n  margin-right: 0;\n  padding-inline: calc(var(--dsh-sidebar-paint-inset) + 1px);\n  gap: 0;\n}\n.WorkspaceBrowser_sectionHeader:has(.WorkspaceBrowser_searchExpanded) .WorkspaceBrowser_sectionLabelHidden {\n  margin-right: 0;\n}\n.WorkspaceBrowser_searchExpanded {\n  width: 100%;\n  height: 32px;\n  margin-inline: 0;\n  padding: 0 4px 0 0;\n  border: 0.5px solid var(--dsw-alias-border-l4);\n  border-radius: var(--dsw-radius-md);\n  background: transparent;\n  color: var(--dsw-alias-label-caption);\n}\n.WorkspaceBrowser_searchButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: inherit;\n}\n.WorkspaceBrowser_searchExpanded .WorkspaceBrowser_searchButton {\n  width: 28px;\n  height: 32px;\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_searchButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n  .WorkspaceBrowser_searchExpanded .WorkspaceBrowser_searchButton:hover {\n    background: transparent;\n  }\n}\n.WorkspaceBrowser_searchInput {\n  flex: 1;\n  width: 0;\n  min-width: 0;\n  border: none;\n  outline: none;\n  background: transparent;\n  opacity: 0;\n  pointer-events: none;\n  font-size: 13px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-primary);\n  transition: opacity 120ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_searchExpanded .WorkspaceBrowser_searchInput {\n  margin-left: -2px;\n  opacity: 1;\n  pointer-events: auto;\n}\n.WorkspaceBrowser_searchInput::placeholder {\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_clearButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: var(--dsw-alias-label-secondary);\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_clearButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_sectionHeader {\n  gap: 0;\n  padding-left: 0;\n  margin-bottom: 12px;\n  justify-content: flex-start;\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_headerActions {\n  max-width: none;\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_iconButton {\n  width: 36px;\n  height: 36px;\n  border-radius: var(--dsw-radius-md);\n  color: var(--dsw-alias-label-primary);\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_search {\n  width: 36px;\n  height: 36px;\n  padding: 0;\n  margin: 0 0 12px;\n  gap: 0;\n  border-radius: var(--dsw-radius-md);\n  border-color: transparent;\n  background: transparent;\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_searchButton {\n  width: 36px;\n  height: 36px;\n  border-radius: var(--dsw-radius-md);\n  color: var(--dsw-alias-label-primary);\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_rail .WorkspaceBrowser_searchButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.WorkspaceBrowser_listArea {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  overflow: visible;\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_listArea {\n  display: block;\n  margin-left: -4px;\n  margin-right: calc(2px - var(--dsh-sidebar-inline-padding));\n  padding-left: 4px;\n  padding-right: calc(var(--dsh-sidebar-inline-padding) - var(--dsh-scrollbar-width) - 2px);\n  overflow-x: hidden;\n  overflow-y: auto;\n  scrollbar-gutter: stable;\n}\n@container scroll-state(scrollable: bottom) {\n  .WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_listArea {\n    overflow-y: hidden;\n  }\n}\n.WorkspaceBrowser_treeBody {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  position: relative;\n}\n.WorkspaceBrowser_wide {\n  animation: WorkspaceBrowser_wide-in 200ms var(--ds-ease-in-out);\n}\n@keyframes WorkspaceBrowser_wide-in {\n  from {\n    opacity: 0;\n  }\n}\n.WorkspaceBrowser_list {\n  flex: 1;\n  min-height: 0;\n  overflow: visible;\n  padding-bottom: 16px;\n}\n.WorkspaceBrowser_flatList > * + *,\n.WorkspaceBrowser_searchTree > [role=treeitem] + [role=treeitem],\n.WorkspaceBrowser_groupSection > * + * {\n  margin-top: 2px;\n}\n.WorkspaceBrowser_searchStatus {\n  padding: 10px 12px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_skeletonRow {\n  display: flex;\n  align-items: flex-start;\n  gap: var(--dsh-sidebar-label-gap);\n  box-sizing: border-box;\n  min-height: 48px;\n  padding: 6px var(--dsh-sidebar-row-padding) 7px;\n}\n.WorkspaceBrowser_skeletonDot {\n  flex: none;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  corner-shape: round;\n}\n.WorkspaceBrowser_skeletonBars {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n.WorkspaceBrowser_skeletonDot,\n.WorkspaceBrowser_skeletonBar {\n  background: var(--dsw-alias-bg-skeleton);\n  animation: WorkspaceBrowser_search-skeleton 2s cubic-bezier(0.36, 0, 0.64, 1) infinite;\n}\n.WorkspaceBrowser_skeletonBar {\n  width: 65%;\n  height: 16px;\n  border-radius: var(--dsw-radius-xs);\n}\n.WorkspaceBrowser_skeletonBarWide {\n  width: 90%;\n  height: 13px;\n}\n@keyframes WorkspaceBrowser_search-skeleton {\n  0% {\n    opacity: 1;\n  }\n  40% {\n    opacity: 0.6;\n  }\n  80%, 100% {\n    opacity: 1;\n  }\n}\n.WorkspaceBrowser_groupSection {\n  position: relative;\n}\n.WorkspaceBrowser_groupSection + .WorkspaceBrowser_groupSection {\n  margin-top: 4px;\n}\n.WorkspaceBrowser_listTopDropIndicator,\n.WorkspaceBrowser_workspaceDropBefore::before,\n.WorkspaceBrowser_workspaceDropAfter::after {\n  content: \"\";\n  position: absolute;\n  z-index: 1;\n  left: 0;\n  right: 0;\n  height: 12px;\n  background:\n    linear-gradient(\n      55deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 0 / 5px 7px no-repeat,\n    linear-gradient(\n      125deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 5px / 5px 7px no-repeat,\n    linear-gradient(var(--dsw-alias-state-business-primary) 0 0) 4px 5px / calc(100% - 4px) 2px no-repeat;\n  pointer-events: none;\n}\n.WorkspaceBrowser_listTopDropIndicator {\n  top: -8px;\n}\n.WorkspaceBrowser_listTopDropActive > .WorkspaceBrowser_workspaceDropBefore:first-child::before {\n  display: none;\n}\n.WorkspaceBrowser_workspaceDropBefore::before {\n  top: -8px;\n}\n.WorkspaceBrowser_workspaceDropAfter::after {\n  bottom: -8px;\n}\n.WorkspaceBrowser_sessionOverflowButton {\n  width: 100%;\n  height: 28px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0 var(--dsh-sidebar-row-padding) 0 calc(var(--dsh-sidebar-row-padding) + 16px + var(--dsh-sidebar-label-gap) + var(--dsh-workspace-indent, 0px));\n  background: transparent;\n  cursor: pointer;\n  text-align: left;\n  font-size: 12px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_groupSection > .WorkspaceBrowser_sessionOverflowButton {\n  margin-top: 0;\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_sessionOverflowButton:hover {\n    background: transparent;\n    color: var(--dsw-alias-label-secondary);\n  }\n}\n.WorkspaceBrowser_empty {\n  padding: 16px 12px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 13px;\n}\n.WorkspaceBrowser_emptyState {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 8px;\n  margin-top: 80px;\n  padding: 0 12px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 13px;\n  line-height: 20px;\n}\n.WorkspaceBrowser_emptyState > svg {\n  margin-bottom: 4px;\n  color: var(--dsw-alias-label-caption);\n}\n.WorkspaceBrowser_emptyAction {\n  padding: 0;\n  border: none;\n  background: none;\n  cursor: pointer;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-link);\n}\n.WorkspaceBrowser_renameInput {\n  box-sizing: border-box;\n  width: 100%;\n  height: 44px;\n  padding: 7px 14px;\n  border: 0.5px solid var(--dsw-alias-border-l4);\n  border-radius: var(--dsw-radius-lg);\n  outline: none;\n  background: transparent;\n  font-size: 14px;\n  font-weight: 400;\n  line-height: 22px;\n  color: var(--dsw-alias-label-primary);\n}\n.WorkspaceBrowser_renameInput:disabled {\n  color: var(--dsw-alias-label-dimmed);\n}\n.WorkspaceBrowser_renameError {\n  margin-top: 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-state-error-primary);\n}\n.WorkspaceBrowser_deleteAction:not(:disabled) {\n  color: var(--dsw-alias-state-error-primary);\n}\n.WorkspaceBrowser_deleteStatus {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.WorkspaceBrowser_archiveActivity {\n  margin: 0 0 8px;\n  padding-left: 18px;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n}\n.WorkspaceBrowser_archiveActivity li {\n  overflow-wrap: anywhere;\n}\n@media (pointer: coarse) {\n  .WorkspaceBrowser_searchInput,\n  .WorkspaceBrowser_renameInput {\n    font-size: 16px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .WorkspaceBrowser_wide {\n    animation: none;\n  }\n  .WorkspaceBrowser_skeletonDot,\n  .WorkspaceBrowser_skeletonBar {\n    animation: none;\n  }\n  .WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader.WorkspaceBrowser_searchSpacingMotion,\n  .WorkspaceBrowser_search,\n  .WorkspaceBrowser_sectionLabel,\n  .WorkspaceBrowser_searchSlot,\n  .WorkspaceBrowser_searchInput,\n  .WorkspaceBrowser_headerActions {\n    transition: none;\n  }\n}\n\n/* src/browser/rows/Rows.module.css */\n.Rows_projectRow,\n.Rows_sessionRow {\n  display: flex;\n  align-items: center;\n  gap: var(--dsh-sidebar-label-gap);\n  border-radius: var(--dsw-radius-md);\n  border-inline: var(--dsh-sidebar-paint-inset) solid transparent;\n  background-clip: padding-box;\n  box-sizing: border-box;\n  padding: 0 8px;\n  padding-inline-start: calc(var(--dsh-sidebar-row-padding) - var(--dsh-sidebar-paint-inset) + var(--dsh-workspace-indent, 0px));\n  cursor: pointer;\n  -webkit-user-select: none;\n  user-select: none;\n  color: var(--dsw-alias-label-primary);\n}\n@media (hover: hover) {\n  .Rows_projectRow:hover {\n    background-color: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.Rows_sessionRow.Rows_selected {\n  background-color: var(--dsw-alias-interactive-bg-hover);\n}\n.Rows_dragPreview {\n  background: var(--dsw-specific-sidebar-fill);\n}\n.Rows_searchResultRow {\n  display: flex;\n  flex-direction: column;\n  align-items: stretch;\n  width: 100%;\n  min-height: 48px;\n  box-sizing: border-box;\n  border: none;\n  border-radius: var(--dsw-radius-lg);\n  padding: 4px calc(var(--dsh-sidebar-row-padding) - var(--dsh-sidebar-paint-inset));\n  border-inline: var(--dsh-sidebar-paint-inset) solid transparent;\n  background: transparent;\n  background-clip: padding-box;\n  cursor: pointer;\n  text-align: left;\n  color: var(--dsw-alias-label-primary);\n}\n@media (hover: hover) {\n  .Rows_searchResultRow:hover {\n    background-color: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.Rows_searchResultRow.Rows_selected {\n  background-color: var(--dsw-alias-interactive-bg-hover);\n}\n.Rows_searchResultHeading {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n}\n.Rows_searchResultTitle {\n  flex: 0 1 auto;\n  min-width: 0;\n  margin: 0 var(--dsh-sidebar-label-gap);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 14px;\n  line-height: 20px;\n}\n.Rows_searchResultMeta {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n  margin-left: calc(16px + var(--dsh-sidebar-label-gap));\n}\n.Rows_searchResultWorkspace,\n.Rows_searchResultSnippet {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 17px;\n}\n.Rows_searchResultWorkspace {\n  flex: none;\n  max-width: 40%;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_searchResultWorkspace:only-child {\n  max-width: 100%;\n}\n.Rows_searchResultSnippet {\n  flex: 1;\n  min-width: 0;\n  color: var(--dsw-alias-label-secondary);\n}\n.Rows_projectRow {\n  height: 32px;\n  align-items: center;\n  box-sizing: border-box;\n}\n.Rows_projectRow .Rows_rowActions {\n  height: 20px;\n}\n.Rows_sessionRow {\n  height: 32px;\n  gap: 0;\n}\n.Rows_sessionRow .Rows_title {\n  margin: 0 6px 0 var(--dsh-sidebar-label-gap);\n}\n.Rows_slot {\n  flex: none;\n  width: 16px;\n  height: 20px;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_visuallyHidden {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  overflow: hidden;\n  clip: rect(0 0 0 0);\n  white-space: nowrap;\n}\n.Rows_folderActive {\n  color: var(--dsw-alias-state-business-primary);\n}\n.Rows_projectRow .Rows_chevron {\n  display: none;\n}\n@media (hover: hover) {\n  .Rows_projectRow:hover .Rows_chevron {\n    display: inline-flex;\n  }\n  .Rows_projectRow:hover .Rows_folder {\n    display: none;\n  }\n}\n.Rows_arrow {\n  transition: transform 150ms var(--ds-ease-in-out);\n}\n.Rows_arrowOpen {\n  transform: rotate(90deg);\n}\n.Rows_projectText {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n.Rows_title {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 14px;\n  line-height: 20px;\n}\n.Rows_renameInput {\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  padding: 0 2px;\n  border: 0.5px solid var(--dsw-alias-border-l4);\n  border-radius: var(--dsw-radius-sm);\n  background: var(--dsw-alias-button-elevated-fill);\n  color: inherit;\n  outline: none;\n}\n.Rows_sessionRow .Rows_title {\n  flex: 1;\n}\n.Rows_sessionRow .Rows_title[data-scrolled] {\n  mask-image:\n    linear-gradient(\n      to right,\n      transparent,\n      #000 12px);\n}\n.Rows_sessionRow .Rows_title[data-clipped] {\n  mask-image:\n    linear-gradient(\n      to left,\n      transparent,\n      #000 12px);\n}\n.Rows_sessionRow .Rows_title[data-scrolled][data-clipped] {\n  mask-image:\n    linear-gradient(\n      to right,\n      transparent,\n      #000 12px,\n      #000 calc(100% - 12px),\n      transparent);\n}\n.Rows_meta {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_time {\n  flex: none;\n  font-size: 10px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n  margin-inline-end: -1px;\n}\n.Rows_pinIndicator {\n  display: inline-flex;\n  flex: none;\n  width: 16px;\n  height: 20px;\n  align-items: center;\n  justify-content: center;\n  margin-left: 6px;\n  color: var(--dsw-alias-label-caption);\n}\n.Rows_sessionRow.Rows_archived .Rows_title,\n.Rows_searchResultRow.Rows_archived .Rows_searchResultTitle,\n.Rows_searchResultRow.Rows_archived .Rows_searchResultWorkspace,\n.Rows_searchResultRow.Rows_archived .Rows_searchResultSnippet {\n  color: var(--dsw-alias-label-caption);\n}\n.Rows_dot {\n  flex: none;\n}\n.Rows_rowActions {\n  flex: none;\n  display: none;\n  align-items: center;\n  gap: 13px;\n}\n@media (hover: hover) {\n  .Rows_projectRow:hover .Rows_rowActions,\n  .Rows_searchResultRow:hover .Rows_rowActions {\n    display: inline-flex;\n  }\n}\n.Rows_projectRow.Rows_menuOpen .Rows_rowActions {\n  display: inline-flex;\n}\n.Rows_rowQuickActions {\n  display: contents;\n}\n.Rows_searchResultHeading .Rows_rowActions {\n  margin-left: auto;\n}\n.Rows_rowResting {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_rowResting .Rows_pinIndicator {\n  margin-left: 0;\n}\n@media (hover: hover) {\n  .Rows_sessionRow:hover {\n    background-color: var(--dsw-alias-interactive-bg-hover);\n  }\n  .Rows_sessionRow:hover .Rows_rowActions,\n  .Rows_sessionRow.Rows_menuOpen .Rows_rowActions,\n  html[data-input-modality=keyboard] .Rows_sessionRow:focus-within .Rows_rowActions {\n    display: inline-flex;\n  }\n  .Rows_sessionRow:hover .Rows_rowResting,\n  .Rows_sessionRow.Rows_menuOpen .Rows_rowResting,\n  html[data-input-modality=keyboard] .Rows_sessionRow:focus-within .Rows_rowResting {\n    display: none;\n  }\n  .Rows_sessionRow:hover .Rows_title,\n  .Rows_sessionRow.Rows_menuOpen .Rows_title {\n    text-overflow: clip;\n  }\n}\n@media (hover: none) {\n  .Rows_projectRow .Rows_rowActions,\n  .Rows_searchResultRow .Rows_rowActions,\n  .Rows_sessionRow .Rows_rowActions {\n    display: inline-flex;\n  }\n  .Rows_sessionRow .Rows_timestamp,\n  .Rows_sessionRow:has(.Rows_pinnedAction) .Rows_pinIndicator,\n  .Rows_sessionRow .Rows_rowQuickActions > [data-slot] > :not(.Rows_pinnedAction),\n  .Rows_projectRow[aria-expanded=false] .Rows_rowActions {\n    display: none;\n  }\n  .Rows_sessionRow .Rows_pinnedAction {\n    order: -1;\n  }\n}\n.Rows_projectRow.Rows_menuOpen,\n.Rows_sessionRow.Rows_menuOpen {\n  background-color: var(--dsw-alias-interactive-bg-hover);\n}\n.Rows_sessionRow.Rows_dropBefore,\n.Rows_sessionRow.Rows_dropAfter {\n  position: relative;\n}\n.Rows_sessionRow.Rows_dropBefore::before,\n.Rows_sessionRow.Rows_dropAfter::after {\n  content: \"\";\n  position: absolute;\n  z-index: 1;\n  left: calc(-1 * var(--dsh-sidebar-paint-inset));\n  right: calc(4px - var(--dsh-sidebar-paint-inset));\n  height: 12px;\n  background:\n    linear-gradient(\n      55deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 0 / 5px 7px no-repeat,\n    linear-gradient(\n      125deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 5px / 5px 7px no-repeat,\n    linear-gradient(var(--dsw-alias-state-business-primary) 0 0) 4px 5px / calc(100% - 4px) 2px no-repeat;\n  pointer-events: none;\n}\n.Rows_sessionRow.Rows_dropBefore::before {\n  top: -7px;\n}\n.Rows_sessionRow.Rows_dropAfter::after {\n  bottom: -7px;\n}\n.Rows_hoverContent {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.Rows_hoverTitle {\n  font-size: 14px;\n  line-height: 20px;\n  color: var(--dsw-alias-hovercard-label-primary);\n  overflow-wrap: break-word;\n}\n.Rows_hoverPath {\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-hovercard-label-secondary);\n  word-break: break-all;\n}\n.Rows_hoverTime {\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-hovercard-label-secondary);\n}\n.Rows_hoverStatus {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 12px;\n  line-height: 20px;\n  color: var(--dsw-alias-hovercard-label-tertiary);\n}\n.Rows_hoverArchived svg {\n  flex-shrink: 0;\n  margin: 0 -4px;\n}\n.Rows_iconButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  margin: -4px;\n  border: none;\n  border-radius: var(--dsw-radius-xs);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_iconButton:focus-visible {\n  outline-offset: -2px;\n}\n@media (hover: hover) {\n  .Rows_iconButton:hover {\n    color: var(--dsw-alias-label-primary);\n  }\n}\n.Rows_chevron {\n  color: var(--dsw-alias-label-caption);\n}\n@media (prefers-reduced-motion: reduce) {\n  .Rows_arrow {\n    animation: none;\n    transition: none;\n  }\n}\n\n/* src/browser/WorkspacePicker.module.css */\n.WorkspacePicker_modalAction {\n  min-width: 72px;\n}\n.WorkspacePicker_modalError,\n.WorkspacePicker_menuStatus {\n  margin-top: 8px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.WorkspacePicker_modalError {\n  color: var(--dsw-alias-state-error-primary);\n}\n.WorkspacePicker_menuStatus,\n.WorkspacePicker_pathSuffix {\n  color: var(--dsw-alias-label-secondary);\n}\n.WorkspacePicker_disambiguated {\n  display: flex;\n  gap: 4px;\n  min-width: 0;\n}\n.WorkspacePicker_title,\n.WorkspacePicker_pathSuffix {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.WorkspacePicker_pathSuffix {\n  flex: none;\n  max-width: 75%;\n}\n\n/* B-dsh Workspace Organizer — styles for the pieces it adds.\n   Every class starts with `bwo-`; colours come only from DSH theme tokens. */\n\n/* ---- Section fold ------------------------------------------------- */\n.bwo-sectionFold {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  border: none;\n  background: transparent;\n  padding: 0 4px 0 0;\n  margin: 0;\n  font: inherit;\n  color: inherit;\n  cursor: pointer;\n  border-radius: var(--dsw-radius-sm);\n}\n.bwo-sectionFold > span {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.bwo-sectionFold:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n@media (hover: hover) {\n  .bwo-sectionFold:hover { color: var(--dsw-alias-label-secondary); }\n}\n.bwo-sectionArrow {\n  flex: none;\n  width: 10px;\n  height: 10px;\n  transition: transform 150ms ease-in-out;\n}\n.bwo-sectionArrowOpen { transform: rotate(90deg); }\n\n/* ---- Git chip ----------------------------------------------------- */\n.bwo-badge {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 18px;\n  padding: 0 5px;\n  margin-inline-start: 2px;\n  border: none;\n  border-radius: 9px;\n  background: transparent;\n  font: inherit;\n  font-size: 11px;\n  line-height: 18px;\n  font-variant-numeric: tabular-nums;\n  cursor: pointer;\n  color: var(--dsw-alias-label-secondary);\n}\n.bwo-badgeStatic { cursor: default; }\n.bwo-badge:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 0; }\n@media (hover: hover) {\n  .bwo-badge:not(.bwo-badgeStatic):hover {\n    background: var(--dsw-alias-bg-layer-2);\n  }\n}\n.bwo-token { display: inline-flex; align-items: center; gap: 1px; }\n.bwo-count { opacity: 0.7; }\n\n.bwo-tone-ok { color: var(--dsw-alias-state-success-primary); }\n.bwo-tone-info { color: var(--dsw-alias-brand-primary); }\n.bwo-tone-warn { color: var(--dsw-alias-state-warn-primary); }\n.bwo-tone-bad { color: var(--dsw-alias-state-error-primary); }\n.bwo-tone-quiet { color: var(--dsw-alias-label-secondary); }\n/* An all-clear chip stays quiet until you look for it. */\n.bwo-tone-ok.bwo-badge { opacity: 0.75; }\n\n.bwo-spin { animation: bwo-spin 0.9s linear infinite; }\n@keyframes bwo-spin { to { transform: rotate(360deg); } }\n@media (prefers-reduced-motion: reduce) { .bwo-spin { animation: none; } }\n\n/* ---- Folder rows -------------------------------------------------- */\n.bwo-folderIcon { color: var(--dsw-alias-label-secondary); }\n.bwo-folderTitle { font-weight: 500; }\n.bwo-folderCount {\n  flex: none;\n  font-size: 11px;\n  color: var(--dsw-alias-label-secondary);\n  font-variant-numeric: tabular-nums;\n}\n.bwo-dropTarget {\n  background-color: var(--dsw-alias-bg-layer-2);\n  box-shadow: inset 0 0 0 1px var(--dsw-alias-brand-primary);\n}\n\n/* ---- Dialogs ------------------------------------------------------ */\n.bwo-input {\n  width: 100%;\n  box-sizing: border-box;\n  padding: 8px 10px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-base);\n  color: var(--dsw-alias-label-primary);\n  font: inherit;\n  font-size: 14px;\n  line-height: 20px;\n}\n.bwo-input:focus { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -1px; }\n.bwo-textarea { resize: vertical; min-height: 64px; }\n.bwo-commit { display: flex; flex-direction: column; gap: 10px; }\n.bwo-files {\n  list-style: none;\n  margin: 0;\n  padding: 6px 8px;\n  max-height: 180px;\n  overflow: auto;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-layer-1);\n  font-size: 12px;\n  line-height: 20px;\n}\n.bwo-file { display: flex; gap: 8px; min-width: 0; }\n.bwo-fileKind {\n  flex: none;\n  width: 14px;\n  text-align: center;\n  font-weight: 600;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwo-kind-modified, .bwo-kind-renamed { color: var(--dsw-alias-state-warn-primary); }\n.bwo-kind-added, .bwo-kind-untracked { color: var(--dsw-alias-state-success-primary); }\n.bwo-kind-deleted, .bwo-kind-conflict { color: var(--dsw-alias-state-error-primary); }\n.bwo-filePath {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwo-muted { color: var(--dsw-alias-label-secondary); font-size: 13px; }\n.bwo-error { color: var(--dsw-alias-state-error-primary); font-size: 13px; }\n.bwo-output {\n  margin: 0;\n  max-height: 320px;\n  overflow: auto;\n  white-space: pre-wrap;\n  word-break: break-word;\n  font-size: 12px;\n  line-height: 18px;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n  color: var(--dsw-alias-label-primary);\n}\n.bwo-danger { color: var(--dsw-alias-state-error-primary); }\n\n/* ---- Menu glyphs -------------------------------------------------- */\n.bwo-menuIcon { display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; }\n\n/* ---- Session header chip ----------------------------------------- */\n.bwo-headerChip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 24px;\n  padding: 0 7px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font: inherit;\n  font-size: 12px;\n  font-variant-numeric: tabular-nums;\n  cursor: pointer;\n}\n.bwo-headerChip .bwo-token { gap: 2px; }\n@media (hover: hover) { .bwo-headerChip:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); } }\n.bwo-headerChip:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n\n/* ---- Right-sidebar Git page -------------------------------------- */\n.bwo-panel {\n  height: 100%;\n  overflow: auto;\n  box-sizing: border-box;\n  padding: 10px 12px 16px;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n}\n.bwo-pPath {\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  direction: rtl;\n  text-align: left;\n  margin-bottom: 8px;\n}\n.bwo-pTabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }\n.bwo-pTab {\n  display: inline-flex; align-items: center; gap: 4px;\n  height: 26px; padding: 0 8px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font: inherit; font-size: 12px; cursor: pointer;\n}\n.bwo-pTabOn { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-1); }\n.bwo-pTab .bwo-badge { padding: 0; height: auto; }\n.bwo-pRepo { display: flex; flex-direction: column; gap: 8px; }\n.bwo-pRepoHead {\n  display: flex; flex-direction: column; gap: 6px;\n  padding: 10px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-layer-1);\n}\n.bwo-pRepoTitle { display: flex; align-items: center; gap: 8px; min-width: 0; }\n.bwo-pRepoName { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwo-pBranch {\n  flex: none;\n  font-size: 11px; line-height: 18px; padding: 0 6px;\n  border-radius: 9px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-secondary);\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwo-pStatus { color: var(--dsw-alias-label-secondary); font-size: 12px; }\n.bwo-pActions { display: flex; flex-wrap: wrap; gap: 6px; }\n.bwo-pBtn {\n  height: 28px; padding: 0 10px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-base);\n  color: var(--dsw-alias-label-primary);\n  font: inherit; font-size: 12px; cursor: pointer;\n}\n.bwo-pBtn:disabled { opacity: 0.45; cursor: default; }\n.bwo-pBtnPrimary:not(:disabled) { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); }\n.bwo-pBtnQuiet { border-color: transparent; background: transparent; color: var(--dsw-alias-label-secondary); }\n@media (hover: hover) { .bwo-pBtn:not(:disabled):hover { background: var(--dsw-alias-bg-layer-2); } }\n.bwo-pBtn:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n.bwo-pEmpty { color: var(--dsw-alias-label-secondary); padding: 8px 2px; }\n.bwo-pGroupHead {\n  font-size: 11px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase;\n  color: var(--dsw-alias-label-secondary);\n  padding: 6px 2px 2px;\n}\n.bwo-pGroupCount { font-weight: 400; margin-left: 4px; }\n.bwo-pFiles { list-style: none; margin: 0; padding: 0; }\n.bwo-pFileRow { display: flex; align-items: center; border-radius: var(--dsw-radius-sm); }\n@media (hover: hover) { .bwo-pFileRow:hover { background: var(--dsw-alias-bg-layer-2); } }\n.bwo-pFileRowOpen { background: var(--dsw-alias-bg-layer-1); }\n.bwo-pFileMain {\n  flex: 1; min-width: 0;\n  display: flex; align-items: baseline; gap: 6px;\n  height: 26px; padding: 0 4px;\n  border: none; background: transparent; color: inherit;\n  font: inherit; font-size: 13px; text-align: left; cursor: pointer;\n}\n.bwo-pFileMain:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n.bwo-pFileName { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwo-pFileDir { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--dsw-alias-label-secondary); }\n.bwo-pIcon {\n  flex: none; width: 24px; height: 24px;\n  display: inline-flex; align-items: center; justify-content: center;\n  border: none; border-radius: var(--dsw-radius-sm); background: transparent;\n  color: var(--dsw-alias-label-secondary); cursor: pointer;\n}\n@media (hover: hover) { .bwo-pIcon:hover { color: var(--dsw-alias-label-primary); } }\n.bwo-diff {\n  margin: 2px 0 8px 22px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-sm);\n  overflow: auto;\n  max-height: 360px;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n  font-size: 11.5px;\n  line-height: 17px;\n}\n.bwo-diffLine { white-space: pre; padding: 0 8px; min-width: max-content; }\n.bwo-diffAdd { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent); }\n.bwo-diffDel { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent); }\n.bwo-diffHunk { color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-1); }\n.bwo-diffNote { margin: 2px 0 8px 22px; font-size: 12px; color: var(--dsw-alias-label-secondary); }\n.bwo-pFoot { font-size: 11px; color: var(--dsw-alias-label-secondary); padding-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n";
     document.head.appendChild(tag);
     return () => {
       tag.remove();
@@ -4425,6 +4826,29 @@ function apply(ctx) {
   } catch (error) {
     console.warn("[b-dsh-workspace-organizer] overlay seat unavailable", error);
   }
+  const tabs = ctx.get("sidebarRightTabs");
+  if (tabs !== void 0) {
+    ctx.effect(() => tabs.register({
+      id: PANEL_ID,
+      kind: PANEL_KIND,
+      priority: "extension",
+      title: () => tr("panel.title"),
+      guide: [{ id: "changes", order: 35, title: () => tr("panel.title"), description: () => tr("panel.guide"), icon: GitGuideArt }]
+    }), "b-organizer: git page type");
+    try {
+      slots.inject("sidebar.right.pane.tab", () => slots.register({ name: "sidebar.right.pane.tab", key: PANEL_ID }, GitPanelBody));
+    } catch (error) {
+      console.warn("[b-dsh-workspace-organizer] right sidebar seat unavailable", error);
+    }
+  }
+  try {
+    slots.inject("conversation.session.header.utilities", () => slots.register(
+      { name: "conversation.session.header.utilities", id: "b-organizer.git-chip", order: 40 },
+      SessionGitChip
+    ));
+  } catch (error) {
+    console.warn("[b-dsh-workspace-organizer] session header seat unavailable", error);
+  }
   const seated = /* @__PURE__ */ new Map();
   const repaint = () => {
     try {
@@ -4438,10 +4862,10 @@ function apply(ctx) {
     if (entry === void 0 || seated.has(entry)) return;
     const Shipped = entry.component;
     if (typeof Shipped !== "function") return;
-    const Organized = (props) => (0, import_react8.createElement)(
+    const Organized = (props) => (0, import_react9.createElement)(
       SeatBoundary,
-      { fallback: (0, import_react8.createElement)(Shipped, props) },
-      (0, import_react8.createElement)(WorkspaceBrowser, props)
+      { fallback: (0, import_react9.createElement)(Shipped, props) },
+      (0, import_react9.createElement)(WorkspaceBrowser, props)
     );
     seated.set(entry, Shipped);
     entry.component = Organized;

@@ -11,10 +11,12 @@
  *   POST /pull              { repo }            git pull --ff-only
  *   POST /commit            { repo, message }   git add -A + git commit -m message
  *   POST /push              { repo }            git push (or push -u for a new branch); never --force
+ *   GET  /for-path?path=…   the workspace (and its repos) that holds a directory — used by the session Git panel
+ *   GET  /diff?repo=…&file=… one file's changes as unified diff text
  *   GET  /state             saved organizer layout
  *   PUT  /state             replace the saved organizer layout
  */
-import { isAbsolute } from 'node:path'
+import { isAbsolute, relative as relativePath, resolve as resolvePath, sep } from 'node:path'
 import { realpath } from 'node:fs/promises'
 import { killAll, messageOf, setGitExecutable } from './exec.js'
 import {
@@ -22,6 +24,7 @@ import {
   computeState,
   discoverRepos,
   fetchRepo,
+  fileDiff,
   listChanges,
   pullRepo,
   pushRepo,
@@ -276,6 +279,58 @@ export function createOrganizer(options) {
     return statusResponse(value)
   }
 
+  /**
+   * GET /for-path: the registered workspace that holds `path` (the deepest one
+   * when several nest), with its repos and the repo that contains `path`.
+   * A directory outside every workspace answers `workspaceId: null`.
+   * @param {string} path
+   */
+  async function forPath(path) {
+    if (typeof path !== 'string' || !isAbsolute(path)) throw new RouteError(400, '"path" must be an absolute directory.')
+    let real = path
+    try { real = await realpath(path) } catch { /* keep the path as given */ }
+    const inside = (dir, root) => {
+      if (root === '') return false
+      const rel = relativePath(root, dir)
+      return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
+    }
+    const value = await discover()
+    let best = null
+    for (const workspace of value) {
+      if (!inside(path, workspace.path) && !inside(real, workspace.path)) continue
+      if (best === null || workspace.path.length > best.path.length) best = workspace
+    }
+    if (best === null) return { path, workspaceId: null, workspacePath: null, repos: [], focusRepo: null }
+    const stale = best.repos.filter((repo) => {
+      const entry = raw.get(repo.path)
+      return entry === undefined || Date.now() - entry.checkedAt >= STATUS_TTL_MS
+    })
+    await refreshRepos(stale.map((repo) => repo.path))
+    const repos = best.repos.map(repoJson)
+    // The repo that contains the directory itself, deepest first.
+    const focus = [...best.repos]
+      .sort((a, b) => b.path.length - a.path.length)
+      .find((repo) => inside(path, repo.path) || inside(real, repo.path))
+    return { path, workspaceId: best.workspaceId, workspacePath: best.path, repos, focusRepo: focus?.path ?? null }
+  }
+
+  /**
+   * GET /diff: validate the file stays inside the repo, then diff it.
+   * @param {unknown} repoValue
+   * @param {unknown} fileValue
+   */
+  async function diff(repoValue, fileValue) {
+    const ref = await requireRepo(repoValue)
+    if (typeof fileValue !== 'string' || fileValue === '' || isAbsolute(fileValue) || fileValue.includes('\0')) {
+      throw new RouteError(400, '"file" must be a path relative to the repository.')
+    }
+    const full = resolvePath(ref.path, fileValue)
+    if (!full.startsWith(ref.path + sep)) throw new RouteError(400, '"file" must stay inside the repository.')
+    const result = await fileDiff(ref.path, relativePath(ref.path, full).split(sep).join('/'))
+    if (result.error !== null) throw new RouteError(500, result.error)
+    return { repo: ref.path, file: fileValue, ...result }
+  }
+
   // ---- locking and fetching ---------------------------------------------
 
   /**
@@ -428,6 +483,10 @@ export function createOrganizer(options) {
       if (method === 'POST' && route === '/push') {
         const body = await readJsonBody(request)
         return sendJson(response, 200, await action(body.repo, 'push', (path) => pushRepo(path)))
+      }
+      if (method === 'GET' && route === '/for-path') return sendJson(response, 200, await forPath(url.searchParams.get('path') ?? ''))
+      if (method === 'GET' && route === '/diff') {
+        return sendJson(response, 200, await diff(url.searchParams.get('repo') ?? '', url.searchParams.get('file') ?? ''))
       }
       if (method === 'GET' && route === '/state') return sendJson(response, 200, await store.read())
       if (method === 'PUT' && route === '/state') {

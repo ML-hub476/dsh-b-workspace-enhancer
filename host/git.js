@@ -599,3 +599,54 @@ export function failureMessage(result, fallback) {
   const chosen = lines.find((line) => /^(fatal|error):/i.test(line)) ?? lines[0] ?? fallback
   return chosen.length > 300 ? `${chosen.slice(0, 299)}…` : chosen
 }
+
+// ---------------------------------------------------------------------------
+// One file's diff (for the right-sidebar Git panel)
+// ---------------------------------------------------------------------------
+
+/** Diffs above this many characters are cut, so a huge file cannot flood the page. */
+export const MAX_DIFF_CHARS = 200_000
+/** New (untracked) files above this size are not shown inline. */
+const MAX_NEW_FILE_BYTES = 256 * 1024
+
+/**
+ * What changed in one file, as unified diff text.
+ * Tracked files: `git diff HEAD -- file` (staged and unstaged together).
+ * New files: the whole file, every line marked as added.
+ * @param {string} repo - absolute repository root (already validated).
+ * @param {string} file - path relative to the repository root (already validated).
+ * @returns {Promise<{ diff: string, truncated: boolean, binary: boolean, untracked: boolean, error: string | null }>}
+ */
+export async function fileDiff(repo, file) {
+  const hasHead = (await runGit(['-C', repo, 'rev-parse', '--verify', '--quiet', 'HEAD'], { timeoutMs: STATUS_TIMEOUT_MS })).code === 0
+  const base = hasHead ? ['diff', 'HEAD'] : ['diff', '--cached']
+  const tracked = await runGit(['-C', repo, ...base, '--no-color', '--no-ext-diff', '--', file], { timeoutMs: STATUS_TIMEOUT_MS })
+  if (tracked.code !== 0) return { diff: '', truncated: false, binary: false, untracked: false, error: failureMessage(tracked, 'git diff failed') }
+  if (tracked.stdout.trim() !== '') {
+    const binary = /^Binary files .* differ$/m.test(tracked.stdout)
+    return { ...cut(tracked.stdout), binary, untracked: false, error: null }
+  }
+  // Nothing tracked changed: maybe a new file git does not know yet.
+  const others = await runGit(['-C', repo, 'ls-files', '--others', '--exclude-standard', '-z', '--', file], { timeoutMs: STATUS_TIMEOUT_MS })
+  if (others.code === 0 && others.stdout.split('\0').includes(file)) {
+    const { readFile, stat } = await import('node:fs/promises')
+    const { join } = await import('node:path')
+    const full = join(repo, file)
+    const info = await stat(full).catch(() => null)
+    if (info === null || !info.isFile()) return { diff: '', truncated: false, binary: false, untracked: true, error: null }
+    if (info.size > MAX_NEW_FILE_BYTES) return { diff: '', truncated: true, binary: false, untracked: true, error: null }
+    const bytes = await readFile(full)
+    if (bytes.includes(0)) return { diff: '', truncated: false, binary: true, untracked: true, error: null }
+    const lines = bytes.toString('utf8').split('\n')
+    if (lines[lines.length - 1] === '') lines.pop()
+    const text = `--- /dev/null\n+++ b/${file}\n@@ -0,0 +1,${lines.length} @@\n${lines.map((line) => `+${line}`).join('\n')}\n`
+    return { ...cut(text), binary: false, untracked: true, error: null }
+  }
+  return { diff: '', truncated: false, binary: false, untracked: false, error: null }
+}
+
+function cut(text) {
+  return text.length > MAX_DIFF_CHARS
+    ? { diff: text.slice(0, MAX_DIFF_CHARS), truncated: true }
+    : { diff: text, truncated: false }
+}

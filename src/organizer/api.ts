@@ -65,6 +65,24 @@ export interface ChangedFile {
   kind: 'modified' | 'added' | 'deleted' | 'renamed' | 'untracked' | 'conflict'
 }
 
+export interface ForPathPayload {
+  path: string
+  workspaceId: string | null
+  workspacePath: string | null
+  repos: RepoStatus[]
+  /** The repo that contains the directory itself, when one does. */
+  focusRepo: string | null
+}
+
+export interface DiffPayload {
+  repo: string
+  file: string
+  diff: string
+  truncated: boolean
+  binary: boolean
+  untracked: boolean
+}
+
 export interface Folder {
   id: string
   name: string
@@ -125,6 +143,10 @@ export const api = {
   pull: (repo: string) => request<ActionResult>('POST', '/pull', { repo }),
   push: (repo: string) => request<ActionResult>('POST', '/push', { repo }),
   commit: (repo: string, message: string) => request<ActionResult>('POST', '/commit', { repo, message }),
+  forPath: (path: string, signal?: AbortSignal) =>
+    request<ForPathPayload>('GET', `/for-path?path=${encodeURIComponent(path)}`, undefined, signal),
+  diff: (repo: string, file: string, signal?: AbortSignal) =>
+    request<DiffPayload>('GET', `/diff?repo=${encodeURIComponent(repo)}&file=${encodeURIComponent(file)}`, undefined, signal),
   readState: () => request<OrganizerState>('GET', '/state'),
   writeState: (state: OrganizerState) => request<OrganizerState>('PUT', '/state', state),
 }

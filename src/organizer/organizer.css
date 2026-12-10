@@ -150,3 +150,133 @@
 
 /* ---- Menu glyphs -------------------------------------------------- */
 .bwo-menuIcon { display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; }
+
+/* ---- Session header chip ----------------------------------------- */
+.bwo-headerChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 7px;
+  border: none;
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.bwo-headerChip .bwo-token { gap: 2px; }
+@media (hover: hover) { .bwo-headerChip:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); } }
+.bwo-headerChip:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }
+
+/* ---- Right-sidebar Git page -------------------------------------- */
+.bwo-panel {
+  height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 10px 12px 16px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-primary);
+}
+.bwo-pPath {
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+  margin-bottom: 8px;
+}
+.bwo-pTabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+.bwo-pTab {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 26px; padding: 0 8px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-md);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit; font-size: 12px; cursor: pointer;
+}
+.bwo-pTabOn { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-1); }
+.bwo-pTab .bwo-badge { padding: 0; height: auto; }
+.bwo-pRepo { display: flex; flex-direction: column; gap: 8px; }
+.bwo-pRepoHead {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.bwo-pRepoTitle { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bwo-pRepoName { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bwo-pBranch {
+  flex: none;
+  font-size: 11px; line-height: 18px; padding: 0 6px;
+  border-radius: 9px;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.bwo-pStatus { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.bwo-pActions { display: flex; flex-wrap: wrap; gap: 6px; }
+.bwo-pBtn {
+  height: 28px; padding: 0 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font: inherit; font-size: 12px; cursor: pointer;
+}
+.bwo-pBtn:disabled { opacity: 0.45; cursor: default; }
+.bwo-pBtnPrimary:not(:disabled) { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); }
+.bwo-pBtnQuiet { border-color: transparent; background: transparent; color: var(--dsw-alias-label-secondary); }
+@media (hover: hover) { .bwo-pBtn:not(:disabled):hover { background: var(--dsw-alias-bg-layer-2); } }
+.bwo-pBtn:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+.bwo-pEmpty { color: var(--dsw-alias-label-secondary); padding: 8px 2px; }
+.bwo-pGroupHead {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase;
+  color: var(--dsw-alias-label-secondary);
+  padding: 6px 2px 2px;
+}
+.bwo-pGroupCount { font-weight: 400; margin-left: 4px; }
+.bwo-pFiles { list-style: none; margin: 0; padding: 0; }
+.bwo-pFileRow { display: flex; align-items: center; border-radius: var(--dsw-radius-sm); }
+@media (hover: hover) { .bwo-pFileRow:hover { background: var(--dsw-alias-bg-layer-2); } }
+.bwo-pFileRowOpen { background: var(--dsw-alias-bg-layer-1); }
+.bwo-pFileMain {
+  flex: 1; min-width: 0;
+  display: flex; align-items: baseline; gap: 6px;
+  height: 26px; padding: 0 4px;
+  border: none; background: transparent; color: inherit;
+  font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+}
+.bwo-pFileMain:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }
+.bwo-pFileName { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bwo-pFileDir { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.bwo-pIcon {
+  flex: none; width: 24px; height: 24px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: none; border-radius: var(--dsw-radius-sm); background: transparent;
+  color: var(--dsw-alias-label-secondary); cursor: pointer;
+}
+@media (hover: hover) { .bwo-pIcon:hover { color: var(--dsw-alias-label-primary); } }
+.bwo-diff {
+  margin: 2px 0 8px 22px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-sm);
+  overflow: auto;
+  max-height: 360px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  line-height: 17px;
+}
+.bwo-diffLine { white-space: pre; padding: 0 8px; min-width: max-content; }
+.bwo-diffAdd { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent); }
+.bwo-diffDel { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent); }
+.bwo-diffHunk { color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-1); }
+.bwo-diffNote { margin: 2px 0 8px 22px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.bwo-pFoot { font-size: 11px; color: var(--dsw-alias-label-secondary); padding-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
