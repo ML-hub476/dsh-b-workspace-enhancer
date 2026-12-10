@@ -62,5 +62,13 @@
   "devDependencies": {
     "clsx": "^2.1.1",
     "esbuild": "^0.25.12"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ML-hub476/dsh-b-workspace-organizer.git"
+  },
+  "homepage": "https://github.com/ML-hub476/dsh-b-workspace-organizer",
+  "bugs": {
+    "url": "https://github.com/ML-hub476/dsh-b-workspace-organizer/issues"
   }
 }
