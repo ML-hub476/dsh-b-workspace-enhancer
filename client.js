@@ -26,7 +26,7 @@ __export(index_exports, {
   name: () => name
 });
 module.exports = __toCommonJS(index_exports);
-var import_react9 = require("react");
+var import_react10 = require("react");
 
 // src/browser/rows/WorkspaceBrowser.tsx
 var import_react7 = require("react");
@@ -1288,6 +1288,12 @@ var api = {
   commit: (repo, message) => request("POST", "/commit", { repo, message }),
   forPath: (path, signal) => request("GET", `/for-path?path=${encodeURIComponent(path)}`, void 0, signal),
   diff: (repo, file, signal) => request("GET", `/diff?repo=${encodeURIComponent(repo)}&file=${encodeURIComponent(file)}`, void 0, signal),
+  compare: (repo, base, signal) => request("GET", `/compare?repo=${encodeURIComponent(repo)}&base=${base}`, void 0, signal),
+  compareDiff: (repo, file, base, view, full, signal) => request("GET", `/compare-diff?repo=${encodeURIComponent(repo)}&file=${encodeURIComponent(file)}&base=${base}&view=${view}${full ? "&full=1" : ""}`, void 0, signal),
+  file: (repo, file, at, signal) => request("GET", `/file?repo=${encodeURIComponent(repo)}&file=${encodeURIComponent(file)}&at=${at}`, void 0, signal),
+  tree: (repo, signal) => request("GET", `/tree?repo=${encodeURIComponent(repo)}`, void 0, signal),
+  apps: (signal) => request("GET", "/apps", void 0, signal),
+  open: (repo, app, file, reveal = false) => request("POST", "/open", { repo, app, ...file === void 0 ? {} : { file }, reveal }),
   readState: () => request("GET", "/state"),
   writeState: (state) => request("PUT", "/state", state)
 };
@@ -1576,6 +1582,7 @@ var gitActions = {
   }
 };
 var dialog = observable(null);
+var panelTarget = observable(null);
 
 // src/organizer/runtime.ts
 var import_react3 = require("react");
@@ -1688,6 +1695,91 @@ var en = {
   "panel.tooBig": "File too large to show here.",
   "panel.noDiff": "No line changes (only mode or rename).",
   "panel.truncated": "…cut here — the change is too long to show in full.",
+  "git.badge.hint": "Click: show changes in the right sidebar · Right-click: Update / Commit / Push",
+  "panel.cantOpen": "Could not open the Git changes page.",
+  "panel.needSession": "Open a session first, then click again — the right sidebar belongs to a session.",
+  "git.viewChanges": "Show changes in right sidebar",
+  "git.viewChangesNamed": "Show the changes of {name} in the right sidebar",
+  "panel.pointed": "Showing workspace “{name}” — not the open session",
+  "panel.backToSession": "Back to this session",
+  "cmp.github": "GitHub",
+  "cmp.github.short": "GitHub",
+  "cmp.local": "This computer",
+  "cmp.local.short": "This computer",
+  "cmp.lastCommit": "Last commit",
+  "cmp.localFile": "your file on this computer",
+  "cmp.commonVersion": "the version you both had",
+  "cmp.uncommitted": "{n} uncommitted",
+  "cmp.toPush": "{n} commit(s) only here — to push",
+  "cmp.toUpdate": "{n} commit(s) only on GitHub — to update",
+  "cmp.compare": "What to compare",
+  "cmp.base.online": "This computer vs GitHub",
+  "cmp.base.onlineTip": "Every file that differs between your folder and the online copy of the main branch (as of the last check).",
+  "cmp.base.head": "Uncommitted only",
+  "cmp.base.headTip": "Only what you changed since your last commit.",
+  "cmp.reload": "Reload",
+  "cmp.noOnline": "This repository has no online copy to compare with, so only uncommitted changes are shown.",
+  "cmp.noCommits": "This repository has no commits yet.",
+  "cmp.staleNote": "GitHub has newer commits than this computer. Files marked ↓ come with Update.",
+  "cmp.same": "No differences: this computer matches GitHub.",
+  "cmp.filesDiffer": "{n} files differ",
+  "cmp.filter": "Which files",
+  "cmp.filter.all": "All {n}",
+  "cmp.filter.local": "Changed here {n}",
+  "cmp.filter.online": "Changed on GitHub {n}",
+  "cmp.filter.localTip": "Files you changed on this computer (to push)",
+  "cmp.filter.onlineTip": "Files changed on GitHub (an Update brings them in)",
+  "cmp.search": "Filter files…",
+  "cmp.tree": "Tree",
+  "cmp.list": "List",
+  "cmp.layoutTree": "Tree or list",
+  "cmp.showAll": "Also show unchanged files",
+  "cmp.key": "↑ changed here · ↓ changed on GitHub · ⇅ both · ● not committed",
+  "cmp.noMatch": "No file matches.",
+  "cmp.treeAria": "Files that differ, in folders",
+  "cmp.truncatedList": "Only the first files are listed.",
+  "cmp.pick": "Pick a file to read it or see what changed.",
+  "cmp.folderTip": "{n} changed file(s) in this folder",
+  "cmp.notCommitted": "Not committed yet",
+  "cmp.status.A": "New file",
+  "cmp.status.M": "Changed",
+  "cmp.status.D": "Removed",
+  "cmp.side.local": "Changed on this computer",
+  "cmp.side.online": "Changed only on GitHub",
+  "cmp.side.both": "Changed on both sides",
+  "cmp.viewAs": "View",
+  "cmp.view.changes": "Changes",
+  "cmp.view.changesTip": "Old code vs new code, line by line",
+  "cmp.view.localTip": "The whole file as it is on this computer",
+  "cmp.view.githubTip": "The whole file as it is on GitHub (read-only)",
+  "cmp.layout": "Layout",
+  "cmp.unified": "Unified",
+  "cmp.split": "Side by side",
+  "cmp.fullFile": "Whole file",
+  "cmp.fold.hideFiles": "Fold the file list",
+  "cmp.fold.showFiles": "Show the file list",
+  "cmp.fold.hideViewer": "Fold the file viewer",
+  "cmp.fold.showViewer": "Show the file viewer",
+  "cmp.fold.folded": "folded",
+  "cmp.unchanged": "unchanged",
+  "cmp.old": "Old",
+  "cmp.new": "New",
+  "cmp.legendAria": "Which side is old and which is new",
+  "cmp.diffAria": "Line changes",
+  "cmp.incomingNote": "Only GitHub changed this file. This is what Update would bring in — you do not have it yet.",
+  "cmp.bothNote": "Both sides changed this file, so lines from both appear here.",
+  "cmp.viewingGithub": "GitHub’s copy · {ref} @ {sha} · read-only, not your file",
+  "cmp.viewingLocal": "Your file on this computer",
+  "cmp.notOnGithub": "This file is not on GitHub (it is new here).",
+  "cmp.notHere": "This file is not on this computer (removed here, or new on GitHub).",
+  "cmp.githubFileAria": "GitHub’s copy of {name}",
+  "cmp.localFileAria": "Local copy of {name}",
+  "cmp.openIn": "Open in",
+  "cmp.openFolder": "Open this folder in…",
+  "cmp.openFile": "Open this file in…",
+  "cmp.reveal": "Show in {app}",
+  "cmp.openWith": "Open in {app}",
+  "cmp.openFailed": "Could not open it in {app}.",
   "close": "Close",
   "cancel": "Cancel",
   "time.justNow": "just now",
@@ -1796,6 +1888,91 @@ var zh = {
   "panel.tooBig": "文件太大，这里不显示。",
   "panel.noDiff": "没有行内容改动（只改了权限或名字）。",
   "panel.truncated": "……到此截断——改动太长，无法全部显示。",
+  "git.badge.hint": "点击：在右侧栏查看改动 · 右键：更新 / 提交 / 推送",
+  "panel.cantOpen": "无法打开 Git 改动页。",
+  "panel.needSession": "请先打开一个会话，再点一次——右侧栏属于会话。",
+  "git.viewChanges": "在右侧栏查看改动",
+  "git.viewChangesNamed": "在右侧栏查看 {name} 的改动",
+  "panel.pointed": "正在显示工作区“{name}”——不是当前会话",
+  "panel.backToSession": "回到本会话",
+  "cmp.github": "GitHub",
+  "cmp.github.short": "GitHub",
+  "cmp.local": "本机",
+  "cmp.local.short": "本机",
+  "cmp.lastCommit": "上次提交",
+  "cmp.localFile": "你本机上的文件",
+  "cmp.commonVersion": "双方原本都有的版本",
+  "cmp.uncommitted": "{n} 处未提交",
+  "cmp.toPush": "{n} 个提交只在本机——待推送",
+  "cmp.toUpdate": "{n} 个提交只在 GitHub——待更新",
+  "cmp.compare": "比较什么",
+  "cmp.base.online": "本机 vs GitHub",
+  "cmp.base.onlineTip": "你的文件夹与主分支在线副本（上次检查时）之间所有不同的文件。",
+  "cmp.base.head": "仅未提交",
+  "cmp.base.headTip": "只看上次提交之后你改动的部分。",
+  "cmp.reload": "重新读取",
+  "cmp.noOnline": "这个仓库没有可比较的在线副本，所以只显示未提交的改动。",
+  "cmp.noCommits": "这个仓库还没有提交。",
+  "cmp.staleNote": "GitHub 上的提交比本机新。标有 ↓ 的文件会在“更新”时带来。",
+  "cmp.same": "没有差异：本机与 GitHub 一致。",
+  "cmp.filesDiffer": "{n} 个文件不同",
+  "cmp.filter": "显示哪些文件",
+  "cmp.filter.all": "全部 {n}",
+  "cmp.filter.local": "本机改动 {n}",
+  "cmp.filter.online": "GitHub 改动 {n}",
+  "cmp.filter.localTip": "你在本机改动的文件（待推送）",
+  "cmp.filter.onlineTip": "GitHub 上改动的文件（更新时带来）",
+  "cmp.search": "筛选文件…",
+  "cmp.tree": "树形",
+  "cmp.list": "列表",
+  "cmp.layoutTree": "树形或列表",
+  "cmp.showAll": "同时显示未改动的文件",
+  "cmp.key": "↑ 本机改动 · ↓ GitHub 改动 · ⇅ 两边都改 · ● 未提交",
+  "cmp.noMatch": "没有匹配的文件。",
+  "cmp.treeAria": "有差异的文件，按文件夹排列",
+  "cmp.truncatedList": "只列出了前面一部分文件。",
+  "cmp.pick": "选一个文件，阅读它或查看改了什么。",
+  "cmp.folderTip": "这个文件夹里有 {n} 个改动文件",
+  "cmp.notCommitted": "还没有提交",
+  "cmp.status.A": "新文件",
+  "cmp.status.M": "已修改",
+  "cmp.status.D": "已删除",
+  "cmp.side.local": "本机改动的",
+  "cmp.side.online": "只有 GitHub 改动的",
+  "cmp.side.both": "两边都改动的",
+  "cmp.viewAs": "查看方式",
+  "cmp.view.changes": "改动",
+  "cmp.view.changesTip": "逐行对比旧代码与新代码",
+  "cmp.view.localTip": "本机上的完整文件",
+  "cmp.view.githubTip": "GitHub 上的完整文件（只读）",
+  "cmp.layout": "排版",
+  "cmp.unified": "合并",
+  "cmp.split": "左右对照",
+  "cmp.fullFile": "整个文件",
+  "cmp.fold.hideFiles": "收起文件列表",
+  "cmp.fold.showFiles": "展开文件列表",
+  "cmp.fold.hideViewer": "收起文件查看器",
+  "cmp.fold.showViewer": "展开文件查看器",
+  "cmp.fold.folded": "已收起",
+  "cmp.unchanged": "未改动",
+  "cmp.old": "旧",
+  "cmp.new": "新",
+  "cmp.legendAria": "哪边是旧、哪边是新",
+  "cmp.diffAria": "逐行改动",
+  "cmp.incomingNote": "这个文件只有 GitHub 改过。这是“更新”会带来的内容——你还没有。",
+  "cmp.bothNote": "这个文件两边都改过，所以这里会出现两边的行。",
+  "cmp.viewingGithub": "GitHub 上的副本 · {ref} @ {sha} · 只读，不是你的文件",
+  "cmp.viewingLocal": "你本机上的文件",
+  "cmp.notOnGithub": "这个文件不在 GitHub 上（是本机新增的）。",
+  "cmp.notHere": "这个文件不在本机上（本机已删除，或是 GitHub 新增的）。",
+  "cmp.githubFileAria": "{name} 在 GitHub 上的副本",
+  "cmp.localFileAria": "{name} 的本机副本",
+  "cmp.openIn": "打开方式",
+  "cmp.openFolder": "用以下方式打开这个文件夹…",
+  "cmp.openFile": "用以下方式打开这个文件…",
+  "cmp.reveal": "在 {app} 中显示",
+  "cmp.openWith": "用 {app} 打开",
+  "cmp.openFailed": "无法用 {app} 打开。",
   "close": "关闭",
   "cancel": "取消",
   "time.justNow": "刚刚",
@@ -1862,6 +2039,24 @@ function relativeTime(epoch) {
   if (seconds < 3600) return tr("time.minutes", { n: Math.floor(seconds / 60) });
   if (seconds < 86400) return tr("time.hours", { n: Math.floor(seconds / 3600) });
   return tr("time.days", { n: Math.floor(seconds / 86400) });
+}
+var PANEL_KIND = "b-organizer-git";
+function openChangesPage(target) {
+  const sidebar = runtime.get("sidebarRight");
+  if (sidebar?.openTab === void 0) {
+    notify(tr("panel.cantOpen"), false, "The right sidebar service is not available (sidebarRight).");
+    return;
+  }
+  panelTarget.set(target === void 0 ? null : { path: target.path, label: target.label, ...target.repoId === void 0 ? {} : { repoId: target.repoId } });
+  try {
+    sidebar.openTab(PANEL_KIND);
+    if (sidebar.isExpanded?.() === false) sidebar.toggleExpanded?.();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn("[b-dsh-workspace-organizer] could not open the Git page", error);
+    if (/no session surface/i.test(message)) notify(tr("panel.needSession"), false);
+    else notify(tr("panel.cantOpen"), false, message);
+  }
 }
 
 // src/organizer/ui.tsx
@@ -1969,10 +2164,13 @@ function GitBadge({ workspaceId, title }) {
     {
       type: "button",
       className: clsx_default("bwo-badge", TONE[state]),
-      title: status,
+      title: `${status}
+${tr("git.badge.hint")}`,
       "aria-label": tr("git.badge.aria", { name: title, status }),
       onClick: (event) => {
-        openGitMenu(event, workspaceId, title);
+        event.preventDefault();
+        event.stopPropagation();
+        openChangesPage({ path: entry.path, label: title });
       },
       onContextMenu: (event) => {
         openGitMenu(event, workspaceId, title);
@@ -2287,8 +2485,8 @@ var DRAG_PREVIEW_PROPERTIES = [
   "--dsh-sidebar-label-gap",
   "--dsh-sidebar-paint-inset"
 ];
-function displayTitle(node, t) {
-  return node.blank ? t("session.new") : node.title || t("session.untitled");
+function displayTitle(node2, t) {
+  return node2.blank ? t("session.new") : node2.title || t("session.untitled");
 }
 var MIN_TITLE_REVEAL_PX = 8;
 var TITLE_MARQUEE_PX_PER_MS = 0.03;
@@ -2483,16 +2681,16 @@ function ProjectRow({
 function assertNever2(value) {
   throw new Error(`unknown pending interaction: ${String(value)}`);
 }
-function sessionStatuses(node, t) {
-  const subagents = node.runningSubagentCount === 0 ? void 0 : {
+function sessionStatuses(node2, t) {
+  const subagents = node2.runningSubagentCount === 0 ? void 0 : {
     state: "ongoing",
     label: t(
-      node.runningSubagentCount === 1 ? "status.subagentsRunning.one" : "status.subagentsRunning.other",
-      { n: node.runningSubagentCount }
+      node2.runningSubagentCount === 1 ? "status.subagentsRunning.one" : "status.subagentsRunning.other",
+      { n: node2.runningSubagentCount }
     )
   };
   let pending;
-  switch (node.pendingInteraction) {
+  switch (node2.pendingInteraction) {
     case "approval":
       pending = {
         state: "warning",
@@ -2518,15 +2716,15 @@ function sessionStatuses(node, t) {
       break;
     /* v8 ignore next -- closed PendingInteractionStatus union */
     default:
-      return assertNever2(node.pendingInteraction);
+      return assertNever2(node2.pendingInteraction);
   }
   if (pending !== void 0) return subagents === void 0 ? [pending] : [pending, subagents];
-  if (node.running) {
+  if (node2.running) {
     const primary = { state: "ongoing", label: t("status.running") };
     return subagents === void 0 ? [primary] : [primary, subagents];
   }
   if (subagents !== void 0) return [subagents];
-  if (node.completed) return [{ state: "done", label: t("status.completed") }];
+  if (node2.completed) return [{ state: "done", label: t("status.completed") }];
   return [{ state: "idle", label: t("status.idle") }];
 }
 function SessionStatusDots({ statuses }) {
@@ -2539,18 +2737,18 @@ function PinnedIndicator({ t }) {
   const label = t("row.pinned");
   return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: Rows_default.pinIndicator, role: "img", "aria-label": label, title: label, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconPinFillRegular, { size: 14 }) });
 }
-function SessionHoverContent({ node, cwd, now, renderSlot, t }) {
-  const statuses = sessionStatuses(node, t).filter((status) => !(node.archived && (status.state === "done" || status.state === "idle")));
+function SessionHoverContent({ node: node2, cwd, now, renderSlot, t }) {
+  const statuses = sessionStatuses(node2, t).filter((status) => !(node2.archived && (status.state === "done" || status.state === "idle")));
   return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: Rows_default.hoverContent, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: Rows_default.hoverTitle, children: displayTitle(node, t) }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: Rows_default.hoverTitle, children: displayTitle(node2, t) }),
     cwd !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: Rows_default.hoverPath, children: cwd }),
-    !node.blank && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: Rows_default.hoverTime, children: hoverTimeLabel(node.updatedAt, now, t) }),
-    renderSlot("sidebar.session.row.hover", { sessionId: node.id }),
+    !node2.blank && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: Rows_default.hoverTime, children: hoverTimeLabel(node2.updatedAt, now, t) }),
+    renderSlot("sidebar.session.row.hover", { sessionId: node2.id }),
     statuses.map((status) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: Rows_default.hoverStatus, children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.StateDot, { state: status.state }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: status.label })
     ] }, status.label)),
-    node.archived && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: clsx_default(Rows_default.hoverStatus, Rows_default.hoverArchived), children: [
+    node2.archived && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: clsx_default(Rows_default.hoverStatus, Rows_default.hoverArchived), children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconArchiveOutlineRegular, { size: 14 }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: t("row.archived") })
     ] })
@@ -2605,7 +2803,7 @@ function SearchResultItem({
   );
 }
 function SessionNodeItem({
-  node,
+  node: node2,
   currentId,
   now,
   onOpen,
@@ -2621,16 +2819,16 @@ function SessionNodeItem({
   t
 }) {
   const { getTriggerProps } = useContextMenu();
-  const row = node;
-  const title = displayTitle(node, t);
-  const selected = node.id === currentId;
-  const statuses = sessionStatuses(node, t);
+  const row = node2;
+  const title = displayTitle(node2, t);
+  const selected = node2.id === currentId;
+  const statuses = sessionStatuses(node2, t);
   const primaryStatus = statuses[0];
   const showStatus = primaryStatus.state !== "idle";
-  const renamable = useSessionAccess(node.id, "session/rename");
-  const reorderable = useSessionAccess(node.id, "workspace/insertSessionBefore");
+  const renamable = useSessionAccess(node2.id, "session/rename");
+  const reorderable = useSessionAccess(node2.id, "workspace/insertSessionBefore");
   const draggable = drag !== void 0 && reorderable && !row.blank && !row.archived;
-  const menuOpen = useContextMenuTarget((target) => target?.kind === "session" && target.value.sessionId === node.id);
+  const menuOpen = useContextMenuTarget((target) => target?.kind === "session" && target.value.sessionId === node2.id);
   const dragPreview = (0, import_dsh_client_ui_primitives3.useRowDragPreview)(Rows_default.dragPreview, DRAG_PREVIEW_PROPERTIES);
   const rowRef = (0, import_react5.useRef)(null);
   const titleRef = (0, import_react5.useRef)(null);
@@ -2652,7 +2850,7 @@ function SessionNodeItem({
     "div",
     {
       ref: rowRef,
-      "data-row-key": `session:${node.id}`,
+      "data-row-key": `session:${node2.id}`,
       className: clsx_default(
         Rows_default.sessionRow,
         selected && Rows_default.selected,
@@ -2666,13 +2864,13 @@ function SessionNodeItem({
       "aria-description": row.archived ? t("toast.archivedNotOpenable") : void 0,
       tabIndex: 0,
       onClick: () => {
-        onOpen(node.id);
+        onOpen(node2.id);
       },
-      ...getTriggerProps(row.blank ? void 0 : { kind: "session", value: { sessionId: node.id, displayTitle: row.title } }, { onKeyDown: (event) => {
+      ...getTriggerProps(row.blank ? void 0 : { kind: "session", value: { sessionId: node2.id, displayTitle: row.title } }, { onKeyDown: (event) => {
         if (event.target !== event.currentTarget || event.key !== "Enter" && event.key !== " ") return;
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         event.preventDefault();
-        onOpen(node.id);
+        onOpen(node2.id);
       } }),
       onPointerEnter: marquee.enter,
       onPointerLeave: () => {
@@ -2681,7 +2879,7 @@ function SessionNodeItem({
       draggable,
       onDragStart: !draggable ? void 0 : (e) => {
         e.dataTransfer.effectAllowed = "move";
-        e.dataTransfer.setData("text/plain", node.id);
+        e.dataTransfer.setData("text/plain", node2.id);
         drag.start();
         dragPreview.start(e);
       },
@@ -2700,7 +2898,7 @@ function SessionNodeItem({
         drag.drop(rowHalf(e));
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: Rows_default.slot, children: !row.archived && !row.blank && (showStatus ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(SessionStatusDots, { statuses }) : renderSlot("sidebar.session.row.leading", { sessionId: node.id })) }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: Rows_default.slot, children: !row.archived && !row.blank && (showStatus ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(SessionStatusDots, { statuses }) : renderSlot("sidebar.session.row.leading", { sessionId: node2.id })) }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
           "span",
           {
@@ -2715,7 +2913,7 @@ function SessionNodeItem({
               e.stopPropagation();
               if (!renameArmed.current) return;
               renameArmed.current = false;
-              onRenameRequest(node.id, row.title);
+              onRenameRequest(node2.id, row.title);
             },
             children: title
           }
@@ -2729,18 +2927,18 @@ function SessionNodeItem({
               children: primaryStatus.trailingLabel ?? timeLabel(row.updatedAt, now, t)
             }
           ),
-          renderSlot("sidebar.session.row.trailing", { sessionId: node.id }),
+          renderSlot("sidebar.session.row.trailing", { sessionId: node2.id }),
           row.pinned && !row.archived && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(PinnedIndicator, { t })
         ] }),
         !row.blank && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: Rows_default.rowActions, onClick: (e) => {
           e.stopPropagation();
         }, children: [
           renderFactorySlot("contextMenu.button", {
-            target: { kind: "session", value: { sessionId: node.id, displayTitle: row.title } },
+            target: { kind: "session", value: { sessionId: node2.id, displayTitle: row.title } },
             label: t("actions.session.aria", { name: title }),
             className: Rows_default.iconButton
           }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: Rows_default.rowQuickActions, children: renderSlot("sidebar.workspaces.session.row.action", { sessionId: node.id, displayTitle: row.title }) })
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: Rows_default.rowQuickActions, children: renderSlot("sidebar.workspaces.session.row.action", { sessionId: node2.id, displayTitle: row.title }) })
         ] })
       ]
     }
@@ -2752,7 +2950,7 @@ function SessionNodeItem({
       content: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
         SessionHoverContent,
         {
-          node,
+          node: node2,
           cwd: row.cwd === void 0 ? void 0 : abbreviateHomePath(row.cwd, home),
           now,
           renderSlot,
@@ -3256,7 +3454,7 @@ function SessionTree({
     rowKeys.push(`workspace:${group.key}`);
     const childRows = group.expanded ? children.map((child) => renderGroup(child, depth + 1)) : [];
     const sessions = visible.rows;
-    for (const node of sessions) rowKeys.push(`session:${node.id}`);
+    for (const node2 of sessions) rowKeys.push(`session:${node2.id}`);
     if (collapsed.hiddenCount > 0) rowKeys.push(`overflow:${group.key}`);
     const workspaceMarker = workspaceId !== void 0 && workspaceDrag?.over?.id === workspaceId ? workspaceDrag.over.half : null;
     const workspaceDragProps = workspaceId === void 0 ? void 0 : {
@@ -3340,26 +3538,26 @@ function SessionTree({
               }
             ),
             childRows.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { role: "group", children: childRows }),
-            sessions.map((node) => {
+            sessions.map((node2) => {
               const sameGroupDrag = drag !== null && drag.accountKey === group.key;
-              const compatibleTarget = sameGroupDrag && drag.pinned === node.pinned;
-              const normalizeHalf = (half) => node.blank ? "after" : half;
+              const compatibleTarget = sameGroupDrag && drag.pinned === node2.pinned;
+              const normalizeHalf = (half) => node2.blank ? "after" : half;
               const dragProps = {
                 start: () => {
                   sessionDropCommitted.current = false;
-                  setDrag({ accountKey: group.key, sessionId: node.id, pinned: node.pinned, over: null });
+                  setDrag({ accountKey: group.key, sessionId: node2.id, pinned: node2.pinned, over: null });
                 },
                 active: compatibleTarget,
-                marker: sameGroupDrag && drag.over?.id === node.id ? drag.over.half : null,
+                marker: sameGroupDrag && drag.over?.id === node2.id ? drag.over.half : null,
                 hover: (half) => {
                   setDrag((d) => d === null ? d : {
                     ...d,
-                    over: { id: node.id, half: normalizeHalf(half) }
+                    over: { id: node2.id, half: normalizeHalf(half) }
                   });
                 },
                 drop: (half) => {
                   if (drag === null) return;
-                  commitSessionDrag(drag, { id: node.id, half: normalizeHalf(half) });
+                  commitSessionDrag(drag, { id: node2.id, half: normalizeHalf(half) });
                 },
                 end: () => {
                   if (drag?.over !== null && drag?.over !== void 0) commitSessionDrag(drag, drag.over);
@@ -3370,7 +3568,7 @@ function SessionTree({
               return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                 SessionNodeItem,
                 {
-                  node,
+                  node: node2,
                   currentId: current,
                   now,
                   onOpen: open,
@@ -3379,15 +3577,15 @@ function SessionTree({
                   renderFactorySlot,
                   useContextMenu,
                   useContextMenuTarget,
-                  onReveal: node.id === revealSessionId && group.key === revealGroup ? () => {
-                    onSessionRevealed(node.id);
+                  onReveal: node2.id === revealSessionId && group.key === revealGroup ? () => {
+                    onSessionRevealed(node2.id);
                   } : void 0,
                   drag: dragProps,
                   home,
                   useSessionAccess,
                   t
                 },
-                node.id
+                node2.id
               );
             }),
             collapsed.hiddenCount > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
@@ -3549,13 +3747,13 @@ function FlatList({
       resetKey: animationResetKey,
       children: [
         rows.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(EmptySessions, { rowState, onLeaveArchivedOnly, t }),
-        rows.map((node) => {
-          const active = drag !== null && drag.pinned === node.pinned;
-          const normalizeHalf = (half) => node.blank ? "after" : half;
+        rows.map((node2) => {
+          const active = drag !== null && drag.pinned === node2.pinned;
+          const normalizeHalf = (half) => node2.blank ? "after" : half;
           return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
             SessionNodeItem,
             {
-              node,
+              node: node2,
               currentId,
               now,
               onOpen: open,
@@ -3564,25 +3762,25 @@ function FlatList({
               renderFactorySlot,
               useContextMenu,
               useContextMenuTarget,
-              onReveal: node.id === revealSessionId ? () => {
-                onSessionRevealed(node.id);
+              onReveal: node2.id === revealSessionId ? () => {
+                onSessionRevealed(node2.id);
               } : void 0,
               useSessionAccess,
               drag: {
                 start: () => {
                   dropCommitted.current = false;
-                  setDrag({ accountKey: FLAT_SESSION_ORDER_KEY, sessionId: node.id, pinned: node.pinned, over: null });
+                  setDrag({ accountKey: FLAT_SESSION_ORDER_KEY, sessionId: node2.id, pinned: node2.pinned, over: null });
                 },
                 active,
-                marker: active && drag.over?.id === node.id ? drag.over.half : null,
+                marker: active && drag.over?.id === node2.id ? drag.over.half : null,
                 hover: (half) => {
                   setDrag((current) => current === null ? current : {
                     ...current,
-                    over: { id: node.id, half: normalizeHalf(half) }
+                    over: { id: node2.id, half: normalizeHalf(half) }
                   });
                 },
                 drop: (half) => {
-                  if (drag !== null) commitDrag(drag, { id: node.id, half: normalizeHalf(half) });
+                  if (drag !== null) commitDrag(drag, { id: node2.id, half: normalizeHalf(half) });
                 },
                 end: () => {
                   if (drag?.over !== null && drag?.over !== void 0) commitDrag(drag, drag.over);
@@ -3593,7 +3791,7 @@ function FlatList({
               home,
               t
             },
-            node.id
+            node2.id
           );
         })
       ]
@@ -4238,7 +4436,15 @@ function repoActions(repo, prefix) {
   const canCommit = !busy && changeCount(repo) > 0 && repo.conflicted === 0;
   const canPush = !busy && repo.hasRemote && !repo.detached && (repo.upstream === null || repo.ahead > 0) && repo.state !== "conflict";
   return [
-    { id: `${prefix}status`, label: `${repo.branch ?? "detached"} — ${statusLine}`, disabled: true },
+    {
+      id: `${prefix}view`,
+      label: tr("git.viewChanges"),
+      icon: { key: "b-organizer.changes" },
+      run: () => {
+        openChangesPage({ path: repo.path, repoId: repo.id, label: repoLabel(repo) });
+      }
+    },
+    { id: `${prefix}status`, label: `${repo.branch ?? "detached"} — ${statusLine}`, disabled: true, separatorBefore: true },
     { id: `${prefix}checked`, label: checked, disabled: true },
     {
       id: `${prefix}pull`,
@@ -4423,18 +4629,721 @@ function registerMenus(menus) {
 }
 
 // src/organizer/panel.tsx
+var import_react9 = require("react");
+
+// src/organizer/compare.tsx
 var import_react8 = require("react");
+
+// src/organizer/diff.ts
+function parseUnifiedDiff(diff) {
+  const rows = [];
+  let oldNo = 0;
+  let newNo = 0;
+  let inHunk = false;
+  const lines = diff.split("\n");
+  if (lines[lines.length - 1] === "") lines.pop();
+  for (const line of lines) {
+    const header = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$/.exec(line);
+    if (header !== null) {
+      oldNo = Number(header[1]);
+      newNo = Number(header[2]);
+      inHunk = true;
+      rows.push({ kind: "hunk", text: header[3].trim(), oldStart: oldNo, newStart: newNo });
+      continue;
+    }
+    if (!inHunk) continue;
+    if (line.startsWith("\\")) continue;
+    const sign = line[0];
+    const text = line.slice(1);
+    if (sign === "+") rows.push({ kind: "add", oldNo: null, newNo: newNo++, text });
+    else if (sign === "-") rows.push({ kind: "del", oldNo: oldNo++, newNo: null, text });
+    else rows.push({ kind: "ctx", oldNo: oldNo++, newNo: newNo++, text: sign === " " ? text : line });
+  }
+  return rows;
+}
+function markInline(rows) {
+  const out = rows.map((row) => row.kind === "hunk" ? row : { ...row });
+  let i = 0;
+  while (i < out.length) {
+    if (out[i].kind !== "del") {
+      i += 1;
+      continue;
+    }
+    let delEnd = i;
+    while (delEnd < out.length && out[delEnd].kind === "del") delEnd += 1;
+    let addEnd = delEnd;
+    while (addEnd < out.length && out[addEnd].kind === "add") addEnd += 1;
+    const pairs = Math.min(delEnd - i, addEnd - delEnd);
+    for (let k = 0; k < pairs; k += 1) {
+      const a = out[i + k];
+      const b = out[delEnd + k];
+      const [markA, markB] = differingParts(a.text, b.text);
+      if (markA !== void 0) a.mark = markA;
+      if (markB !== void 0) b.mark = markB;
+    }
+    i = addEnd;
+  }
+  return out;
+}
+function differingParts(a, b) {
+  let start = 0;
+  const max = Math.min(a.length, b.length);
+  while (start < max && a[start] === b[start]) start += 1;
+  let endA = a.length;
+  let endB = b.length;
+  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) {
+    endA -= 1;
+    endB -= 1;
+  }
+  if (start === 0 && endA === a.length && endB === b.length) return [void 0, void 0];
+  const range = (from, to) => to > from ? [from, to] : void 0;
+  return [range(start, endA), range(start, endB)];
+}
+function toSplit(rows) {
+  const out = [];
+  let i = 0;
+  while (i < rows.length) {
+    const row = rows[i];
+    if (row.kind === "hunk") {
+      out.push({ kind: "hunk", text: row.text, left: null, right: null });
+      i += 1;
+      continue;
+    }
+    if (row.kind === "ctx") {
+      out.push({ kind: "pair", left: row, right: row });
+      i += 1;
+      continue;
+    }
+    const dels = [];
+    const adds = [];
+    while (i < rows.length && rows[i].kind === "del") dels.push(rows[i++]);
+    while (i < rows.length && rows[i].kind === "add") adds.push(rows[i++]);
+    for (let k = 0; k < Math.max(dels.length, adds.length); k += 1) {
+      out.push({ kind: "pair", left: dels[k] ?? null, right: adds[k] ?? null });
+    }
+  }
+  return out;
+}
+function node(name2, path, dir) {
+  return { name: name2, path, dir, children: [], changed: 0, local: 0, online: 0, both: 0, added: 0, deleted: 0 };
+}
+function buildTree(files, allPaths) {
+  const root = node("", "", true);
+  const byPath = /* @__PURE__ */ new Map([["", root]]);
+  const place = (path, file) => {
+    const parts = path.split("/");
+    let parent = root;
+    for (let i = 0; i < parts.length; i += 1) {
+      const last = i === parts.length - 1;
+      const here = parts.slice(0, i + 1).join("/");
+      let child = byPath.get(here);
+      if (child === void 0) {
+        child = node(parts[i], here, !last);
+        byPath.set(here, child);
+        parent.children.push(child);
+      }
+      if (last && file !== void 0) child.file = file;
+      parent = child;
+    }
+  };
+  for (const path of allPaths ?? []) place(path);
+  for (const file of files) place(file.path, file);
+  const finish = (current) => {
+    current.children.sort((a, b) => Number(b.dir) - Number(a.dir) || a.name.localeCompare(b.name));
+    for (const child of current.children) {
+      finish(child);
+      if (child.file !== void 0) {
+        child.changed = 1;
+        child[child.file.side] += 1;
+        child.added = child.file.added;
+        child.deleted = child.file.deleted;
+      }
+      current.changed += child.changed;
+      current.local += child.local;
+      current.online += child.online;
+      current.both += child.both;
+      current.added += child.added;
+      current.deleted += child.deleted;
+    }
+  };
+  finish(root);
+  return root;
+}
+function flatten(root, isOpen) {
+  const rows = [];
+  const walk = (children, depth) => {
+    for (const child of children) {
+      let shown = child;
+      let label = child.name;
+      while (shown.dir && shown.children.length === 1 && shown.children[0].dir) {
+        shown = shown.children[0];
+        label += `/${shown.name}`;
+      }
+      rows.push({ node: shown, depth, label });
+      if (shown.dir && isOpen(shown.path)) walk(shown.children, depth + 1);
+    }
+  };
+  walk(root.children, 0);
+  return rows;
+}
+function firstChanged(root) {
+  for (const child of root.children) {
+    if (!child.dir && child.file !== void 0) return child;
+    if (child.dir) {
+      const found = firstChanged(child);
+      if (found !== null) return found;
+    }
+  }
+  return null;
+}
+
+// src/organizer/compare.tsx
 var import_jsx_runtime6 = require("react/jsx-runtime");
-var PANEL_KIND = "b-organizer-git";
-var PANEL_ID = "@ml-hub476/b-dsh-workspace-organizer/git";
-function useSessionGit(cwd, active) {
-  const [data, setData] = (0, import_react8.useState)({ phase: "loading", payload: null, error: null });
+function useFold(name2) {
+  const key = `b-dsh-workspace-organizer.fold.${name2}`;
+  const [open, setOpen] = (0, import_react8.useState)(() => {
+    try {
+      return window.localStorage.getItem(key) !== "closed";
+    } catch {
+      return true;
+    }
+  });
+  const toggle = (0, import_react8.useCallback)(() => {
+    setOpen((current) => {
+      try {
+        window.localStorage.setItem(key, current ? "closed" : "open");
+      } catch {
+      }
+      return !current;
+    });
+  }, [key]);
+  return [open, toggle];
+}
+function errorText(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+function Segmented({ value, options, onChange, label }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-seg", role: "radiogroup", "aria-label": label, children: options.map((option) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+    "button",
+    {
+      type: "button",
+      role: "radio",
+      "aria-checked": option.id === value,
+      title: option.title,
+      className: clsx_default("bwo-segBtn", option.id === value && "bwo-segOn"),
+      onClick: () => {
+        onChange(option.id);
+      },
+      children: option.label
+    },
+    option.id
+  )) });
+}
+function SideTag({ side, short }) {
+  const t = useTr();
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: clsx_default("bwo-sideTag", side === "online" ? "bwo-sideOnline" : "bwo-sideLocal"), children: side === "online" ? t(short ? "cmp.github.short" : "cmp.github") : t(short ? "cmp.local.short" : "cmp.local") });
+}
+var appsCache = null;
+function loadApps() {
+  appsCache ??= api.apps().then((result) => result.apps).catch(() => {
+    appsCache = null;
+    return [];
+  });
+  return appsCache;
+}
+function OpenInMenu({ repo, file, dir, compact, label }) {
+  const t = useTr();
+  const [open, setOpen] = (0, import_react8.useState)(false);
+  const [apps, setApps] = (0, import_react8.useState)([]);
+  const [pos, setPos] = (0, import_react8.useState)(null);
+  const box = (0, import_react8.useRef)(null);
+  (0, import_react8.useEffect)(() => {
+    if (!open) return;
+    void loadApps().then(setApps);
+    const onDown = (event) => {
+      if (box.current !== null && !box.current.contains(event.target)) setOpen(false);
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("pointerdown", onDown, true);
+      document.removeEventListener("keydown", onKey, true);
+    };
+  }, [open]);
+  const run = (app) => {
+    setOpen(false);
+    api.open(repo, app.id, file, app.id === "finder").catch((error) => {
+      notify(t("cmp.openFailed", { app: app.label }), false, errorText(error));
+    });
+  };
+  const heading = file === void 0 || dir === true ? t("cmp.openFolder") : t("cmp.openFile");
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "bwo-openIn", ref: box, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+      "button",
+      {
+        type: "button",
+        className: clsx_default(compact ? "bwo-pIcon" : "bwo-pBtn"),
+        "aria-haspopup": "menu",
+        "aria-expanded": open,
+        title: heading,
+        "aria-label": heading,
+        onClick: (event) => {
+          event.stopPropagation();
+          const rect = event.currentTarget.getBoundingClientRect();
+          setPos({ top: rect.bottom + 2, right: Math.max(4, window.innerWidth - rect.right) });
+          setOpen((value) => !value);
+        },
+        children: compact ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("svg", { width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("path", { d: "M9 3 H13 V7 M13 3 L7.5 8.5 M11 9.5 V12.5 a.5 .5 0 0 1-.5.5 H3.5 a.5 .5 0 0 1-.5-.5 V5.5 a.5 .5 0 0 1 .5-.5 H6.5", fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+          label ?? t("cmp.openIn"),
+          " ▾"
+        ] })
+      }
+    ),
+    open && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-menu", role: "menu", "aria-label": heading, style: pos === null ? void 0 : { top: pos.top, right: pos.right }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-menuHead", children: heading }),
+      apps.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-menuHead", children: "…" }),
+      apps.map((app) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", role: "menuitem", className: "bwo-menuItem", onClick: (event) => {
+        event.stopPropagation();
+        run(app);
+      }, children: app.id === "finder" && file !== void 0 && dir !== true ? t("cmp.reveal", { app: app.label }) : t("cmp.openWith", { app: app.label }) }, app.id))
+    ] })
+  ] });
+}
+function commitLine(info) {
+  if (info === null) return "";
+  const when = relativeTime(Date.parse(info.date));
+  return `${info.short} · ${info.subject}${when === "" ? "" : ` · ${when}`}`;
+}
+function CompareBanner({ data, uncommitted }) {
+  const t = useTr();
+  const online = data.base === "online";
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-banner", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-bannerRow bwo-bannerOnline", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-bannerWho", children: online ? t("cmp.github") : t("cmp.lastCommit") }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-bannerRef", title: data.ref ?? "", children: data.ref }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-bannerInfo", title: commitLine(online ? data.online : data.local), children: commitLine(online ? data.online : data.local) })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-bannerRow bwo-bannerLocal", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-bannerWho", children: t("cmp.local") }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-bannerRef", title: data.branch ?? "", children: data.branch ?? t("panel.detached") }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "bwo-bannerInfo", children: [
+        online ? commitLine(data.local) : "",
+        uncommitted > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "bwo-bannerDirty", children: [
+          online ? " · " : "",
+          t("cmp.uncommitted", { n: uncommitted })
+        ] })
+      ] })
+    ] }),
+    online && (data.ahead > 0 || data.behind > 0) && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-bannerCounts", children: [
+      data.ahead > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "bwo-sideLocalText", children: [
+        "↑ ",
+        t("cmp.toPush", { n: data.ahead })
+      ] }),
+      data.behind > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "bwo-sideOnlineText", children: [
+        "↓ ",
+        t("cmp.toUpdate", { n: data.behind })
+      ] })
+    ] })
+  ] });
+}
+function Marked({ row }) {
+  if (row.mark === void 0) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(import_jsx_runtime6.Fragment, { children: row.text === "" ? " " : row.text });
+  const [from, to] = row.mark;
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+    row.text.slice(0, from),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("mark", { className: row.kind === "add" ? "bwo-markAdd" : "bwo-markDel", children: row.text.slice(from, to) }),
+    row.text.slice(to)
+  ] });
+}
+function DiffTable({ diff, split }) {
+  const t = useTr();
+  const rows = (0, import_react8.useMemo)(() => markInline(parseUnifiedDiff(diff)), [diff]);
+  const pairs = (0, import_react8.useMemo)(() => split ? toSplit(rows) : [], [rows, split]);
+  if (rows.length === 0) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote", children: t("panel.noDiff") });
+  if (split) {
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-dTable bwo-dSplit", role: "region", "aria-label": t("cmp.diffAria"), children: pairs.map((pair, index) => pair.kind === "hunk" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-dHunk", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { children: [
+      "⋯ ",
+      pair.text
+    ] }) }, index) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-dPair", children: [pair.left, pair.right].map((row, side) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: clsx_default("bwo-dHalf", row === null ? "bwo-dEmpty" : row.kind === "add" ? "bwo-dAdd" : row.kind === "del" ? "bwo-dDel" : void 0), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-dNo", children: row === null ? "" : (side === 0 ? row.oldNo : row.newNo) ?? "" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-dText", children: row === null ? "" : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Marked, { row }) })
+    ] }, side)) }, index)) });
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-dTable", role: "region", "aria-label": t("cmp.diffAria"), children: rows.map((row, index) => row.kind === "hunk" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-dHunk", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { children: [
+    "⋯ ",
+    row.text
+  ] }) }, index) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: clsx_default("bwo-dRow", row.kind === "add" && "bwo-dAdd", row.kind === "del" && "bwo-dDel"), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-dNo", children: row.oldNo ?? "" }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-dNo", children: row.newNo ?? "" }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-dSign", children: row.kind === "add" ? "+" : row.kind === "del" ? "−" : " " }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-dText", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Marked, { row }) })
+  ] }, index)) });
+}
+function useAsync(load, deps) {
+  const [state, setState] = (0, import_react8.useState)({ value: null, error: null });
+  (0, import_react8.useEffect)(() => {
+    const controller = new AbortController();
+    setState({ value: null, error: null });
+    load(controller.signal).then((value) => {
+      setState({ value, error: null });
+    }).catch((error) => {
+      if (!controller.signal.aborted) setState({ value: null, error: errorText(error) });
+    });
+    return () => {
+      controller.abort();
+    };
+  }, deps);
+  return state;
+}
+function FileText({ repo, file, at }) {
+  const t = useTr();
+  const { value, error } = useAsync((signal) => api.file(repo, file, at, signal), [repo, file, at]);
+  if (error !== null) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote bwo-error", children: error });
+  if (value === null) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote", children: t("panel.diffLoading") });
+  if (!value.exists) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote", children: at === "online" ? t("cmp.notOnGithub") : t("cmp.notHere") });
+  if (value.binary) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote", children: t("panel.binary") });
+  if (value.truncated) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote", children: t("panel.tooBig") });
+  const lines = value.content.split("\n");
+  if (lines[lines.length - 1] === "") lines.pop();
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-dTable", role: "region", "aria-label": t(at === "online" ? "cmp.githubFileAria" : "cmp.localFileAria", { name: file }), children: lines.map((line, index) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-dRow", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-dNo", children: index + 1 }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-dText", children: line === "" ? " " : line })
+  ] }, index)) });
+}
+function FileInspector({ repo, base, path, file, data, onOpenFile, open, onToggle }) {
+  const t = useTr();
+  const changed = file !== null;
+  const [mode, setMode] = (0, import_react8.useState)(changed ? "changes" : "local");
+  const [split, setSplit] = (0, import_react8.useState)(false);
+  const [full, setFull] = (0, import_react8.useState)(false);
+  (0, import_react8.useEffect)(() => {
+    setMode(changed ? "changes" : "local");
+  }, [path, base, changed]);
+  const incoming = file?.side === "online";
+  const view = incoming ? "incoming" : "local";
+  const diff = useAsync(
+    (signal) => mode === "changes" && changed && open ? api.compareDiff(repo, path, base, view, full, signal) : Promise.resolve(null),
+    [repo, path, base, view, full, mode, open, changed, data.mergeBase, data.local?.sha, data.online?.sha]
+  );
+  const oldLabel = incoming ? t("cmp.commonVersion") : base === "online" ? `${t("cmp.github")} · ${data.ref ?? ""}` : t("cmp.lastCommit");
+  const newLabel = incoming ? `${t("cmp.github")} · ${data.ref ?? ""}` : t("cmp.localFile");
+  const modes = [
+    ...changed ? [{ id: "changes", label: t("cmp.view.changes"), title: t("cmp.view.changesTip") }] : [],
+    { id: "local", label: t("cmp.local.short"), title: t("cmp.view.localTip") }
+  ];
+  if (base === "online") modes.push({ id: "online", label: t("cmp.github.short"), title: t("cmp.view.githubTip") });
+  const name2 = path.slice(path.lastIndexOf("/") + 1);
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "bwo-inspect", "aria-label": t("panel.diffOf", { name: path }), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-inspectHead", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { type: "button", className: "bwo-inspectToggle", "aria-expanded": open, title: open ? t("cmp.fold.hideViewer") : t("cmp.fold.showViewer"), onClick: onToggle, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Chevron, { open }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-inspectName", title: path, children: name2 }),
+        !changed && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-foldHint", children: t("cmp.unchanged") }),
+        !open && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-foldHint", children: t("cmp.fold.folded") })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "bwo-inspectBtns", children: [
+        file?.status !== "D" && !incoming && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "bwo-pIcon", title: t("panel.openFile"), "aria-label": t("panel.openFileNamed", { name: name2 }), onClick: () => {
+          onOpenFile(path);
+        }, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("svg", { width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("path", { d: "M3 2.5 h6 l4 4 V13 a.5 .5 0 0 1-.5.5 h-9.5 a.5 .5 0 0 1-.5-.5 Z M9 2.5 V6.5 H13", fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinejoin: "round" }) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(OpenInMenu, { repo, file: path, compact: true })
+      ] })
+    ] }),
+    open && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-inspectBar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Segmented, { value: mode, options: modes, onChange: setMode, label: t("cmp.viewAs") }),
+        mode === "changes" && changed && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+            Segmented,
+            {
+              value: split ? "split" : "unified",
+              onChange: (id) => {
+                setSplit(id === "split");
+              },
+              label: t("cmp.layout"),
+              options: [{ id: "unified", label: t("cmp.unified") }, { id: "split", label: t("cmp.split") }]
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "bwo-check", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "checkbox", checked: full, onChange: (event) => {
+              setFull(event.target.checked);
+            } }),
+            t("cmp.fullFile")
+          ] })
+        ] })
+      ] }),
+      mode === "changes" && changed && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-legend", "aria-label": t("cmp.legendAria"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "bwo-legendOld", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: "−" }),
+            " ",
+            t("cmp.old"),
+            ": ",
+            oldLabel
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "bwo-legendNew", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: "+" }),
+            " ",
+            t("cmp.new"),
+            ": ",
+            newLabel
+          ] })
+        ] }),
+        incoming && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-note bwo-noteOnline", children: t("cmp.incomingNote") }),
+        !incoming && file?.side === "both" && base === "online" && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-note", children: t("cmp.bothNote") }),
+        diff.error !== null ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote bwo-error", children: diff.error }) : diff.value === null ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote", children: t("panel.diffLoading") }) : diff.value.binary ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote", children: t("panel.binary") }) : diff.value.diff === "" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote", children: diff.value.truncated ? t("panel.tooBig") : t("panel.noDiff") }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(DiffTable, { diff: diff.value.diff, split }),
+          diff.value.truncated && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote", children: t("panel.truncated") })
+        ] })
+      ] }),
+      mode !== "changes" && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: clsx_default("bwo-viewing", mode === "online" ? "bwo-viewingOnline" : "bwo-viewingLocal"), role: "status", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(SideTag, { side: mode }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: mode === "online" ? t("cmp.viewingGithub", { ref: data.ref ?? "", sha: data.online?.short ?? "" }) : t("cmp.viewingLocal") })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(FileText, { repo, file: path, at: mode })
+      ] })
+    ] })
+  ] });
+}
+var SIDE_MARK = {
+  local: { glyph: "↑", cls: "bwo-sideLocalText", key: "cmp.side.local" },
+  online: { glyph: "↓", cls: "bwo-sideOnlineText", key: "cmp.side.online" },
+  both: { glyph: "⇅", cls: "bwo-sideBothText", key: "cmp.side.both" }
+};
+function Chevron({ open }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("svg", { className: clsx_default("bwo-chev", open && "bwo-chevOpen"), width: "10", height: "10", viewBox: "0 0 10 10", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("path", { d: "M3 1.5 L7 5 L3 8.5", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round", strokeLinejoin: "round" }) });
+}
+function TreeRow({ node: node2, depth, label, open, selected, showSides, repo, onToggle, onSelect }) {
+  const t = useTr();
+  const file = node2.file;
+  const changed = file !== void 0;
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("li", { role: "treeitem", "aria-expanded": node2.dir ? open : void 0, "aria-selected": selected, className: clsx_default("bwo-tRow", selected && "bwo-tRowOn", !node2.dir && !changed && "bwo-tQuiet"), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { type: "button", className: "bwo-tMain", style: { paddingInlineStart: 4 + depth * 14 }, onClick: node2.dir ? onToggle : onSelect, title: node2.path, children: [
+      node2.dir ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Chevron, { open }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-chev" }),
+      file !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: clsx_default("bwo-st", `bwo-st-${file.status}`), title: t(`cmp.status.${file.status}`), children: file.status }) : node2.dir ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-folderGlyph", "aria-hidden": "true", children: "▣" }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-st bwo-st-none" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: clsx_default("bwo-tName", node2.dir && "bwo-tDir"), children: label }),
+      node2.dir && node2.changed > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "bwo-tCounts", title: t("cmp.folderTip", { n: node2.changed }), children: [
+        showSides && node2.local + node2.both > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "bwo-sideLocalText", children: [
+          "↑",
+          node2.local + node2.both
+        ] }),
+        showSides && node2.online + node2.both > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "bwo-sideOnlineText", children: [
+          "↓",
+          node2.online + node2.both
+        ] }),
+        !showSides && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: node2.changed })
+      ] }),
+      file !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "bwo-tCounts", children: [
+        file.uncommitted && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-dirtyDot", title: t("cmp.notCommitted"), children: "●" }),
+        showSides && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: SIDE_MARK[file.side].cls, title: t(SIDE_MARK[file.side].key), children: SIDE_MARK[file.side].glyph }),
+        file.binary ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-num", children: "bin" }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+          file.added > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "bwo-numAdd", children: [
+            "+",
+            file.added
+          ] }),
+          file.deleted > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "bwo-numDel", children: [
+            "−",
+            file.deleted
+          ] })
+        ] })
+      ] })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-tOpen", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(OpenInMenu, { repo, file: node2.path, dir: node2.dir, compact: true }) })
+  ] });
+}
+function ComparePane({ repo, signature, onOpenFile }) {
+  const t = useTr();
+  const [base, setBase] = (0, import_react8.useState)("online");
   const [tick, setTick] = (0, import_react8.useState)(0);
-  const generation = useObservable(git);
+  const [selected, setSelected] = (0, import_react8.useState)(null);
+  const [layout2, setLayout] = (0, import_react8.useState)("tree");
+  const [showAll, setShowAll] = (0, import_react8.useState)(false);
+  const [side, setSide] = (0, import_react8.useState)("all");
+  const [query, setQuery] = (0, import_react8.useState)("");
+  const [toggled, setToggled] = (0, import_react8.useState)({});
+  const [noOnline, setNoOnline] = (0, import_react8.useState)(false);
+  const [treeOpen, toggleTree] = useFold("files");
+  const [fileOpen, toggleFile] = useFold("viewer");
+  const cmp = useAsync((signal) => api.compare(repo, base, signal), [repo, base, signature, tick]);
+  const [data, setData] = (0, import_react8.useState)(null);
+  const [error, setError] = (0, import_react8.useState)(null);
+  (0, import_react8.useEffect)(() => {
+    if (cmp.value !== null) {
+      setData(cmp.value);
+      setError(null);
+    } else if (cmp.error !== null) setError(cmp.error);
+  }, [cmp.value, cmp.error]);
+  (0, import_react8.useEffect)(() => {
+    setData(null);
+    setSelected(null);
+    setToggled({});
+    setSide("all");
+    setQuery("");
+    setNoOnline(false);
+    setBase("online");
+  }, [repo]);
+  (0, import_react8.useEffect)(() => {
+    if (data?.reason === "no-online") {
+      setNoOnline(true);
+      if (base === "online") setBase("head");
+    }
+  }, [data, base]);
+  const allFiles = useAsync(
+    (signal) => showAll ? api.tree(repo, signal) : Promise.resolve({ paths: [] }),
+    [repo, showAll, signature, tick]
+  );
+  const files = data?.files ?? [];
+  const q = query.trim().toLowerCase();
+  const treeLayout = layout2 === "tree" || files.length === 0;
+  const shown = (0, import_react8.useMemo)(() => files.filter((file) => (side === "all" || (side === "local" ? file.side !== "online" : file.side !== "local")) && (q === "" || file.path.toLowerCase().includes(q))), [files, side, q]);
+  const tree = (0, import_react8.useMemo)(() => buildTree(shown, showAll && treeLayout ? (allFiles.value?.paths ?? []).filter((p) => q === "" || p.toLowerCase().includes(q)) : void 0), [shown, showAll, treeLayout, allFiles.value, q]);
+  const rows = (0, import_react8.useMemo)(() => {
+    if (!treeLayout) return shown.map((file) => ({ node: { name: file.path, path: file.path, dir: false, children: [], file, changed: 1, local: 0, online: 0, both: 0, added: file.added, deleted: file.deleted }, depth: 0, label: file.path }));
+    const many = shown.length > 60;
+    return flatten(tree, (path) => toggled[path] ?? (many ? path.split("/").length <= 1 : true));
+  }, [tree, treeLayout, shown, toggled]);
+  const chosen = files.find((file) => file.path === selected) ?? null;
+  const unchangedOk = chosen === null && selected !== null && showAll && (allFiles.value === null || allFiles.value.paths.includes(selected));
+  (0, import_react8.useEffect)(() => {
+    if (data === null || selected !== null) return;
+    const first = firstChanged(tree);
+    if (first !== null) setSelected(first.path);
+  }, [data, tree, selected]);
+  (0, import_react8.useEffect)(() => {
+    if (data !== null && selected !== null && !files.some((file) => file.path === selected) && !(showAll && (allFiles.value === null || allFiles.value.paths.includes(selected)))) setSelected(null);
+  }, [data, files, selected, showAll, allFiles.value]);
   const reload = (0, import_react8.useCallback)(() => {
     setTick((n) => n + 1);
   }, []);
-  (0, import_react8.useEffect)(() => {
+  const online = base === "online" && data?.ref != null;
+  const uncommittedCount = files.filter((file) => file.uncommitted).length;
+  const sums = (0, import_react8.useMemo)(() => ({
+    added: files.reduce((n, file) => n + file.added, 0),
+    deleted: files.reduce((n, file) => n + file.deleted, 0),
+    here: files.filter((file) => file.side !== "online").length,
+    github: files.filter((file) => file.side !== "local").length
+  }), [files]);
+  if (data === null) {
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pEmpty bwo-cmpLoading", children: error !== null ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-error", children: error }) : t("panel.loading") });
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-cmp", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-cmpTop", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        Segmented,
+        {
+          value: base,
+          onChange: (id) => {
+            setBase(id);
+            setSelected(null);
+            setSide("all");
+          },
+          label: t("cmp.compare"),
+          options: [
+            { id: "online", label: t("cmp.base.online"), title: t("cmp.base.onlineTip") },
+            { id: "head", label: t("cmp.base.head"), title: t("cmp.base.headTip") }
+          ]
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "bwo-pBtn bwo-pBtnQuiet", onClick: reload, title: t("cmp.reload"), children: "↻" })
+    ] }),
+    noOnline && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-note", children: t("cmp.noOnline") }),
+    data.reason === "no-commits" && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-note", children: t("cmp.noCommits") }),
+    data.ref !== null && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(CompareBanner, { data, uncommitted: uncommittedCount }),
+    online && data.behind > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-note bwo-noteOnline", children: t("cmp.staleNote") }),
+    data.ref !== null && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+        "button",
+        {
+          type: "button",
+          className: "bwo-foldHead",
+          "aria-expanded": treeOpen,
+          title: treeOpen ? t("cmp.fold.hideFiles") : t("cmp.fold.showFiles"),
+          onClick: toggleTree,
+          disabled: files.length === 0 && !showAll,
+          children: [
+            (files.length > 0 || showAll) && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Chevron, { open: treeOpen }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-foldTitle", children: files.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: online ? t("cmp.same") : t("panel.noChanges") }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("b", { children: t("cmp.filesDiffer", { n: files.length }) }),
+              " ",
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "bwo-numAdd", children: [
+                "+",
+                sums.added
+              ] }),
+              " ",
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "bwo-numDel", children: [
+                "−",
+                sums.deleted
+              ] })
+            ] }) }),
+            (files.length > 0 || showAll) && !treeOpen && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-foldHint", children: t("cmp.fold.folded") })
+          ]
+        }
+      ),
+      files.length === 0 && !showAll && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "bwo-check bwo-checkAll", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "checkbox", checked: showAll, onChange: (event) => {
+          setShowAll(event.target.checked);
+        } }),
+        t("cmp.showAll")
+      ] }),
+      (files.length > 0 || showAll) && treeOpen && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+        online && files.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-filters", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Segmented, { value: side, onChange: setSide, label: t("cmp.filter"), options: [
+          { id: "all", label: t("cmp.filter.all", { n: files.length }) },
+          { id: "local", label: `↑ ${t("cmp.filter.local", { n: sums.here })}`, title: t("cmp.filter.localTip") },
+          { id: "online", label: `↓ ${t("cmp.filter.online", { n: sums.github })}`, title: t("cmp.filter.onlineTip") }
+        ] }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-treeBar", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "bwo-search", type: "search", value: query, placeholder: t("cmp.search"), "aria-label": t("cmp.search"), onChange: (event) => {
+            setQuery(event.target.value);
+          } }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Segmented, { value: treeLayout ? "tree" : "list", onChange: setLayout, label: t("cmp.layoutTree"), options: [{ id: "tree", label: t("cmp.tree") }, { id: "list", label: t("cmp.list") }] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "bwo-check bwo-checkAll", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "checkbox", checked: showAll, disabled: !treeLayout, onChange: (event) => {
+            setShowAll(event.target.checked);
+          } }),
+          t("cmp.showAll")
+        ] }),
+        online && files.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-keyLine", children: t("cmp.key") })
+      ] }),
+      (files.length > 0 || showAll) && treeOpen && (rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pEmpty", children: t("cmp.noMatch") }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { className: "bwo-tree", role: "tree", "aria-label": t("cmp.treeAria"), children: rows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        TreeRow,
+        {
+          node: row.node,
+          depth: row.depth,
+          label: row.label,
+          open: toggled[row.node.path] ?? (shown.length > 60 ? row.node.path.split("/").length <= 1 : true),
+          selected: row.node.path === selected,
+          showSides: online,
+          repo,
+          onToggle: () => {
+            setToggled((current) => ({ ...current, [row.node.path]: !(current[row.node.path] ?? (shown.length > 60 ? row.node.path.split("/").length <= 1 : true)) }));
+          },
+          onSelect: () => {
+            if (!row.node.dir) setSelected(row.node.path);
+          }
+        },
+        row.node.path
+      )) })),
+      data.truncated && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote", children: t("cmp.truncatedList") }),
+      chosen !== null || unchangedOk ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(FileInspector, { repo, base, path: selected, file: chosen, data, onOpenFile, open: fileOpen, onToggle: toggleFile }) : (files.length > 0 || showAll) && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pEmpty", children: t("cmp.pick") })
+    ] })
+  ] });
+}
+
+// src/organizer/panel.tsx
+var import_jsx_runtime7 = require("react/jsx-runtime");
+var PANEL_ID = "@ml-hub476/b-dsh-workspace-organizer/git";
+function useSessionGit(cwd, active) {
+  const [data, setData] = (0, import_react9.useState)({ phase: "loading", payload: null, error: null });
+  const [tick, setTick] = (0, import_react9.useState)(0);
+  const generation = useObservable(git);
+  const reload = (0, import_react9.useCallback)(() => {
+    setTick((n) => n + 1);
+  }, []);
+  (0, import_react9.useEffect)(() => {
     if (cwd === void 0 || !active) return;
     const controller = new AbortController();
     api.forPath(cwd, controller.signal).then((payload) => {
@@ -4449,102 +5358,11 @@ function useSessionGit(cwd, active) {
   }, [cwd, active, tick, generation.byWorkspace]);
   return { data, reload };
 }
-var GROUP_ORDER = ["conflict", "staged", "changed", "new"];
-function groupsOf(files) {
-  const out = /* @__PURE__ */ new Map();
-  const push = (group, file) => {
-    const list = out.get(group);
-    if (list === void 0) out.set(group, [file]);
-    else list.push(file);
-  };
-  for (const file of files) {
-    if (file.kind === "conflict") push("conflict", file);
-    else if (file.kind === "untracked") push("new", file);
-    else {
-      if (file.index !== "." && file.index !== "?" && file.index !== " ") push("staged", file);
-      if (file.worktree !== "." && file.worktree !== " ") push("changed", file);
-    }
-  }
-  return out;
-}
-function splitPath(path) {
-  const at = path.lastIndexOf("/");
-  return at === -1 ? { dir: "", name: path } : { dir: path.slice(0, at + 1), name: path.slice(at + 1) };
-}
-function DiffView({ repo, file }) {
-  const t = useTr();
-  const [state, setState] = (0, import_react8.useState)({ payload: null, error: null });
-  (0, import_react8.useEffect)(() => {
-    const controller = new AbortController();
-    api.diff(repo, file, controller.signal).then((payload) => {
-      setState({ payload, error: null });
-    }).catch((error) => {
-      if (!controller.signal.aborted) setState({ payload: null, error: error instanceof Error ? error.message : String(error) });
-    });
-    return () => {
-      controller.abort();
-    };
-  }, [repo, file]);
-  if (state.error !== null) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote bwo-error", children: state.error });
-  if (state.payload === null) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote", children: t("panel.diffLoading") });
-  const { diff, binary, truncated } = state.payload;
-  if (binary) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote", children: t("panel.binary") });
-  if (diff === "") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote", children: truncated ? t("panel.tooBig") : t("panel.noDiff") });
-  const lines = diff.split("\n").filter((line) => !/^(diff --git|index |--- |\+\+\+ |new file mode|deleted file mode|similarity index|rename (from|to) )/.test(line));
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-diff", role: "region", "aria-label": t("panel.diffOf", { name: file }), children: [
-    lines.map((line, index) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-      "div",
-      {
-        className: clsx_default(
-          "bwo-diffLine",
-          line.startsWith("@@") && "bwo-diffHunk",
-          line.startsWith("+") && "bwo-diffAdd",
-          line.startsWith("-") && "bwo-diffDel"
-        ),
-        children: line === "" ? " " : line
-      },
-      index
-    )),
-    truncated && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-diffNote", children: t("panel.truncated") })
-  ] });
-}
-function FileRow({ file, repo, open, onToggle, onOpenFile }) {
-  const t = useTr();
-  const { dir, name: name2 } = splitPath(file.path);
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("li", { className: "bwo-pFile", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: clsx_default("bwo-pFileRow", open && "bwo-pFileRowOpen"), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { type: "button", className: "bwo-pFileMain", "aria-expanded": open, onClick: onToggle, title: file.path, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: clsx_default("bwo-fileKind", `bwo-kind-${file.kind}`), children: t(`panel.kind.${file.kind}`) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-pFileName", children: name2 }),
-        dir !== "" && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-pFileDir", children: dir })
-      ] }),
-      file.kind !== "deleted" && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "bwo-pIcon", title: t("panel.openFile"), "aria-label": t("panel.openFileNamed", { name: name2 }), onClick: onOpenFile, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("svg", { width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("path", { d: "M9 3 H13 V7 M13 3 L7.5 8.5 M11 9.5 V12.5 a.5 .5 0 0 1-.5.5 H3.5 a.5 .5 0 0 1-.5-.5 V5.5 a.5 .5 0 0 1 .5-.5 H6.5", fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) }) })
-    ] }),
-    open && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(DiffView, { repo, file: file.path })
-  ] });
-}
 function RepoSection({ repo, workspaceId, onChanged, onOpenFile }) {
   const t = useTr();
   const pending = useObservable(git).pending[repo.id];
-  const [files, setFiles] = (0, import_react8.useState)(null);
-  const [openFile, setOpenFile] = (0, import_react8.useState)(null);
-  const [checking, setChecking] = (0, import_react8.useState)(false);
-  const signature = `${repo.checkedAt ?? 0}:${changeCount(repo)}:${repo.ahead}:${repo.behind}`;
-  (0, import_react8.useEffect)(() => {
-    if (changeCount(repo) === 0) {
-      setFiles([]);
-      return;
-    }
-    const controller = new AbortController();
-    api.changes(repo.id, controller.signal).then((result) => {
-      setFiles(result.files);
-    }).catch(() => {
-      if (!controller.signal.aborted) setFiles(null);
-    });
-    return () => {
-      controller.abort();
-    };
-  }, [repo.id, signature]);
+  const [checking, setChecking] = (0, import_react9.useState)(false);
+  const signature = `${repo.checkedAt ?? 0}:${changeCount(repo)}:${repo.ahead}:${repo.behind}:${repo.lastFetchAt ?? 0}`;
   const busy = pending !== void 0 || repo.busy !== null || checking;
   const label = repo.relative === "" ? repo.name : repo.relative;
   const run = async (kind) => {
@@ -4555,21 +5373,20 @@ function RepoSection({ repo, workspaceId, onChanged, onOpenFile }) {
   const canPull = !busy && repo.upstream !== null && repo.behind > 0 && repo.state !== "conflict";
   const canCommit = !busy && changeCount(repo) > 0 && repo.conflicted === 0;
   const canPush = !busy && repo.hasRemote && !repo.detached && (repo.upstream === null || repo.ahead > 0) && repo.state !== "conflict";
-  const groups = (0, import_react8.useMemo)(() => groupsOf(files ?? []), [files]);
   const busyText = pending !== void 0 ? tr(`git.busy.${pending === "refresh" ? "fetch" : pending}`) : repo.busy !== null ? tr(`git.busy.${repo.busy}`) : checking ? tr("git.busy.fetch") : null;
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "bwo-pRepo", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-pRepoHead", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-pRepoTitle", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-pRepoName", title: repo.path, children: label }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-pBranch", children: repo.detached ? t("panel.detached") : repo.branch ?? "—" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: clsx_default("bwo-badge", "bwo-badgeStatic"), children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(BadgeBody, { repos: [repo], busy }) })
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { className: "bwo-pRepo", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwo-pRepoHead", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwo-pRepoTitle", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwo-pRepoName", title: repo.path, children: label }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwo-pBranch", children: repo.detached ? t("panel.detached") : repo.branch ?? "—" }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: clsx_default("bwo-badge", "bwo-badgeStatic"), children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(BadgeBody, { repos: [repo], busy }) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pStatus", children: busyText ?? repoDetailParts(repo).join(" · ") }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-pActions", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "bwo-pBtn", disabled: !canPull, onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwo-pStatus", children: busyText ?? repoDetailParts(repo).join(" · ") }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwo-pActions", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "bwo-pBtn", disabled: !canPull, onClick: () => {
           void run("pull");
         }, children: t("git.update") }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
           "button",
           {
             type: "button",
@@ -4581,10 +5398,10 @@ function RepoSection({ repo, workspaceId, onChanged, onOpenFile }) {
             children: t("git.commit")
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "bwo-pBtn", disabled: !canPush, onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "bwo-pBtn", disabled: !canPush, onClick: () => {
           void run("push");
         }, children: t("git.push") }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
           "button",
           {
             type: "button",
@@ -4599,39 +5416,18 @@ function RepoSection({ repo, workspaceId, onChanged, onOpenFile }) {
             },
             children: t("git.check")
           }
-        )
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(OpenInMenu, { repo: repo.id })
       ] })
     ] }),
-    changeCount(repo) === 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pEmpty", children: t("panel.noChanges") }) : files === null ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pEmpty", children: t("commit.loading") }) : GROUP_ORDER.filter((group) => groups.has(group)).map((group) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-pGroup", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-pGroupHead", children: [
-        t(`panel.group.${group}`),
-        " ",
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-pGroupCount", children: groups.get(group).length })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { className: "bwo-pFiles", children: groups.get(group).map((file) => {
-        const key = `${group}:${file.path}`;
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-          FileRow,
-          {
-            file,
-            repo: repo.id,
-            open: openFile === key,
-            onToggle: () => {
-              setOpenFile((current) => current === key ? null : key);
-            },
-            onOpenFile: () => {
-              onOpenFile(`${repo.path}/${file.path}`);
-            }
-          },
-          key
-        );
-      }) })
-    ] }, group)),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-pFoot", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(ComparePane, { repo: repo.id, signature, onOpenFile: (relative) => {
+      onOpenFile(`${repo.path}/${relative}`);
+    } }),
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwo-pFoot", children: [
       repo.lastFetchAt === null ? t("git.neverChecked") : t("git.lastChecked", { when: relativeTime(repo.lastFetchAt) }),
-      repo.remoteUrl !== null && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+      repo.remoteUrl !== null && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
         " · ",
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-pRemote", title: repo.remoteUrl, children: repo.remoteUrl.replace(/^https?:\/\//, "").replace(/\.git$/, "") })
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwo-pRemote", title: repo.remoteUrl, children: repo.remoteUrl.replace(/^https?:\/\//, "").replace(/\.git$/, "") })
       ] })
     ] })
   ] });
@@ -4639,15 +5435,24 @@ function RepoSection({ repo, workspaceId, onChanged, onOpenFile }) {
 function GitPanelBody(props) {
   const t = useTr();
   const { tab, panel } = props.useTabInfo();
-  const cwd = props.useSessions((state) => state.byId[props.sessionId]?.cwd);
+  const sessionCwd = props.useSessions((state) => state.byId[props.sessionId]?.cwd);
+  const target = useObservable(panelTarget);
+  (0, import_react9.useEffect)(() => {
+    if (target !== null && target.claimedBy === void 0 && tab.visible) panelTarget.set({ ...target, claimedBy: props.sessionId });
+  }, [target, tab.visible, props.sessionId]);
+  const pointed = target !== null && (target.claimedBy === void 0 || target.claimedBy === props.sessionId) ? target : null;
+  const cwd = pointed?.path ?? sessionCwd;
   const { data, reload } = useSessionGit(cwd, tab.visible);
-  const [chosen, setChosen] = (0, import_react8.useState)(null);
-  const reloadRef = (0, import_react8.useRef)(reload);
+  const [chosen, setChosen] = (0, import_react9.useState)(null);
+  (0, import_react9.useEffect)(() => {
+    if (pointed?.repoId !== void 0) setChosen(pointed.repoId);
+  }, [pointed?.repoId, pointed?.path]);
+  const reloadRef = (0, import_react9.useRef)(reload);
   reloadRef.current = reload;
-  (0, import_react8.useEffect)(() => tab.actions.bindCommands?.({ refresh: () => {
+  (0, import_react9.useEffect)(() => tab.actions.bindCommands?.({ refresh: () => {
     reloadRef.current();
   } }), [tab.actions]);
-  const onOpenFile = (0, import_react8.useCallback)((absolutePath) => {
+  const onOpenFile = (0, import_react9.useCallback)((absolutePath) => {
     const address = fileAddressFor(props.sessionId, cwd, absolutePath);
     try {
       if (panel.isFloating) tab.actions.openResource(address);
@@ -4656,21 +5461,27 @@ function GitPanelBody(props) {
       notify(tr("panel.openFailed"), false, error instanceof Error ? error.message : String(error));
     }
   }, [props.sessionId, cwd, panel.id, panel.isFloating, tab.actions]);
-  if (cwd === void 0) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-panel", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pEmpty", children: t("panel.noSession") }) });
-  if (data.phase === "loading" && data.payload === null) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-panel", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pEmpty", children: t("panel.loading") }) });
-  if (data.payload === null) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-panel", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pEmpty bwo-error", children: data.error ?? t("git.state.error") }) });
+  if (cwd === void 0) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwo-panel", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwo-pEmpty", children: t("panel.noSession") }) });
+  if (data.phase === "loading" && data.payload === null) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwo-panel", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwo-pEmpty", children: t("panel.loading") }) });
+  if (data.payload === null) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwo-panel", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwo-pEmpty bwo-error", children: data.error ?? t("git.state.error") }) });
   const payload = data.payload;
   if (payload.repos.length === 0) {
-    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-panel", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pPath", title: cwd, children: cwd }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pEmpty", children: payload.workspaceId === null ? t("panel.outside") : t("panel.noRepo") })
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwo-panel", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwo-pPath", title: cwd, children: cwd }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwo-pEmpty", children: payload.workspaceId === null ? t("panel.outside") : t("panel.noRepo") })
     ] });
   }
   const ordered = [...payload.repos].sort((a, b) => Number(b.id === payload.focusRepo) - Number(a.id === payload.focusRepo));
   const selected = ordered.find((repo) => repo.id === chosen) ?? ordered[0];
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "bwo-panel", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pPath", title: cwd, children: payload.workspacePath ?? cwd }),
-    ordered.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "bwo-pTabs", role: "tablist", "aria-label": t("panel.repos"), children: ordered.map((repo) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwo-panel", children: [
+    pointed !== null && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwo-pointed", role: "status", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: t("panel.pointed", { name: pointed.label }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "bwo-pBtn bwo-pBtnQuiet", onClick: () => {
+        panelTarget.set(null);
+      }, children: t("panel.backToSession") })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwo-pPath", title: cwd, children: payload.workspacePath ?? cwd }),
+    ordered.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwo-pTabs", role: "tablist", "aria-label": t("panel.repos"), children: ordered.map((repo) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
       "button",
       {
         type: "button",
@@ -4682,29 +5493,29 @@ function GitPanelBody(props) {
           setChosen(repo.id);
         },
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: repo.relative === "" ? repo.name : repo.relative }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "bwo-badge bwo-badgeStatic", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(BadgeBody, { repos: [repo], busy: false }) })
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: repo.relative === "" ? repo.name : repo.relative }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwo-badge bwo-badgeStatic", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(BadgeBody, { repos: [repo], busy: false }) })
         ]
       },
       repo.id
     )) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(RepoSection, { repo: selected, workspaceId: payload.workspaceId ?? void 0, onChanged: reload, onOpenFile }, selected.id)
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(RepoSection, { repo: selected, workspaceId: payload.workspaceId ?? void 0, onChanged: reload, onOpenFile }, selected.id)
   ] });
 }
 function GitGuideArt() {
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("svg", { width: "40", height: "40", viewBox: "0 0 40 40", "aria-hidden": "true", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("rect", { x: "4", y: "4", width: "32", height: "32", rx: "8", fill: "var(--dsw-alias-bg-layer-2)" }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("circle", { cx: "14", cy: "13", r: "3", fill: "none", stroke: "var(--dsw-alias-brand-primary)", strokeWidth: "2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("circle", { cx: "14", cy: "27", r: "3", fill: "none", stroke: "var(--dsw-alias-brand-primary)", strokeWidth: "2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("circle", { cx: "26", cy: "17", r: "3", fill: "none", stroke: "var(--dsw-alias-state-warn-primary)", strokeWidth: "2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("path", { d: "M14 16 V24 M26 20 C26 24 18 23 15.5 25", fill: "none", stroke: "var(--dsw-alias-label-secondary)", strokeWidth: "2", strokeLinecap: "round" })
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("svg", { width: "40", height: "40", viewBox: "0 0 40 40", "aria-hidden": "true", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("rect", { x: "4", y: "4", width: "32", height: "32", rx: "8", fill: "var(--dsw-alias-bg-layer-2)" }),
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("circle", { cx: "14", cy: "13", r: "3", fill: "none", stroke: "var(--dsw-alias-brand-primary)", strokeWidth: "2" }),
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("circle", { cx: "14", cy: "27", r: "3", fill: "none", stroke: "var(--dsw-alias-brand-primary)", strokeWidth: "2" }),
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("circle", { cx: "26", cy: "17", r: "3", fill: "none", stroke: "var(--dsw-alias-state-warn-primary)", strokeWidth: "2" }),
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M14 16 V24 M26 20 C26 24 18 23 15.5 25", fill: "none", stroke: "var(--dsw-alias-label-secondary)", strokeWidth: "2", strokeLinecap: "round" })
   ] });
 }
 function SessionGitChip(props) {
   useTr();
   const cwd = props.useSessions?.((state) => props.sessionId === void 0 ? void 0 : state.byId[props.sessionId]?.cwd);
   const snapshot = useObservable(git);
-  const repos = (0, import_react8.useMemo)(() => {
+  const repos = (0, import_react9.useMemo)(() => {
     if (cwd === void 0) return [];
     let best;
     for (const workspace of Object.values(snapshot.byWorkspace)) {
@@ -4715,7 +5526,7 @@ function SessionGitChip(props) {
   }, [cwd, snapshot.byWorkspace]);
   if (repos.length === 0) return null;
   const status = repos.map((repo) => `${repo.relative || repo.name}: ${repoDetailParts(repo).join(", ")}`).join("\n");
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
     "button",
     {
       type: "button",
@@ -4724,28 +5535,23 @@ function SessionGitChip(props) {
 ${status}`,
       "aria-label": tr("panel.openAria", { status }),
       onClick: () => {
-        const sidebar = runtime.get("sidebarRight");
-        try {
-          sidebar?.openTab?.(PANEL_KIND);
-        } catch (error) {
-          console.warn("[b-dsh-workspace-organizer] could not open the Git page", error);
-        }
+        openChangesPage();
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("svg", { width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("path", { d: "M4.5 3 V13 M4.5 5.5 A1.5 1.5 0 1 0 4.5 2.5 M11.5 6 A1.5 1.5 0 1 0 11.5 3 M11.5 6 C11.5 9 4.5 8 4.5 11", fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(BadgeBody, { repos, busy: false })
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("svg", { width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M4.5 3 V13 M4.5 5.5 A1.5 1.5 0 1 0 4.5 2.5 M11.5 6 A1.5 1.5 0 1 0 11.5 3 M11.5 6 C11.5 9 4.5 8 4.5 11", fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(BadgeBody, { repos, busy: false })
       ]
     }
   );
 }
 
 // src/client/index.tsx
-var import_jsx_runtime7 = require("react/jsx-runtime");
+var import_jsx_runtime8 = require("react/jsx-runtime");
 var name = "b-dsh-workspace-organizer";
-var inject = ["slots", "contextMenus", "locale"];
+var inject = ["slots", "contextMenus", "locale", "sidebarRight", "sidebarRightTabs", "uiWorkspace", "workspaces"];
 var PACKAGE = "@ml-hub476/b-dsh-workspace-organizer";
 var SLOT = "sidebar.workspaces";
-var SeatBoundary = class extends import_react9.Component {
+var SeatBoundary = class extends import_react10.Component {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
@@ -4758,13 +5564,14 @@ var SeatBoundary = class extends import_react9.Component {
   }
 };
 var glyph = (d) => function Glyph() {
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwo-menuIcon", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d, fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwo-menuIcon", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d, fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) }) });
 };
 var ICONS = {
   "b-organizer.pull": glyph("M8 2.5 V11 M4.5 7.5 L8 11 L11.5 7.5 M3 13.5 H13"),
   "b-organizer.push": glyph("M8 13 V4.5 M4.5 8 L8 4.5 L11.5 8 M3 2.5 H13"),
   "b-organizer.commit": glyph("M2 8 H5.5 M10.5 8 H14 M8 5.5 A2.5 2.5 0 1 1 8 10.5 A2.5 2.5 0 1 1 8 5.5"),
   "b-organizer.check": glyph("M13 8 A5 5 0 1 1 11.5 4.4 M13 2.5 V5 H10.5"),
+  "b-organizer.changes": glyph("M2.5 3 H13.5 V13 H2.5 Z M10 3 V13 M4.5 6.5 H7.5 M4.5 9.5 H7.5"),
   "b-organizer.repo": glyph("M4.5 3 V13 M4.5 5.5 A1.5 1.5 0 1 0 4.5 2.5 M11.5 6 A1.5 1.5 0 1 0 11.5 3 M11.5 6 C11.5 9 4.5 8 4.5 11"),
   "b-organizer.add": glyph("M8 3 V13 M3 8 H13"),
   "b-organizer.folder": glyph("M2 4.5 a1 1 0 0 1 1-1 h3.2 l1.3 1.4 H13 a1 1 0 0 1 1 1 V12 a1 1 0 0 1-1 1 H3 a1 1 0 0 1-1-1 Z")
@@ -4776,7 +5583,7 @@ function apply(ctx) {
   runtime.contextMenus = ctx.get("contextMenus");
   runtime.get = (service) => {
     try {
-      return ctx.get(service);
+      return ctx[service] ?? ctx.get(service);
     } catch {
       return void 0;
     }
@@ -4784,7 +5591,7 @@ function apply(ctx) {
   ctx.effect(() => {
     const tag = document.createElement("style");
     tag.dataset.plugin = PACKAGE;
-    tag.textContent = "/* src/browser/rows/WorkspaceBrowser.module.css */\n.WorkspaceBrowser_root {\n  --workspace-toolbar-height: 36px;\n  --workspace-toolbar-gap: 0px;\n  position: relative;\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  box-sizing: border-box;\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) {\n  flex: none;\n  max-height: 100cqh;\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail):has(.WorkspaceBrowser_searchExpanded) {\n  height: 100cqh;\n}\n.WorkspaceBrowser_iconButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: var(--dsw-alias-label-secondary);\n}\n.WorkspaceBrowser_iconButton:focus-visible,\n.WorkspaceBrowser_searchButton:focus-visible,\n.WorkspaceBrowser_clearButton:focus-visible {\n  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));\n  outline-offset: -2px;\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_iconButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.WorkspaceBrowser_viewOptionsMenu {\n  min-width: 200px;\n}\n.WorkspaceBrowser_sectionHeader {\n  flex: none;\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 4px;\n  height: var(--workspace-toolbar-height);\n  padding-left: var(--dsh-sidebar-row-padding);\n  margin-bottom: var(--workspace-toolbar-gap);\n  box-sizing: border-box;\n  border-radius: var(--dsw-radius-md);\n  overflow: hidden;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader.WorkspaceBrowser_searchSpacingMotion {\n  transition:\n    margin-right 180ms var(--ds-ease-in-out),\n    padding-inline 180ms var(--ds-ease-in-out),\n    gap 180ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader:not(:has(.WorkspaceBrowser_searchExpanded)) {\n  margin-right: -4px;\n  padding-right: 1px;\n}\n.WorkspaceBrowser_sectionLabel {\n  position: relative;\n  left: -1px;\n  flex: none;\n  max-width: 45%;\n  min-width: 0;\n  overflow: hidden;\n  white-space: nowrap;\n  line-height: 20px;\n  opacity: 1;\n  visibility: visible;\n  transition:\n    max-width 180ms var(--ds-ease-in-out),\n    margin-right 180ms var(--ds-ease-in-out),\n    opacity 120ms var(--ds-ease-in-out),\n    transform 180ms var(--ds-ease-in-out),\n    visibility 0s linear;\n}\n.WorkspaceBrowser_sectionLabelHidden {\n  max-width: 0;\n  margin-right: -4px;\n  opacity: 0;\n  transform: translateX(-4px);\n  visibility: hidden;\n  transition-delay:\n    0s,\n    0s,\n    0s,\n    0s,\n    180ms;\n}\n.WorkspaceBrowser_searchSlot {\n  flex: 1;\n  max-width: 28px;\n  min-width: 0;\n  display: flex;\n  align-items: center;\n  margin-left: auto;\n  padding-left: 0;\n  box-sizing: border-box;\n  transition: max-width 180ms var(--ds-ease-in-out), padding-left 180ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_searchSlotExpanded {\n  max-width: 100%;\n  padding-left: 0;\n}\n.WorkspaceBrowser_headerActions {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  max-width: 60px;\n  opacity: 1;\n  overflow: hidden;\n  visibility: visible;\n  transition:\n    max-width 180ms var(--ds-ease-in-out),\n    opacity 120ms var(--ds-ease-in-out),\n    transform 180ms var(--ds-ease-in-out),\n    visibility 0s linear;\n}\n.WorkspaceBrowser_headerActionsHidden {\n  max-width: 0;\n  opacity: 0;\n  transform: translateX(4px);\n  visibility: hidden;\n  pointer-events: none;\n  transition-delay:\n    0s,\n    0s,\n    0s,\n    180ms;\n}\n.WorkspaceBrowser_search {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 0;\n  width: 100%;\n  height: 28px;\n  margin: 0;\n  padding: 0;\n  box-sizing: border-box;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  background: transparent;\n  cursor: text;\n  color: var(--dsw-alias-label-secondary);\n  overflow: hidden;\n  transition:\n    width 180ms var(--ds-ease-in-out),\n    padding 180ms var(--ds-ease-in-out),\n    border-color 180ms var(--ds-ease-in-out),\n    background-color 180ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader:has(.WorkspaceBrowser_searchExpanded) {\n  margin-right: 0;\n  padding-inline: calc(var(--dsh-sidebar-paint-inset) + 1px);\n  gap: 0;\n}\n.WorkspaceBrowser_sectionHeader:has(.WorkspaceBrowser_searchExpanded) .WorkspaceBrowser_sectionLabelHidden {\n  margin-right: 0;\n}\n.WorkspaceBrowser_searchExpanded {\n  width: 100%;\n  height: 32px;\n  margin-inline: 0;\n  padding: 0 4px 0 0;\n  border: 0.5px solid var(--dsw-alias-border-l4);\n  border-radius: var(--dsw-radius-md);\n  background: transparent;\n  color: var(--dsw-alias-label-caption);\n}\n.WorkspaceBrowser_searchButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: inherit;\n}\n.WorkspaceBrowser_searchExpanded .WorkspaceBrowser_searchButton {\n  width: 28px;\n  height: 32px;\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_searchButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n  .WorkspaceBrowser_searchExpanded .WorkspaceBrowser_searchButton:hover {\n    background: transparent;\n  }\n}\n.WorkspaceBrowser_searchInput {\n  flex: 1;\n  width: 0;\n  min-width: 0;\n  border: none;\n  outline: none;\n  background: transparent;\n  opacity: 0;\n  pointer-events: none;\n  font-size: 13px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-primary);\n  transition: opacity 120ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_searchExpanded .WorkspaceBrowser_searchInput {\n  margin-left: -2px;\n  opacity: 1;\n  pointer-events: auto;\n}\n.WorkspaceBrowser_searchInput::placeholder {\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_clearButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: var(--dsw-alias-label-secondary);\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_clearButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_sectionHeader {\n  gap: 0;\n  padding-left: 0;\n  margin-bottom: 12px;\n  justify-content: flex-start;\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_headerActions {\n  max-width: none;\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_iconButton {\n  width: 36px;\n  height: 36px;\n  border-radius: var(--dsw-radius-md);\n  color: var(--dsw-alias-label-primary);\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_search {\n  width: 36px;\n  height: 36px;\n  padding: 0;\n  margin: 0 0 12px;\n  gap: 0;\n  border-radius: var(--dsw-radius-md);\n  border-color: transparent;\n  background: transparent;\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_searchButton {\n  width: 36px;\n  height: 36px;\n  border-radius: var(--dsw-radius-md);\n  color: var(--dsw-alias-label-primary);\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_rail .WorkspaceBrowser_searchButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.WorkspaceBrowser_listArea {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  overflow: visible;\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_listArea {\n  display: block;\n  margin-left: -4px;\n  margin-right: calc(2px - var(--dsh-sidebar-inline-padding));\n  padding-left: 4px;\n  padding-right: calc(var(--dsh-sidebar-inline-padding) - var(--dsh-scrollbar-width) - 2px);\n  overflow-x: hidden;\n  overflow-y: auto;\n  scrollbar-gutter: stable;\n}\n@container scroll-state(scrollable: bottom) {\n  .WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_listArea {\n    overflow-y: hidden;\n  }\n}\n.WorkspaceBrowser_treeBody {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  position: relative;\n}\n.WorkspaceBrowser_wide {\n  animation: WorkspaceBrowser_wide-in 200ms var(--ds-ease-in-out);\n}\n@keyframes WorkspaceBrowser_wide-in {\n  from {\n    opacity: 0;\n  }\n}\n.WorkspaceBrowser_list {\n  flex: 1;\n  min-height: 0;\n  overflow: visible;\n  padding-bottom: 16px;\n}\n.WorkspaceBrowser_flatList > * + *,\n.WorkspaceBrowser_searchTree > [role=treeitem] + [role=treeitem],\n.WorkspaceBrowser_groupSection > * + * {\n  margin-top: 2px;\n}\n.WorkspaceBrowser_searchStatus {\n  padding: 10px 12px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_skeletonRow {\n  display: flex;\n  align-items: flex-start;\n  gap: var(--dsh-sidebar-label-gap);\n  box-sizing: border-box;\n  min-height: 48px;\n  padding: 6px var(--dsh-sidebar-row-padding) 7px;\n}\n.WorkspaceBrowser_skeletonDot {\n  flex: none;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  corner-shape: round;\n}\n.WorkspaceBrowser_skeletonBars {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n.WorkspaceBrowser_skeletonDot,\n.WorkspaceBrowser_skeletonBar {\n  background: var(--dsw-alias-bg-skeleton);\n  animation: WorkspaceBrowser_search-skeleton 2s cubic-bezier(0.36, 0, 0.64, 1) infinite;\n}\n.WorkspaceBrowser_skeletonBar {\n  width: 65%;\n  height: 16px;\n  border-radius: var(--dsw-radius-xs);\n}\n.WorkspaceBrowser_skeletonBarWide {\n  width: 90%;\n  height: 13px;\n}\n@keyframes WorkspaceBrowser_search-skeleton {\n  0% {\n    opacity: 1;\n  }\n  40% {\n    opacity: 0.6;\n  }\n  80%, 100% {\n    opacity: 1;\n  }\n}\n.WorkspaceBrowser_groupSection {\n  position: relative;\n}\n.WorkspaceBrowser_groupSection + .WorkspaceBrowser_groupSection {\n  margin-top: 4px;\n}\n.WorkspaceBrowser_listTopDropIndicator,\n.WorkspaceBrowser_workspaceDropBefore::before,\n.WorkspaceBrowser_workspaceDropAfter::after {\n  content: \"\";\n  position: absolute;\n  z-index: 1;\n  left: 0;\n  right: 0;\n  height: 12px;\n  background:\n    linear-gradient(\n      55deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 0 / 5px 7px no-repeat,\n    linear-gradient(\n      125deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 5px / 5px 7px no-repeat,\n    linear-gradient(var(--dsw-alias-state-business-primary) 0 0) 4px 5px / calc(100% - 4px) 2px no-repeat;\n  pointer-events: none;\n}\n.WorkspaceBrowser_listTopDropIndicator {\n  top: -8px;\n}\n.WorkspaceBrowser_listTopDropActive > .WorkspaceBrowser_workspaceDropBefore:first-child::before {\n  display: none;\n}\n.WorkspaceBrowser_workspaceDropBefore::before {\n  top: -8px;\n}\n.WorkspaceBrowser_workspaceDropAfter::after {\n  bottom: -8px;\n}\n.WorkspaceBrowser_sessionOverflowButton {\n  width: 100%;\n  height: 28px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0 var(--dsh-sidebar-row-padding) 0 calc(var(--dsh-sidebar-row-padding) + 16px + var(--dsh-sidebar-label-gap) + var(--dsh-workspace-indent, 0px));\n  background: transparent;\n  cursor: pointer;\n  text-align: left;\n  font-size: 12px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_groupSection > .WorkspaceBrowser_sessionOverflowButton {\n  margin-top: 0;\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_sessionOverflowButton:hover {\n    background: transparent;\n    color: var(--dsw-alias-label-secondary);\n  }\n}\n.WorkspaceBrowser_empty {\n  padding: 16px 12px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 13px;\n}\n.WorkspaceBrowser_emptyState {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 8px;\n  margin-top: 80px;\n  padding: 0 12px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 13px;\n  line-height: 20px;\n}\n.WorkspaceBrowser_emptyState > svg {\n  margin-bottom: 4px;\n  color: var(--dsw-alias-label-caption);\n}\n.WorkspaceBrowser_emptyAction {\n  padding: 0;\n  border: none;\n  background: none;\n  cursor: pointer;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-link);\n}\n.WorkspaceBrowser_renameInput {\n  box-sizing: border-box;\n  width: 100%;\n  height: 44px;\n  padding: 7px 14px;\n  border: 0.5px solid var(--dsw-alias-border-l4);\n  border-radius: var(--dsw-radius-lg);\n  outline: none;\n  background: transparent;\n  font-size: 14px;\n  font-weight: 400;\n  line-height: 22px;\n  color: var(--dsw-alias-label-primary);\n}\n.WorkspaceBrowser_renameInput:disabled {\n  color: var(--dsw-alias-label-dimmed);\n}\n.WorkspaceBrowser_renameError {\n  margin-top: 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-state-error-primary);\n}\n.WorkspaceBrowser_deleteAction:not(:disabled) {\n  color: var(--dsw-alias-state-error-primary);\n}\n.WorkspaceBrowser_deleteStatus {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.WorkspaceBrowser_archiveActivity {\n  margin: 0 0 8px;\n  padding-left: 18px;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n}\n.WorkspaceBrowser_archiveActivity li {\n  overflow-wrap: anywhere;\n}\n@media (pointer: coarse) {\n  .WorkspaceBrowser_searchInput,\n  .WorkspaceBrowser_renameInput {\n    font-size: 16px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .WorkspaceBrowser_wide {\n    animation: none;\n  }\n  .WorkspaceBrowser_skeletonDot,\n  .WorkspaceBrowser_skeletonBar {\n    animation: none;\n  }\n  .WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader.WorkspaceBrowser_searchSpacingMotion,\n  .WorkspaceBrowser_search,\n  .WorkspaceBrowser_sectionLabel,\n  .WorkspaceBrowser_searchSlot,\n  .WorkspaceBrowser_searchInput,\n  .WorkspaceBrowser_headerActions {\n    transition: none;\n  }\n}\n\n/* src/browser/rows/Rows.module.css */\n.Rows_projectRow,\n.Rows_sessionRow {\n  display: flex;\n  align-items: center;\n  gap: var(--dsh-sidebar-label-gap);\n  border-radius: var(--dsw-radius-md);\n  border-inline: var(--dsh-sidebar-paint-inset) solid transparent;\n  background-clip: padding-box;\n  box-sizing: border-box;\n  padding: 0 8px;\n  padding-inline-start: calc(var(--dsh-sidebar-row-padding) - var(--dsh-sidebar-paint-inset) + var(--dsh-workspace-indent, 0px));\n  cursor: pointer;\n  -webkit-user-select: none;\n  user-select: none;\n  color: var(--dsw-alias-label-primary);\n}\n@media (hover: hover) {\n  .Rows_projectRow:hover {\n    background-color: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.Rows_sessionRow.Rows_selected {\n  background-color: var(--dsw-alias-interactive-bg-hover);\n}\n.Rows_dragPreview {\n  background: var(--dsw-specific-sidebar-fill);\n}\n.Rows_searchResultRow {\n  display: flex;\n  flex-direction: column;\n  align-items: stretch;\n  width: 100%;\n  min-height: 48px;\n  box-sizing: border-box;\n  border: none;\n  border-radius: var(--dsw-radius-lg);\n  padding: 4px calc(var(--dsh-sidebar-row-padding) - var(--dsh-sidebar-paint-inset));\n  border-inline: var(--dsh-sidebar-paint-inset) solid transparent;\n  background: transparent;\n  background-clip: padding-box;\n  cursor: pointer;\n  text-align: left;\n  color: var(--dsw-alias-label-primary);\n}\n@media (hover: hover) {\n  .Rows_searchResultRow:hover {\n    background-color: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.Rows_searchResultRow.Rows_selected {\n  background-color: var(--dsw-alias-interactive-bg-hover);\n}\n.Rows_searchResultHeading {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n}\n.Rows_searchResultTitle {\n  flex: 0 1 auto;\n  min-width: 0;\n  margin: 0 var(--dsh-sidebar-label-gap);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 14px;\n  line-height: 20px;\n}\n.Rows_searchResultMeta {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n  margin-left: calc(16px + var(--dsh-sidebar-label-gap));\n}\n.Rows_searchResultWorkspace,\n.Rows_searchResultSnippet {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 17px;\n}\n.Rows_searchResultWorkspace {\n  flex: none;\n  max-width: 40%;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_searchResultWorkspace:only-child {\n  max-width: 100%;\n}\n.Rows_searchResultSnippet {\n  flex: 1;\n  min-width: 0;\n  color: var(--dsw-alias-label-secondary);\n}\n.Rows_projectRow {\n  height: 32px;\n  align-items: center;\n  box-sizing: border-box;\n}\n.Rows_projectRow .Rows_rowActions {\n  height: 20px;\n}\n.Rows_sessionRow {\n  height: 32px;\n  gap: 0;\n}\n.Rows_sessionRow .Rows_title {\n  margin: 0 6px 0 var(--dsh-sidebar-label-gap);\n}\n.Rows_slot {\n  flex: none;\n  width: 16px;\n  height: 20px;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_visuallyHidden {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  overflow: hidden;\n  clip: rect(0 0 0 0);\n  white-space: nowrap;\n}\n.Rows_folderActive {\n  color: var(--dsw-alias-state-business-primary);\n}\n.Rows_projectRow .Rows_chevron {\n  display: none;\n}\n@media (hover: hover) {\n  .Rows_projectRow:hover .Rows_chevron {\n    display: inline-flex;\n  }\n  .Rows_projectRow:hover .Rows_folder {\n    display: none;\n  }\n}\n.Rows_arrow {\n  transition: transform 150ms var(--ds-ease-in-out);\n}\n.Rows_arrowOpen {\n  transform: rotate(90deg);\n}\n.Rows_projectText {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n.Rows_title {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 14px;\n  line-height: 20px;\n}\n.Rows_renameInput {\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  padding: 0 2px;\n  border: 0.5px solid var(--dsw-alias-border-l4);\n  border-radius: var(--dsw-radius-sm);\n  background: var(--dsw-alias-button-elevated-fill);\n  color: inherit;\n  outline: none;\n}\n.Rows_sessionRow .Rows_title {\n  flex: 1;\n}\n.Rows_sessionRow .Rows_title[data-scrolled] {\n  mask-image:\n    linear-gradient(\n      to right,\n      transparent,\n      #000 12px);\n}\n.Rows_sessionRow .Rows_title[data-clipped] {\n  mask-image:\n    linear-gradient(\n      to left,\n      transparent,\n      #000 12px);\n}\n.Rows_sessionRow .Rows_title[data-scrolled][data-clipped] {\n  mask-image:\n    linear-gradient(\n      to right,\n      transparent,\n      #000 12px,\n      #000 calc(100% - 12px),\n      transparent);\n}\n.Rows_meta {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_time {\n  flex: none;\n  font-size: 10px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n  margin-inline-end: -1px;\n}\n.Rows_pinIndicator {\n  display: inline-flex;\n  flex: none;\n  width: 16px;\n  height: 20px;\n  align-items: center;\n  justify-content: center;\n  margin-left: 6px;\n  color: var(--dsw-alias-label-caption);\n}\n.Rows_sessionRow.Rows_archived .Rows_title,\n.Rows_searchResultRow.Rows_archived .Rows_searchResultTitle,\n.Rows_searchResultRow.Rows_archived .Rows_searchResultWorkspace,\n.Rows_searchResultRow.Rows_archived .Rows_searchResultSnippet {\n  color: var(--dsw-alias-label-caption);\n}\n.Rows_dot {\n  flex: none;\n}\n.Rows_rowActions {\n  flex: none;\n  display: none;\n  align-items: center;\n  gap: 13px;\n}\n@media (hover: hover) {\n  .Rows_projectRow:hover .Rows_rowActions,\n  .Rows_searchResultRow:hover .Rows_rowActions {\n    display: inline-flex;\n  }\n}\n.Rows_projectRow.Rows_menuOpen .Rows_rowActions {\n  display: inline-flex;\n}\n.Rows_rowQuickActions {\n  display: contents;\n}\n.Rows_searchResultHeading .Rows_rowActions {\n  margin-left: auto;\n}\n.Rows_rowResting {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_rowResting .Rows_pinIndicator {\n  margin-left: 0;\n}\n@media (hover: hover) {\n  .Rows_sessionRow:hover {\n    background-color: var(--dsw-alias-interactive-bg-hover);\n  }\n  .Rows_sessionRow:hover .Rows_rowActions,\n  .Rows_sessionRow.Rows_menuOpen .Rows_rowActions,\n  html[data-input-modality=keyboard] .Rows_sessionRow:focus-within .Rows_rowActions {\n    display: inline-flex;\n  }\n  .Rows_sessionRow:hover .Rows_rowResting,\n  .Rows_sessionRow.Rows_menuOpen .Rows_rowResting,\n  html[data-input-modality=keyboard] .Rows_sessionRow:focus-within .Rows_rowResting {\n    display: none;\n  }\n  .Rows_sessionRow:hover .Rows_title,\n  .Rows_sessionRow.Rows_menuOpen .Rows_title {\n    text-overflow: clip;\n  }\n}\n@media (hover: none) {\n  .Rows_projectRow .Rows_rowActions,\n  .Rows_searchResultRow .Rows_rowActions,\n  .Rows_sessionRow .Rows_rowActions {\n    display: inline-flex;\n  }\n  .Rows_sessionRow .Rows_timestamp,\n  .Rows_sessionRow:has(.Rows_pinnedAction) .Rows_pinIndicator,\n  .Rows_sessionRow .Rows_rowQuickActions > [data-slot] > :not(.Rows_pinnedAction),\n  .Rows_projectRow[aria-expanded=false] .Rows_rowActions {\n    display: none;\n  }\n  .Rows_sessionRow .Rows_pinnedAction {\n    order: -1;\n  }\n}\n.Rows_projectRow.Rows_menuOpen,\n.Rows_sessionRow.Rows_menuOpen {\n  background-color: var(--dsw-alias-interactive-bg-hover);\n}\n.Rows_sessionRow.Rows_dropBefore,\n.Rows_sessionRow.Rows_dropAfter {\n  position: relative;\n}\n.Rows_sessionRow.Rows_dropBefore::before,\n.Rows_sessionRow.Rows_dropAfter::after {\n  content: \"\";\n  position: absolute;\n  z-index: 1;\n  left: calc(-1 * var(--dsh-sidebar-paint-inset));\n  right: calc(4px - var(--dsh-sidebar-paint-inset));\n  height: 12px;\n  background:\n    linear-gradient(\n      55deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 0 / 5px 7px no-repeat,\n    linear-gradient(\n      125deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 5px / 5px 7px no-repeat,\n    linear-gradient(var(--dsw-alias-state-business-primary) 0 0) 4px 5px / calc(100% - 4px) 2px no-repeat;\n  pointer-events: none;\n}\n.Rows_sessionRow.Rows_dropBefore::before {\n  top: -7px;\n}\n.Rows_sessionRow.Rows_dropAfter::after {\n  bottom: -7px;\n}\n.Rows_hoverContent {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.Rows_hoverTitle {\n  font-size: 14px;\n  line-height: 20px;\n  color: var(--dsw-alias-hovercard-label-primary);\n  overflow-wrap: break-word;\n}\n.Rows_hoverPath {\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-hovercard-label-secondary);\n  word-break: break-all;\n}\n.Rows_hoverTime {\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-hovercard-label-secondary);\n}\n.Rows_hoverStatus {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 12px;\n  line-height: 20px;\n  color: var(--dsw-alias-hovercard-label-tertiary);\n}\n.Rows_hoverArchived svg {\n  flex-shrink: 0;\n  margin: 0 -4px;\n}\n.Rows_iconButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  margin: -4px;\n  border: none;\n  border-radius: var(--dsw-radius-xs);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_iconButton:focus-visible {\n  outline-offset: -2px;\n}\n@media (hover: hover) {\n  .Rows_iconButton:hover {\n    color: var(--dsw-alias-label-primary);\n  }\n}\n.Rows_chevron {\n  color: var(--dsw-alias-label-caption);\n}\n@media (prefers-reduced-motion: reduce) {\n  .Rows_arrow {\n    animation: none;\n    transition: none;\n  }\n}\n\n/* src/browser/WorkspacePicker.module.css */\n.WorkspacePicker_modalAction {\n  min-width: 72px;\n}\n.WorkspacePicker_modalError,\n.WorkspacePicker_menuStatus {\n  margin-top: 8px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.WorkspacePicker_modalError {\n  color: var(--dsw-alias-state-error-primary);\n}\n.WorkspacePicker_menuStatus,\n.WorkspacePicker_pathSuffix {\n  color: var(--dsw-alias-label-secondary);\n}\n.WorkspacePicker_disambiguated {\n  display: flex;\n  gap: 4px;\n  min-width: 0;\n}\n.WorkspacePicker_title,\n.WorkspacePicker_pathSuffix {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.WorkspacePicker_pathSuffix {\n  flex: none;\n  max-width: 75%;\n}\n\n/* B-dsh Workspace Organizer — styles for the pieces it adds.\n   Every class starts with `bwo-`; colours come only from DSH theme tokens. */\n\n/* ---- Section fold ------------------------------------------------- */\n.bwo-sectionFold {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  border: none;\n  background: transparent;\n  padding: 0 4px 0 0;\n  margin: 0;\n  font: inherit;\n  color: inherit;\n  cursor: pointer;\n  border-radius: var(--dsw-radius-sm);\n}\n.bwo-sectionFold > span {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.bwo-sectionFold:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n@media (hover: hover) {\n  .bwo-sectionFold:hover { color: var(--dsw-alias-label-secondary); }\n}\n.bwo-sectionArrow {\n  flex: none;\n  width: 10px;\n  height: 10px;\n  transition: transform 150ms ease-in-out;\n}\n.bwo-sectionArrowOpen { transform: rotate(90deg); }\n\n/* ---- Git chip ----------------------------------------------------- */\n.bwo-badge {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 18px;\n  padding: 0 5px;\n  margin-inline-start: 2px;\n  border: none;\n  border-radius: 9px;\n  background: transparent;\n  font: inherit;\n  font-size: 11px;\n  line-height: 18px;\n  font-variant-numeric: tabular-nums;\n  cursor: pointer;\n  color: var(--dsw-alias-label-secondary);\n}\n.bwo-badgeStatic { cursor: default; }\n.bwo-badge:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 0; }\n@media (hover: hover) {\n  .bwo-badge:not(.bwo-badgeStatic):hover {\n    background: var(--dsw-alias-bg-layer-2);\n  }\n}\n.bwo-token { display: inline-flex; align-items: center; gap: 1px; }\n.bwo-count { opacity: 0.7; }\n\n.bwo-tone-ok { color: var(--dsw-alias-state-success-primary); }\n.bwo-tone-info { color: var(--dsw-alias-brand-primary); }\n.bwo-tone-warn { color: var(--dsw-alias-state-warn-primary); }\n.bwo-tone-bad { color: var(--dsw-alias-state-error-primary); }\n.bwo-tone-quiet { color: var(--dsw-alias-label-secondary); }\n/* An all-clear chip stays quiet until you look for it. */\n.bwo-tone-ok.bwo-badge { opacity: 0.75; }\n\n.bwo-spin { animation: bwo-spin 0.9s linear infinite; }\n@keyframes bwo-spin { to { transform: rotate(360deg); } }\n@media (prefers-reduced-motion: reduce) { .bwo-spin { animation: none; } }\n\n/* ---- Folder rows -------------------------------------------------- */\n.bwo-folderIcon { color: var(--dsw-alias-label-secondary); }\n.bwo-folderTitle { font-weight: 500; }\n.bwo-folderCount {\n  flex: none;\n  font-size: 11px;\n  color: var(--dsw-alias-label-secondary);\n  font-variant-numeric: tabular-nums;\n}\n.bwo-dropTarget {\n  background-color: var(--dsw-alias-bg-layer-2);\n  box-shadow: inset 0 0 0 1px var(--dsw-alias-brand-primary);\n}\n\n/* ---- Dialogs ------------------------------------------------------ */\n.bwo-input {\n  width: 100%;\n  box-sizing: border-box;\n  padding: 8px 10px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-base);\n  color: var(--dsw-alias-label-primary);\n  font: inherit;\n  font-size: 14px;\n  line-height: 20px;\n}\n.bwo-input:focus { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -1px; }\n.bwo-textarea { resize: vertical; min-height: 64px; }\n.bwo-commit { display: flex; flex-direction: column; gap: 10px; }\n.bwo-files {\n  list-style: none;\n  margin: 0;\n  padding: 6px 8px;\n  max-height: 180px;\n  overflow: auto;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-layer-1);\n  font-size: 12px;\n  line-height: 20px;\n}\n.bwo-file { display: flex; gap: 8px; min-width: 0; }\n.bwo-fileKind {\n  flex: none;\n  width: 14px;\n  text-align: center;\n  font-weight: 600;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwo-kind-modified, .bwo-kind-renamed { color: var(--dsw-alias-state-warn-primary); }\n.bwo-kind-added, .bwo-kind-untracked { color: var(--dsw-alias-state-success-primary); }\n.bwo-kind-deleted, .bwo-kind-conflict { color: var(--dsw-alias-state-error-primary); }\n.bwo-filePath {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwo-muted { color: var(--dsw-alias-label-secondary); font-size: 13px; }\n.bwo-error { color: var(--dsw-alias-state-error-primary); font-size: 13px; }\n.bwo-output {\n  margin: 0;\n  max-height: 320px;\n  overflow: auto;\n  white-space: pre-wrap;\n  word-break: break-word;\n  font-size: 12px;\n  line-height: 18px;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n  color: var(--dsw-alias-label-primary);\n}\n.bwo-danger { color: var(--dsw-alias-state-error-primary); }\n\n/* ---- Menu glyphs -------------------------------------------------- */\n.bwo-menuIcon { display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; }\n\n/* ---- Session header chip ----------------------------------------- */\n.bwo-headerChip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 24px;\n  padding: 0 7px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font: inherit;\n  font-size: 12px;\n  font-variant-numeric: tabular-nums;\n  cursor: pointer;\n}\n.bwo-headerChip .bwo-token { gap: 2px; }\n@media (hover: hover) { .bwo-headerChip:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); } }\n.bwo-headerChip:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n\n/* ---- Right-sidebar Git page -------------------------------------- */\n.bwo-panel {\n  height: 100%;\n  overflow: auto;\n  box-sizing: border-box;\n  padding: 10px 12px 16px;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n}\n.bwo-pPath {\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  direction: rtl;\n  text-align: left;\n  margin-bottom: 8px;\n}\n.bwo-pTabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }\n.bwo-pTab {\n  display: inline-flex; align-items: center; gap: 4px;\n  height: 26px; padding: 0 8px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font: inherit; font-size: 12px; cursor: pointer;\n}\n.bwo-pTabOn { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-1); }\n.bwo-pTab .bwo-badge { padding: 0; height: auto; }\n.bwo-pRepo { display: flex; flex-direction: column; gap: 8px; }\n.bwo-pRepoHead {\n  display: flex; flex-direction: column; gap: 6px;\n  padding: 10px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-layer-1);\n}\n.bwo-pRepoTitle { display: flex; align-items: center; gap: 8px; min-width: 0; }\n.bwo-pRepoName { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwo-pBranch {\n  flex: none;\n  font-size: 11px; line-height: 18px; padding: 0 6px;\n  border-radius: 9px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-secondary);\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwo-pStatus { color: var(--dsw-alias-label-secondary); font-size: 12px; }\n.bwo-pActions { display: flex; flex-wrap: wrap; gap: 6px; }\n.bwo-pBtn {\n  height: 28px; padding: 0 10px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-base);\n  color: var(--dsw-alias-label-primary);\n  font: inherit; font-size: 12px; cursor: pointer;\n}\n.bwo-pBtn:disabled { opacity: 0.45; cursor: default; }\n.bwo-pBtnPrimary:not(:disabled) { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); }\n.bwo-pBtnQuiet { border-color: transparent; background: transparent; color: var(--dsw-alias-label-secondary); }\n@media (hover: hover) { .bwo-pBtn:not(:disabled):hover { background: var(--dsw-alias-bg-layer-2); } }\n.bwo-pBtn:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n.bwo-pEmpty { color: var(--dsw-alias-label-secondary); padding: 8px 2px; }\n.bwo-pGroupHead {\n  font-size: 11px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase;\n  color: var(--dsw-alias-label-secondary);\n  padding: 6px 2px 2px;\n}\n.bwo-pGroupCount { font-weight: 400; margin-left: 4px; }\n.bwo-pFiles { list-style: none; margin: 0; padding: 0; }\n.bwo-pFileRow { display: flex; align-items: center; border-radius: var(--dsw-radius-sm); }\n@media (hover: hover) { .bwo-pFileRow:hover { background: var(--dsw-alias-bg-layer-2); } }\n.bwo-pFileRowOpen { background: var(--dsw-alias-bg-layer-1); }\n.bwo-pFileMain {\n  flex: 1; min-width: 0;\n  display: flex; align-items: baseline; gap: 6px;\n  height: 26px; padding: 0 4px;\n  border: none; background: transparent; color: inherit;\n  font: inherit; font-size: 13px; text-align: left; cursor: pointer;\n}\n.bwo-pFileMain:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n.bwo-pFileName { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwo-pFileDir { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--dsw-alias-label-secondary); }\n.bwo-pIcon {\n  flex: none; width: 24px; height: 24px;\n  display: inline-flex; align-items: center; justify-content: center;\n  border: none; border-radius: var(--dsw-radius-sm); background: transparent;\n  color: var(--dsw-alias-label-secondary); cursor: pointer;\n}\n@media (hover: hover) { .bwo-pIcon:hover { color: var(--dsw-alias-label-primary); } }\n.bwo-diff {\n  margin: 2px 0 8px 22px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-sm);\n  overflow: auto;\n  max-height: 360px;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n  font-size: 11.5px;\n  line-height: 17px;\n}\n.bwo-diffLine { white-space: pre; padding: 0 8px; min-width: max-content; }\n.bwo-diffAdd { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent); }\n.bwo-diffDel { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent); }\n.bwo-diffHunk { color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-1); }\n.bwo-diffNote { margin: 2px 0 8px 22px; font-size: 12px; color: var(--dsw-alias-label-secondary); }\n.bwo-pFoot { font-size: 11px; color: var(--dsw-alias-label-secondary); padding-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n";
+    tag.textContent = "/* src/browser/rows/WorkspaceBrowser.module.css */\n.WorkspaceBrowser_root {\n  --workspace-toolbar-height: 36px;\n  --workspace-toolbar-gap: 0px;\n  position: relative;\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  box-sizing: border-box;\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) {\n  flex: none;\n  max-height: 100cqh;\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail):has(.WorkspaceBrowser_searchExpanded) {\n  height: 100cqh;\n}\n.WorkspaceBrowser_iconButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: var(--dsw-alias-label-secondary);\n}\n.WorkspaceBrowser_iconButton:focus-visible,\n.WorkspaceBrowser_searchButton:focus-visible,\n.WorkspaceBrowser_clearButton:focus-visible {\n  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));\n  outline-offset: -2px;\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_iconButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.WorkspaceBrowser_viewOptionsMenu {\n  min-width: 200px;\n}\n.WorkspaceBrowser_sectionHeader {\n  flex: none;\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 4px;\n  height: var(--workspace-toolbar-height);\n  padding-left: var(--dsh-sidebar-row-padding);\n  margin-bottom: var(--workspace-toolbar-gap);\n  box-sizing: border-box;\n  border-radius: var(--dsw-radius-md);\n  overflow: hidden;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader.WorkspaceBrowser_searchSpacingMotion {\n  transition:\n    margin-right 180ms var(--ds-ease-in-out),\n    padding-inline 180ms var(--ds-ease-in-out),\n    gap 180ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader:not(:has(.WorkspaceBrowser_searchExpanded)) {\n  margin-right: -4px;\n  padding-right: 1px;\n}\n.WorkspaceBrowser_sectionLabel {\n  position: relative;\n  left: -1px;\n  flex: none;\n  max-width: 45%;\n  min-width: 0;\n  overflow: hidden;\n  white-space: nowrap;\n  line-height: 20px;\n  opacity: 1;\n  visibility: visible;\n  transition:\n    max-width 180ms var(--ds-ease-in-out),\n    margin-right 180ms var(--ds-ease-in-out),\n    opacity 120ms var(--ds-ease-in-out),\n    transform 180ms var(--ds-ease-in-out),\n    visibility 0s linear;\n}\n.WorkspaceBrowser_sectionLabelHidden {\n  max-width: 0;\n  margin-right: -4px;\n  opacity: 0;\n  transform: translateX(-4px);\n  visibility: hidden;\n  transition-delay:\n    0s,\n    0s,\n    0s,\n    0s,\n    180ms;\n}\n.WorkspaceBrowser_searchSlot {\n  flex: 1;\n  max-width: 28px;\n  min-width: 0;\n  display: flex;\n  align-items: center;\n  margin-left: auto;\n  padding-left: 0;\n  box-sizing: border-box;\n  transition: max-width 180ms var(--ds-ease-in-out), padding-left 180ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_searchSlotExpanded {\n  max-width: 100%;\n  padding-left: 0;\n}\n.WorkspaceBrowser_headerActions {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  max-width: 60px;\n  opacity: 1;\n  overflow: hidden;\n  visibility: visible;\n  transition:\n    max-width 180ms var(--ds-ease-in-out),\n    opacity 120ms var(--ds-ease-in-out),\n    transform 180ms var(--ds-ease-in-out),\n    visibility 0s linear;\n}\n.WorkspaceBrowser_headerActionsHidden {\n  max-width: 0;\n  opacity: 0;\n  transform: translateX(4px);\n  visibility: hidden;\n  pointer-events: none;\n  transition-delay:\n    0s,\n    0s,\n    0s,\n    180ms;\n}\n.WorkspaceBrowser_search {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 0;\n  width: 100%;\n  height: 28px;\n  margin: 0;\n  padding: 0;\n  box-sizing: border-box;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  background: transparent;\n  cursor: text;\n  color: var(--dsw-alias-label-secondary);\n  overflow: hidden;\n  transition:\n    width 180ms var(--ds-ease-in-out),\n    padding 180ms var(--ds-ease-in-out),\n    border-color 180ms var(--ds-ease-in-out),\n    background-color 180ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader:has(.WorkspaceBrowser_searchExpanded) {\n  margin-right: 0;\n  padding-inline: calc(var(--dsh-sidebar-paint-inset) + 1px);\n  gap: 0;\n}\n.WorkspaceBrowser_sectionHeader:has(.WorkspaceBrowser_searchExpanded) .WorkspaceBrowser_sectionLabelHidden {\n  margin-right: 0;\n}\n.WorkspaceBrowser_searchExpanded {\n  width: 100%;\n  height: 32px;\n  margin-inline: 0;\n  padding: 0 4px 0 0;\n  border: 0.5px solid var(--dsw-alias-border-l4);\n  border-radius: var(--dsw-radius-md);\n  background: transparent;\n  color: var(--dsw-alias-label-caption);\n}\n.WorkspaceBrowser_searchButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: inherit;\n}\n.WorkspaceBrowser_searchExpanded .WorkspaceBrowser_searchButton {\n  width: 28px;\n  height: 32px;\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_searchButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n  .WorkspaceBrowser_searchExpanded .WorkspaceBrowser_searchButton:hover {\n    background: transparent;\n  }\n}\n.WorkspaceBrowser_searchInput {\n  flex: 1;\n  width: 0;\n  min-width: 0;\n  border: none;\n  outline: none;\n  background: transparent;\n  opacity: 0;\n  pointer-events: none;\n  font-size: 13px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-primary);\n  transition: opacity 120ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_searchExpanded .WorkspaceBrowser_searchInput {\n  margin-left: -2px;\n  opacity: 1;\n  pointer-events: auto;\n}\n.WorkspaceBrowser_searchInput::placeholder {\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_clearButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: var(--dsw-alias-label-secondary);\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_clearButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_sectionHeader {\n  gap: 0;\n  padding-left: 0;\n  margin-bottom: 12px;\n  justify-content: flex-start;\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_headerActions {\n  max-width: none;\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_iconButton {\n  width: 36px;\n  height: 36px;\n  border-radius: var(--dsw-radius-md);\n  color: var(--dsw-alias-label-primary);\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_search {\n  width: 36px;\n  height: 36px;\n  padding: 0;\n  margin: 0 0 12px;\n  gap: 0;\n  border-radius: var(--dsw-radius-md);\n  border-color: transparent;\n  background: transparent;\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_searchButton {\n  width: 36px;\n  height: 36px;\n  border-radius: var(--dsw-radius-md);\n  color: var(--dsw-alias-label-primary);\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_rail .WorkspaceBrowser_searchButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.WorkspaceBrowser_listArea {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  overflow: visible;\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_listArea {\n  display: block;\n  margin-left: -4px;\n  margin-right: calc(2px - var(--dsh-sidebar-inline-padding));\n  padding-left: 4px;\n  padding-right: calc(var(--dsh-sidebar-inline-padding) - var(--dsh-scrollbar-width) - 2px);\n  overflow-x: hidden;\n  overflow-y: auto;\n  scrollbar-gutter: stable;\n}\n@container scroll-state(scrollable: bottom) {\n  .WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_listArea {\n    overflow-y: hidden;\n  }\n}\n.WorkspaceBrowser_treeBody {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  position: relative;\n}\n.WorkspaceBrowser_wide {\n  animation: WorkspaceBrowser_wide-in 200ms var(--ds-ease-in-out);\n}\n@keyframes WorkspaceBrowser_wide-in {\n  from {\n    opacity: 0;\n  }\n}\n.WorkspaceBrowser_list {\n  flex: 1;\n  min-height: 0;\n  overflow: visible;\n  padding-bottom: 16px;\n}\n.WorkspaceBrowser_flatList > * + *,\n.WorkspaceBrowser_searchTree > [role=treeitem] + [role=treeitem],\n.WorkspaceBrowser_groupSection > * + * {\n  margin-top: 2px;\n}\n.WorkspaceBrowser_searchStatus {\n  padding: 10px 12px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_skeletonRow {\n  display: flex;\n  align-items: flex-start;\n  gap: var(--dsh-sidebar-label-gap);\n  box-sizing: border-box;\n  min-height: 48px;\n  padding: 6px var(--dsh-sidebar-row-padding) 7px;\n}\n.WorkspaceBrowser_skeletonDot {\n  flex: none;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  corner-shape: round;\n}\n.WorkspaceBrowser_skeletonBars {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n.WorkspaceBrowser_skeletonDot,\n.WorkspaceBrowser_skeletonBar {\n  background: var(--dsw-alias-bg-skeleton);\n  animation: WorkspaceBrowser_search-skeleton 2s cubic-bezier(0.36, 0, 0.64, 1) infinite;\n}\n.WorkspaceBrowser_skeletonBar {\n  width: 65%;\n  height: 16px;\n  border-radius: var(--dsw-radius-xs);\n}\n.WorkspaceBrowser_skeletonBarWide {\n  width: 90%;\n  height: 13px;\n}\n@keyframes WorkspaceBrowser_search-skeleton {\n  0% {\n    opacity: 1;\n  }\n  40% {\n    opacity: 0.6;\n  }\n  80%, 100% {\n    opacity: 1;\n  }\n}\n.WorkspaceBrowser_groupSection {\n  position: relative;\n}\n.WorkspaceBrowser_groupSection + .WorkspaceBrowser_groupSection {\n  margin-top: 4px;\n}\n.WorkspaceBrowser_listTopDropIndicator,\n.WorkspaceBrowser_workspaceDropBefore::before,\n.WorkspaceBrowser_workspaceDropAfter::after {\n  content: \"\";\n  position: absolute;\n  z-index: 1;\n  left: 0;\n  right: 0;\n  height: 12px;\n  background:\n    linear-gradient(\n      55deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 0 / 5px 7px no-repeat,\n    linear-gradient(\n      125deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 5px / 5px 7px no-repeat,\n    linear-gradient(var(--dsw-alias-state-business-primary) 0 0) 4px 5px / calc(100% - 4px) 2px no-repeat;\n  pointer-events: none;\n}\n.WorkspaceBrowser_listTopDropIndicator {\n  top: -8px;\n}\n.WorkspaceBrowser_listTopDropActive > .WorkspaceBrowser_workspaceDropBefore:first-child::before {\n  display: none;\n}\n.WorkspaceBrowser_workspaceDropBefore::before {\n  top: -8px;\n}\n.WorkspaceBrowser_workspaceDropAfter::after {\n  bottom: -8px;\n}\n.WorkspaceBrowser_sessionOverflowButton {\n  width: 100%;\n  height: 28px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0 var(--dsh-sidebar-row-padding) 0 calc(var(--dsh-sidebar-row-padding) + 16px + var(--dsh-sidebar-label-gap) + var(--dsh-workspace-indent, 0px));\n  background: transparent;\n  cursor: pointer;\n  text-align: left;\n  font-size: 12px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_groupSection > .WorkspaceBrowser_sessionOverflowButton {\n  margin-top: 0;\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_sessionOverflowButton:hover {\n    background: transparent;\n    color: var(--dsw-alias-label-secondary);\n  }\n}\n.WorkspaceBrowser_empty {\n  padding: 16px 12px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 13px;\n}\n.WorkspaceBrowser_emptyState {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 8px;\n  margin-top: 80px;\n  padding: 0 12px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 13px;\n  line-height: 20px;\n}\n.WorkspaceBrowser_emptyState > svg {\n  margin-bottom: 4px;\n  color: var(--dsw-alias-label-caption);\n}\n.WorkspaceBrowser_emptyAction {\n  padding: 0;\n  border: none;\n  background: none;\n  cursor: pointer;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-link);\n}\n.WorkspaceBrowser_renameInput {\n  box-sizing: border-box;\n  width: 100%;\n  height: 44px;\n  padding: 7px 14px;\n  border: 0.5px solid var(--dsw-alias-border-l4);\n  border-radius: var(--dsw-radius-lg);\n  outline: none;\n  background: transparent;\n  font-size: 14px;\n  font-weight: 400;\n  line-height: 22px;\n  color: var(--dsw-alias-label-primary);\n}\n.WorkspaceBrowser_renameInput:disabled {\n  color: var(--dsw-alias-label-dimmed);\n}\n.WorkspaceBrowser_renameError {\n  margin-top: 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-state-error-primary);\n}\n.WorkspaceBrowser_deleteAction:not(:disabled) {\n  color: var(--dsw-alias-state-error-primary);\n}\n.WorkspaceBrowser_deleteStatus {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.WorkspaceBrowser_archiveActivity {\n  margin: 0 0 8px;\n  padding-left: 18px;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n}\n.WorkspaceBrowser_archiveActivity li {\n  overflow-wrap: anywhere;\n}\n@media (pointer: coarse) {\n  .WorkspaceBrowser_searchInput,\n  .WorkspaceBrowser_renameInput {\n    font-size: 16px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .WorkspaceBrowser_wide {\n    animation: none;\n  }\n  .WorkspaceBrowser_skeletonDot,\n  .WorkspaceBrowser_skeletonBar {\n    animation: none;\n  }\n  .WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader.WorkspaceBrowser_searchSpacingMotion,\n  .WorkspaceBrowser_search,\n  .WorkspaceBrowser_sectionLabel,\n  .WorkspaceBrowser_searchSlot,\n  .WorkspaceBrowser_searchInput,\n  .WorkspaceBrowser_headerActions {\n    transition: none;\n  }\n}\n\n/* src/browser/rows/Rows.module.css */\n.Rows_projectRow,\n.Rows_sessionRow {\n  display: flex;\n  align-items: center;\n  gap: var(--dsh-sidebar-label-gap);\n  border-radius: var(--dsw-radius-md);\n  border-inline: var(--dsh-sidebar-paint-inset) solid transparent;\n  background-clip: padding-box;\n  box-sizing: border-box;\n  padding: 0 8px;\n  padding-inline-start: calc(var(--dsh-sidebar-row-padding) - var(--dsh-sidebar-paint-inset) + var(--dsh-workspace-indent, 0px));\n  cursor: pointer;\n  -webkit-user-select: none;\n  user-select: none;\n  color: var(--dsw-alias-label-primary);\n}\n@media (hover: hover) {\n  .Rows_projectRow:hover {\n    background-color: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.Rows_sessionRow.Rows_selected {\n  background-color: var(--dsw-alias-interactive-bg-hover);\n}\n.Rows_dragPreview {\n  background: var(--dsw-specific-sidebar-fill);\n}\n.Rows_searchResultRow {\n  display: flex;\n  flex-direction: column;\n  align-items: stretch;\n  width: 100%;\n  min-height: 48px;\n  box-sizing: border-box;\n  border: none;\n  border-radius: var(--dsw-radius-lg);\n  padding: 4px calc(var(--dsh-sidebar-row-padding) - var(--dsh-sidebar-paint-inset));\n  border-inline: var(--dsh-sidebar-paint-inset) solid transparent;\n  background: transparent;\n  background-clip: padding-box;\n  cursor: pointer;\n  text-align: left;\n  color: var(--dsw-alias-label-primary);\n}\n@media (hover: hover) {\n  .Rows_searchResultRow:hover {\n    background-color: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.Rows_searchResultRow.Rows_selected {\n  background-color: var(--dsw-alias-interactive-bg-hover);\n}\n.Rows_searchResultHeading {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n}\n.Rows_searchResultTitle {\n  flex: 0 1 auto;\n  min-width: 0;\n  margin: 0 var(--dsh-sidebar-label-gap);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 14px;\n  line-height: 20px;\n}\n.Rows_searchResultMeta {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n  margin-left: calc(16px + var(--dsh-sidebar-label-gap));\n}\n.Rows_searchResultWorkspace,\n.Rows_searchResultSnippet {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 17px;\n}\n.Rows_searchResultWorkspace {\n  flex: none;\n  max-width: 40%;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_searchResultWorkspace:only-child {\n  max-width: 100%;\n}\n.Rows_searchResultSnippet {\n  flex: 1;\n  min-width: 0;\n  color: var(--dsw-alias-label-secondary);\n}\n.Rows_projectRow {\n  height: 32px;\n  align-items: center;\n  box-sizing: border-box;\n}\n.Rows_projectRow .Rows_rowActions {\n  height: 20px;\n}\n.Rows_sessionRow {\n  height: 32px;\n  gap: 0;\n}\n.Rows_sessionRow .Rows_title {\n  margin: 0 6px 0 var(--dsh-sidebar-label-gap);\n}\n.Rows_slot {\n  flex: none;\n  width: 16px;\n  height: 20px;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_visuallyHidden {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  overflow: hidden;\n  clip: rect(0 0 0 0);\n  white-space: nowrap;\n}\n.Rows_folderActive {\n  color: var(--dsw-alias-state-business-primary);\n}\n.Rows_projectRow .Rows_chevron {\n  display: none;\n}\n@media (hover: hover) {\n  .Rows_projectRow:hover .Rows_chevron {\n    display: inline-flex;\n  }\n  .Rows_projectRow:hover .Rows_folder {\n    display: none;\n  }\n}\n.Rows_arrow {\n  transition: transform 150ms var(--ds-ease-in-out);\n}\n.Rows_arrowOpen {\n  transform: rotate(90deg);\n}\n.Rows_projectText {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n.Rows_title {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 14px;\n  line-height: 20px;\n}\n.Rows_renameInput {\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  padding: 0 2px;\n  border: 0.5px solid var(--dsw-alias-border-l4);\n  border-radius: var(--dsw-radius-sm);\n  background: var(--dsw-alias-button-elevated-fill);\n  color: inherit;\n  outline: none;\n}\n.Rows_sessionRow .Rows_title {\n  flex: 1;\n}\n.Rows_sessionRow .Rows_title[data-scrolled] {\n  mask-image:\n    linear-gradient(\n      to right,\n      transparent,\n      #000 12px);\n}\n.Rows_sessionRow .Rows_title[data-clipped] {\n  mask-image:\n    linear-gradient(\n      to left,\n      transparent,\n      #000 12px);\n}\n.Rows_sessionRow .Rows_title[data-scrolled][data-clipped] {\n  mask-image:\n    linear-gradient(\n      to right,\n      transparent,\n      #000 12px,\n      #000 calc(100% - 12px),\n      transparent);\n}\n.Rows_meta {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_time {\n  flex: none;\n  font-size: 10px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n  margin-inline-end: -1px;\n}\n.Rows_pinIndicator {\n  display: inline-flex;\n  flex: none;\n  width: 16px;\n  height: 20px;\n  align-items: center;\n  justify-content: center;\n  margin-left: 6px;\n  color: var(--dsw-alias-label-caption);\n}\n.Rows_sessionRow.Rows_archived .Rows_title,\n.Rows_searchResultRow.Rows_archived .Rows_searchResultTitle,\n.Rows_searchResultRow.Rows_archived .Rows_searchResultWorkspace,\n.Rows_searchResultRow.Rows_archived .Rows_searchResultSnippet {\n  color: var(--dsw-alias-label-caption);\n}\n.Rows_dot {\n  flex: none;\n}\n.Rows_rowActions {\n  flex: none;\n  display: none;\n  align-items: center;\n  gap: 13px;\n}\n@media (hover: hover) {\n  .Rows_projectRow:hover .Rows_rowActions,\n  .Rows_searchResultRow:hover .Rows_rowActions {\n    display: inline-flex;\n  }\n}\n.Rows_projectRow.Rows_menuOpen .Rows_rowActions {\n  display: inline-flex;\n}\n.Rows_rowQuickActions {\n  display: contents;\n}\n.Rows_searchResultHeading .Rows_rowActions {\n  margin-left: auto;\n}\n.Rows_rowResting {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_rowResting .Rows_pinIndicator {\n  margin-left: 0;\n}\n@media (hover: hover) {\n  .Rows_sessionRow:hover {\n    background-color: var(--dsw-alias-interactive-bg-hover);\n  }\n  .Rows_sessionRow:hover .Rows_rowActions,\n  .Rows_sessionRow.Rows_menuOpen .Rows_rowActions,\n  html[data-input-modality=keyboard] .Rows_sessionRow:focus-within .Rows_rowActions {\n    display: inline-flex;\n  }\n  .Rows_sessionRow:hover .Rows_rowResting,\n  .Rows_sessionRow.Rows_menuOpen .Rows_rowResting,\n  html[data-input-modality=keyboard] .Rows_sessionRow:focus-within .Rows_rowResting {\n    display: none;\n  }\n  .Rows_sessionRow:hover .Rows_title,\n  .Rows_sessionRow.Rows_menuOpen .Rows_title {\n    text-overflow: clip;\n  }\n}\n@media (hover: none) {\n  .Rows_projectRow .Rows_rowActions,\n  .Rows_searchResultRow .Rows_rowActions,\n  .Rows_sessionRow .Rows_rowActions {\n    display: inline-flex;\n  }\n  .Rows_sessionRow .Rows_timestamp,\n  .Rows_sessionRow:has(.Rows_pinnedAction) .Rows_pinIndicator,\n  .Rows_sessionRow .Rows_rowQuickActions > [data-slot] > :not(.Rows_pinnedAction),\n  .Rows_projectRow[aria-expanded=false] .Rows_rowActions {\n    display: none;\n  }\n  .Rows_sessionRow .Rows_pinnedAction {\n    order: -1;\n  }\n}\n.Rows_projectRow.Rows_menuOpen,\n.Rows_sessionRow.Rows_menuOpen {\n  background-color: var(--dsw-alias-interactive-bg-hover);\n}\n.Rows_sessionRow.Rows_dropBefore,\n.Rows_sessionRow.Rows_dropAfter {\n  position: relative;\n}\n.Rows_sessionRow.Rows_dropBefore::before,\n.Rows_sessionRow.Rows_dropAfter::after {\n  content: \"\";\n  position: absolute;\n  z-index: 1;\n  left: calc(-1 * var(--dsh-sidebar-paint-inset));\n  right: calc(4px - var(--dsh-sidebar-paint-inset));\n  height: 12px;\n  background:\n    linear-gradient(\n      55deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 0 / 5px 7px no-repeat,\n    linear-gradient(\n      125deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 5px / 5px 7px no-repeat,\n    linear-gradient(var(--dsw-alias-state-business-primary) 0 0) 4px 5px / calc(100% - 4px) 2px no-repeat;\n  pointer-events: none;\n}\n.Rows_sessionRow.Rows_dropBefore::before {\n  top: -7px;\n}\n.Rows_sessionRow.Rows_dropAfter::after {\n  bottom: -7px;\n}\n.Rows_hoverContent {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.Rows_hoverTitle {\n  font-size: 14px;\n  line-height: 20px;\n  color: var(--dsw-alias-hovercard-label-primary);\n  overflow-wrap: break-word;\n}\n.Rows_hoverPath {\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-hovercard-label-secondary);\n  word-break: break-all;\n}\n.Rows_hoverTime {\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-hovercard-label-secondary);\n}\n.Rows_hoverStatus {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 12px;\n  line-height: 20px;\n  color: var(--dsw-alias-hovercard-label-tertiary);\n}\n.Rows_hoverArchived svg {\n  flex-shrink: 0;\n  margin: 0 -4px;\n}\n.Rows_iconButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  margin: -4px;\n  border: none;\n  border-radius: var(--dsw-radius-xs);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_iconButton:focus-visible {\n  outline-offset: -2px;\n}\n@media (hover: hover) {\n  .Rows_iconButton:hover {\n    color: var(--dsw-alias-label-primary);\n  }\n}\n.Rows_chevron {\n  color: var(--dsw-alias-label-caption);\n}\n@media (prefers-reduced-motion: reduce) {\n  .Rows_arrow {\n    animation: none;\n    transition: none;\n  }\n}\n\n/* src/browser/WorkspacePicker.module.css */\n.WorkspacePicker_modalAction {\n  min-width: 72px;\n}\n.WorkspacePicker_modalError,\n.WorkspacePicker_menuStatus {\n  margin-top: 8px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.WorkspacePicker_modalError {\n  color: var(--dsw-alias-state-error-primary);\n}\n.WorkspacePicker_menuStatus,\n.WorkspacePicker_pathSuffix {\n  color: var(--dsw-alias-label-secondary);\n}\n.WorkspacePicker_disambiguated {\n  display: flex;\n  gap: 4px;\n  min-width: 0;\n}\n.WorkspacePicker_title,\n.WorkspacePicker_pathSuffix {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.WorkspacePicker_pathSuffix {\n  flex: none;\n  max-width: 75%;\n}\n\n/* B-dsh Workspace Organizer — styles for the pieces it adds.\n   Every class starts with `bwo-`; colours come only from DSH theme tokens. */\n\n/* ---- Section fold ------------------------------------------------- */\n.bwo-sectionFold {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  border: none;\n  background: transparent;\n  padding: 0 4px 0 0;\n  margin: 0;\n  font: inherit;\n  color: inherit;\n  cursor: pointer;\n  border-radius: var(--dsw-radius-sm);\n}\n.bwo-sectionFold > span {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.bwo-sectionFold:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n@media (hover: hover) {\n  .bwo-sectionFold:hover { color: var(--dsw-alias-label-secondary); }\n}\n.bwo-sectionArrow {\n  flex: none;\n  width: 10px;\n  height: 10px;\n  transition: transform 150ms ease-in-out;\n}\n.bwo-sectionArrowOpen { transform: rotate(90deg); }\n\n/* ---- Git chip ----------------------------------------------------- */\n.bwo-badge {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 18px;\n  padding: 0 5px;\n  margin-inline-start: 2px;\n  border: none;\n  border-radius: 9px;\n  background: transparent;\n  font: inherit;\n  font-size: 11px;\n  line-height: 18px;\n  font-variant-numeric: tabular-nums;\n  cursor: pointer;\n  color: var(--dsw-alias-label-secondary);\n}\n.bwo-badgeStatic { cursor: default; }\n.bwo-badge:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 0; }\n@media (hover: hover) {\n  .bwo-badge:not(.bwo-badgeStatic):hover {\n    background: var(--dsw-alias-bg-layer-2);\n  }\n}\n.bwo-token { display: inline-flex; align-items: center; gap: 1px; }\n.bwo-count { opacity: 0.7; }\n\n.bwo-tone-ok { color: var(--dsw-alias-state-success-primary); }\n.bwo-tone-info { color: var(--dsw-alias-brand-primary); }\n.bwo-tone-warn { color: var(--dsw-alias-state-warn-primary); }\n.bwo-tone-bad { color: var(--dsw-alias-state-error-primary); }\n.bwo-tone-quiet { color: var(--dsw-alias-label-secondary); }\n/* An all-clear chip stays quiet until you look for it. */\n.bwo-tone-ok.bwo-badge { opacity: 0.75; }\n\n.bwo-spin { animation: bwo-spin 0.9s linear infinite; }\n@keyframes bwo-spin { to { transform: rotate(360deg); } }\n@media (prefers-reduced-motion: reduce) { .bwo-spin { animation: none; } }\n\n/* ---- Folder rows -------------------------------------------------- */\n.bwo-folderIcon { color: var(--dsw-alias-label-secondary); }\n.bwo-folderTitle { font-weight: 500; }\n.bwo-folderCount {\n  flex: none;\n  font-size: 11px;\n  color: var(--dsw-alias-label-secondary);\n  font-variant-numeric: tabular-nums;\n}\n.bwo-dropTarget {\n  background-color: var(--dsw-alias-bg-layer-2);\n  box-shadow: inset 0 0 0 1px var(--dsw-alias-brand-primary);\n}\n\n/* ---- Dialogs ------------------------------------------------------ */\n.bwo-input {\n  width: 100%;\n  box-sizing: border-box;\n  padding: 8px 10px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-base);\n  color: var(--dsw-alias-label-primary);\n  font: inherit;\n  font-size: 14px;\n  line-height: 20px;\n}\n.bwo-input:focus { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -1px; }\n.bwo-textarea { resize: vertical; min-height: 64px; }\n.bwo-commit { display: flex; flex-direction: column; gap: 10px; }\n.bwo-files {\n  list-style: none;\n  margin: 0;\n  padding: 6px 8px;\n  max-height: 180px;\n  overflow: auto;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-layer-1);\n  font-size: 12px;\n  line-height: 20px;\n}\n.bwo-file { display: flex; gap: 8px; min-width: 0; }\n.bwo-fileKind {\n  flex: none;\n  width: 14px;\n  text-align: center;\n  font-weight: 600;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwo-kind-modified, .bwo-kind-renamed { color: var(--dsw-alias-state-warn-primary); }\n.bwo-kind-added, .bwo-kind-untracked { color: var(--dsw-alias-state-success-primary); }\n.bwo-kind-deleted, .bwo-kind-conflict { color: var(--dsw-alias-state-error-primary); }\n.bwo-filePath {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwo-muted { color: var(--dsw-alias-label-secondary); font-size: 13px; }\n.bwo-error { color: var(--dsw-alias-state-error-primary); font-size: 13px; }\n.bwo-output {\n  margin: 0;\n  max-height: 320px;\n  overflow: auto;\n  white-space: pre-wrap;\n  word-break: break-word;\n  font-size: 12px;\n  line-height: 18px;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n  color: var(--dsw-alias-label-primary);\n}\n.bwo-danger { color: var(--dsw-alias-state-error-primary); }\n\n/* ---- Menu glyphs -------------------------------------------------- */\n.bwo-menuIcon { display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; }\n\n/* ---- Session header chip ----------------------------------------- */\n.bwo-headerChip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 24px;\n  padding: 0 7px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font: inherit;\n  font-size: 12px;\n  font-variant-numeric: tabular-nums;\n  cursor: pointer;\n}\n.bwo-headerChip .bwo-token { gap: 2px; }\n@media (hover: hover) { .bwo-headerChip:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); } }\n.bwo-headerChip:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n\n/* ---- Right-sidebar Git page -------------------------------------- */\n.bwo-panel {\n  height: 100%;\n  overflow: auto;\n  box-sizing: border-box;\n  padding: 10px 12px 16px;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n}\n.bwo-pPath {\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  direction: rtl;\n  text-align: left;\n  margin-bottom: 8px;\n}\n.bwo-pTabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }\n.bwo-pTab {\n  display: inline-flex; align-items: center; gap: 4px;\n  height: 26px; padding: 0 8px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font: inherit; font-size: 12px; cursor: pointer;\n}\n.bwo-pTabOn { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-1); }\n.bwo-pTab .bwo-badge { padding: 0; height: auto; }\n.bwo-pRepo { display: flex; flex-direction: column; gap: 8px; }\n.bwo-pRepoHead {\n  display: flex; flex-direction: column; gap: 6px;\n  padding: 10px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-layer-1);\n}\n.bwo-pRepoTitle { display: flex; align-items: center; gap: 8px; min-width: 0; }\n.bwo-pRepoName { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwo-pBranch {\n  flex: none;\n  font-size: 11px; line-height: 18px; padding: 0 6px;\n  border-radius: 9px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-secondary);\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwo-pStatus { color: var(--dsw-alias-label-secondary); font-size: 12px; }\n.bwo-pActions { display: flex; flex-wrap: wrap; gap: 6px; }\n.bwo-pBtn {\n  height: 28px; padding: 0 10px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-base);\n  color: var(--dsw-alias-label-primary);\n  font: inherit; font-size: 12px; cursor: pointer;\n}\n.bwo-pBtn:disabled { opacity: 0.45; cursor: default; }\n.bwo-pBtnPrimary:not(:disabled) { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); }\n.bwo-pBtnQuiet { border-color: transparent; background: transparent; color: var(--dsw-alias-label-secondary); }\n@media (hover: hover) { .bwo-pBtn:not(:disabled):hover { background: var(--dsw-alias-bg-layer-2); } }\n.bwo-pBtn:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n.bwo-pEmpty { color: var(--dsw-alias-label-secondary); padding: 8px 2px; }\n.bwo-pGroupHead {\n  font-size: 11px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase;\n  color: var(--dsw-alias-label-secondary);\n  padding: 6px 2px 2px;\n}\n.bwo-pGroupCount { font-weight: 400; margin-left: 4px; }\n.bwo-pFiles { list-style: none; margin: 0; padding: 0; }\n.bwo-pFileRow { display: flex; align-items: center; border-radius: var(--dsw-radius-sm); }\n@media (hover: hover) { .bwo-pFileRow:hover { background: var(--dsw-alias-bg-layer-2); } }\n.bwo-pFileRowOpen { background: var(--dsw-alias-bg-layer-1); }\n.bwo-pFileMain {\n  flex: 1; min-width: 0;\n  display: flex; align-items: baseline; gap: 6px;\n  height: 26px; padding: 0 4px;\n  border: none; background: transparent; color: inherit;\n  font: inherit; font-size: 13px; text-align: left; cursor: pointer;\n}\n.bwo-pFileMain:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n.bwo-pFileName { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwo-pFileDir { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--dsw-alias-label-secondary); }\n.bwo-pIcon {\n  flex: none; width: 24px; height: 24px;\n  display: inline-flex; align-items: center; justify-content: center;\n  border: none; border-radius: var(--dsw-radius-sm); background: transparent;\n  color: var(--dsw-alias-label-secondary); cursor: pointer;\n}\n@media (hover: hover) { .bwo-pIcon:hover { color: var(--dsw-alias-label-primary); } }\n.bwo-diff {\n  margin: 2px 0 8px 22px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-sm);\n  overflow: auto;\n  max-height: 360px;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n  font-size: 11.5px;\n  line-height: 17px;\n}\n.bwo-diffLine { white-space: pre; padding: 0 8px; min-width: max-content; }\n.bwo-diffAdd { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent); }\n.bwo-diffDel { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent); }\n.bwo-diffHunk { color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-1); }\n.bwo-diffNote { margin: 2px 0 8px 22px; font-size: 12px; color: var(--dsw-alias-label-secondary); }\n.bwo-pFoot { font-size: 11px; color: var(--dsw-alias-label-secondary); padding-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n/* ---- \"This computer vs GitHub\" ------------------------------------\n   blue = GitHub (online, read-only here)   amber = this computer (local)\n   green / red = lines added / removed, going from old to new            */\n.bwo-sideOnlineText { color: var(--dsw-alias-brand-primary); }\n.bwo-sideLocalText { color: var(--dsw-alias-state-warn-primary); }\n.bwo-sideBothText { color: var(--dsw-alias-label-primary); }\n.bwo-sideTag {\n  display: inline-block; flex: none;\n  font-size: 11px; line-height: 18px; font-weight: 600; padding: 0 7px; border-radius: 9px;\n}\n.bwo-sideOnline { color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent); }\n.bwo-sideLocal { color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 16%, transparent); }\n\n.bwo-pointed {\n  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;\n  margin-bottom: 8px; padding: 6px 8px; font-size: 12px;\n  border: 1px solid var(--dsw-alias-brand-primary); border-radius: var(--dsw-radius-md);\n  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);\n}\n\n.bwo-cmp { display: flex; flex-direction: column; gap: 8px; min-width: 0; }\n.bwo-cmpTop { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }\n.bwo-seg { display: inline-flex; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); overflow: hidden; max-width: 100%; }\n.bwo-segBtn {\n  height: 26px; padding: 0 9px; border: none; border-inline-start: 1px solid var(--dsw-alias-border-l1);\n  background: transparent; color: var(--dsw-alias-label-secondary);\n  font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap;\n}\n.bwo-segBtn:first-child { border-inline-start: none; }\n.bwo-segOn { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font-weight: 600; }\n@media (hover: hover) { .bwo-segBtn:not(.bwo-segOn):hover { background: var(--dsw-alias-bg-layer-1); } }\n.bwo-segBtn:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n\n.bwo-banner { display: flex; flex-direction: column; gap: 4px; }\n.bwo-bannerRow {\n  display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 6px 8px;\n  border-radius: var(--dsw-radius-md); border-inline-start: 4px solid; font-size: 12px; line-height: 18px;\n}\n.bwo-bannerOnline { border-color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, transparent); }\n.bwo-bannerLocal { border-color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 10%, transparent); }\n.bwo-bannerWho { flex: none; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.03em; min-width: 78px; }\n.bwo-bannerOnline .bwo-bannerWho { color: var(--dsw-alias-brand-primary); }\n.bwo-bannerLocal .bwo-bannerWho { color: var(--dsw-alias-state-warn-primary); }\n.bwo-bannerRef { flex: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwo-bannerInfo { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-secondary); }\n.bwo-bannerDirty { color: var(--dsw-alias-state-warn-primary); font-weight: 600; }\n.bwo-bannerCounts { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; padding: 0 2px; }\n\n.bwo-note {\n  font-size: 12px; padding: 5px 8px; border-radius: var(--dsw-radius-sm);\n  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary);\n}\n.bwo-noteOnline { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, transparent); color: var(--dsw-alias-label-primary); }\n.bwo-sumLine { font-size: 13px; }\n.bwo-numAdd { color: var(--dsw-alias-state-success-primary); font-variant-numeric: tabular-nums; }\n.bwo-numDel { color: var(--dsw-alias-state-error-primary); font-variant-numeric: tabular-nums; }\n.bwo-num { color: var(--dsw-alias-label-secondary); font-size: 11px; }\n.bwo-filters { display: flex; }\n.bwo-treeBar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }\n.bwo-search {\n  flex: 1; min-width: 90px; height: 26px; box-sizing: border-box; padding: 0 8px;\n  border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px;\n}\n.bwo-search:focus { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -1px; }\n.bwo-check { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--dsw-alias-label-secondary); cursor: pointer; }\n.bwo-check input { margin: 0; }\n.bwo-keyLine { font-size: 11px; color: var(--dsw-alias-label-secondary); }\n\n/* tree */\n.bwo-tree {\n  list-style: none; margin: 0; padding: 2px;\n  max-height: 36vh; overflow: auto;\n  border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-md);\n}\n.bwo-tRow { display: flex; align-items: center; border-radius: var(--dsw-radius-sm); }\n@media (hover: hover) { .bwo-tRow:hover { background: var(--dsw-alias-bg-layer-2); } }\n.bwo-tRowOn, .bwo-tRowOn:hover { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent); }\n.bwo-tQuiet .bwo-tName { color: var(--dsw-alias-label-secondary); }\n.bwo-tMain {\n  flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; height: 24px; padding-inline-end: 4px;\n  border: none; background: transparent; color: inherit; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer;\n}\n.bwo-tMain:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n.bwo-chev { flex: none; width: 10px; height: 10px; transition: transform 120ms ease-in-out; color: var(--dsw-alias-label-secondary); }\n.bwo-chevOpen { transform: rotate(90deg); }\n.bwo-folderGlyph { flex: none; width: 14px; text-align: center; font-size: 9px; color: var(--dsw-alias-label-secondary); }\n.bwo-st {\n  flex: none; width: 14px; height: 14px; line-height: 14px; text-align: center; border-radius: 3px;\n  font-size: 10px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwo-st-A { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, transparent); }\n.bwo-st-M { color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 16%, transparent); }\n.bwo-st-D { color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 16%, transparent); }\n.bwo-st-none { background: transparent; }\n.bwo-tName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwo-tDir { font-weight: 500; }\n.bwo-tCounts { margin-inline-start: auto; flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-variant-numeric: tabular-nums; }\n.bwo-dirtyDot { color: var(--dsw-alias-state-warn-primary); font-size: 9px; }\n.bwo-tOpen { flex: none; display: none; }\n@media (hover: hover) { .bwo-tRow:hover .bwo-tOpen { display: inline-flex; } }\n.bwo-tRow:focus-within .bwo-tOpen { display: inline-flex; }\n\n/* open-in menu */\n.bwo-openIn { display: inline-flex; }\n.bwo-menu {\n  position: fixed; z-index: 2000; min-width: 180px; padding: 4px;\n  border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-base); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);\n  display: flex; flex-direction: column;\n}\n.bwo-menuHead { padding: 4px 8px; font-size: 11px; color: var(--dsw-alias-label-secondary); }\n.bwo-menuItem {\n  text-align: left; height: 28px; padding: 0 8px; border: none; border-radius: var(--dsw-radius-sm);\n  background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; cursor: pointer;\n}\n@media (hover: hover) { .bwo-menuItem:hover { background: var(--dsw-alias-bg-layer-2); } }\n.bwo-menuItem:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n\n/* file inspector */\n.bwo-inspect { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-top: 4px; border-top: 2px solid var(--dsw-alias-border-l1); }\n.bwo-inspectHead { display: flex; align-items: center; gap: 6px; }\n.bwo-inspectName { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwo-inspectBtns { flex: none; display: inline-flex; gap: 2px; }\n.bwo-inspectBar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }\n.bwo-legend { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }\n.bwo-legendOld, .bwo-legendNew { padding: 1px 8px; border-radius: var(--dsw-radius-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwo-legendOld { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }\n.bwo-legendNew { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); }\n.bwo-legendOld b { color: var(--dsw-alias-state-error-primary); }\n.bwo-legendNew b { color: var(--dsw-alias-state-success-primary); }\n.bwo-viewing {\n  display: flex; align-items: center; gap: 8px; padding: 5px 8px; font-size: 12px; border-radius: var(--dsw-radius-sm); border-inline-start: 4px solid;\n}\n.bwo-viewingOnline { border-color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent); }\n.bwo-viewingLocal { border-color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 11%, transparent); }\n\n/* diff tables */\n.bwo-dTable {\n  border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-sm);\n  overflow: auto; max-height: 55vh;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; line-height: 17px;\n}\n.bwo-dRow { display: flex; min-width: max-content; }\n.bwo-dNo {\n  flex: none; width: 38px; padding: 0 5px; text-align: right; user-select: none;\n  color: var(--dsw-alias-label-secondary); opacity: 0.8; font-variant-numeric: tabular-nums;\n}\n.bwo-dSign { flex: none; width: 14px; text-align: center; user-select: none; font-weight: 700; }\n.bwo-dText { white-space: pre; padding-inline-end: 8px; }\n.bwo-dAdd { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 15%, transparent); }\n.bwo-dDel { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 15%, transparent); }\n.bwo-dAdd .bwo-dSign { color: var(--dsw-alias-state-success-primary); }\n.bwo-dDel .bwo-dSign { color: var(--dsw-alias-state-error-primary); }\n.bwo-dAdd .bwo-dNo { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); }\n.bwo-dDel .bwo-dNo { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }\n.bwo-markAdd { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 42%, transparent); color: inherit; border-radius: 2px; }\n.bwo-markDel { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 42%, transparent); color: inherit; border-radius: 2px; }\n.bwo-dHunk { min-width: max-content; padding: 1px 8px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-1); }\n.bwo-dSplit .bwo-dPair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }\n.bwo-dSplit .bwo-dHunk { min-width: 0; }\n.bwo-dHalf { display: flex; min-width: 0; border-inline-start: 1px solid var(--dsw-alias-border-l1); }\n.bwo-dHalf:first-child { border-inline-start: none; }\n.bwo-dSplit .bwo-dText { white-space: pre-wrap; word-break: break-all; min-width: 0; flex: 1; }\n.bwo-dEmpty { background: var(--dsw-alias-bg-layer-1); }\n.bwo-cmpLoading { padding: 12px 2px; }\n\n/* foldable sections */\n.bwo-foldHead {\n  display: flex; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; min-height: 28px; padding: 2px 6px;\n  border: none; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1);\n  color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer;\n}\n.bwo-foldHead:disabled { cursor: default; background: transparent; padding-inline-start: 2px; }\n@media (hover: hover) { .bwo-foldHead:not(:disabled):hover { background: var(--dsw-alias-bg-layer-2); } }\n.bwo-foldHead:focus-visible, .bwo-inspectToggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n.bwo-foldTitle { flex: 1; min-width: 0; }\n.bwo-foldHint { flex: none; font-size: 11px; color: var(--dsw-alias-label-secondary); }\n.bwo-inspectToggle {\n  flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 6px;\n  border: none; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1);\n  color: inherit; font: inherit; text-align: left; cursor: pointer;\n}\n@media (hover: hover) { .bwo-inspectToggle:hover { background: var(--dsw-alias-bg-layer-2); } }\n\n/* ---- GitHub = white card, light-grey stripe -------------------------\n   Always a white card with dark text (in every theme), edged by a light-grey\n   stripe. This computer stays amber. */\n.bwo-sideOnlineText { color: var(--dsw-alias-label-primary); font-weight: 600; }\n.bwo-sideOnline { background: #ffffff; color: #1f2328; box-shadow: inset 0 0 0 1px #d0d7de; }\n.bwo-bannerOnline,\n.bwo-viewingOnline,\n.bwo-noteOnline {\n  background: #ffffff;\n  color: #1f2328;\n  border-color: #d0d7de;\n  border-inline-start: 4px solid #d0d7de;\n  box-shadow: inset 0 0 0 1px #eaeef2;\n}\n.bwo-bannerOnline .bwo-bannerWho,\n.bwo-bannerOnline .bwo-bannerRef,\n.bwo-viewingOnline span { color: #1f2328; }\n.bwo-bannerOnline .bwo-bannerInfo { color: #57606a; }\n";
     document.head.appendChild(tag);
     return () => {
       tag.remove();
@@ -4826,7 +5633,7 @@ function apply(ctx) {
   } catch (error) {
     console.warn("[b-dsh-workspace-organizer] overlay seat unavailable", error);
   }
-  const tabs = ctx.get("sidebarRightTabs");
+  const tabs = runtime.get("sidebarRightTabs");
   if (tabs !== void 0) {
     ctx.effect(() => tabs.register({
       id: PANEL_ID,
@@ -4862,10 +5669,10 @@ function apply(ctx) {
     if (entry === void 0 || seated.has(entry)) return;
     const Shipped = entry.component;
     if (typeof Shipped !== "function") return;
-    const Organized = (props) => (0, import_react9.createElement)(
+    const Organized = (props) => (0, import_react10.createElement)(
       SeatBoundary,
-      { fallback: (0, import_react9.createElement)(Shipped, props) },
-      (0, import_react9.createElement)(WorkspaceBrowser, props)
+      { fallback: (0, import_react10.createElement)(Shipped, props) },
+      (0, import_react10.createElement)(WorkspaceBrowser, props)
     );
     seated.set(entry, Shipped);
     entry.component = Organized;

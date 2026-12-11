@@ -83,6 +83,74 @@ export interface DiffPayload {
   untracked: boolean
 }
 
+/** What the old side of a comparison is. */
+export type CompareBase = 'online' | 'head'
+
+export interface CommitInfo {
+  sha: string
+  short: string
+  subject: string
+  /** ISO 8601 */
+  date: string
+  author: string
+}
+
+export interface CompareFile {
+  path: string
+  /** From the side that changed it: A new, M changed, D removed. */
+  status: 'A' | 'M' | 'D'
+  /** Who changed it since the two sides last agreed. */
+  side: 'local' | 'online' | 'both'
+  /** The change is not committed yet. */
+  uncommitted: boolean
+  added: number
+  deleted: number
+  binary: boolean
+}
+
+export interface ComparePayload {
+  repo: string
+  base: CompareBase
+  /** The old side: 'origin/main', or 'HEAD'. null when there is none. */
+  ref: string | null
+  kind: 'upstream' | 'default' | null
+  reason: 'no-online' | 'no-commits' | null
+  online: CommitInfo | null
+  local: CommitInfo | null
+  branch: string | null
+  mergeBase: string | null
+  /** Commits only this computer has / only GitHub has. */
+  ahead: number
+  behind: number
+  files: CompareFile[]
+  truncated: boolean
+}
+
+export interface CompareDiffPayload {
+  repo: string
+  file: string
+  view: 'local' | 'incoming'
+  diff: string
+  truncated: boolean
+  binary: boolean
+  untracked: boolean
+  oldRef: string | null
+}
+
+export interface FilePayload {
+  repo: string
+  file: string
+  at: 'local' | 'online'
+  ref: string | null
+  exists: boolean
+  content: string
+  truncated: boolean
+  binary: boolean
+  size: number
+}
+
+export interface AppInfo { id: string; label: string }
+
 export interface Folder {
   id: string
   name: string
@@ -147,6 +215,17 @@ export const api = {
     request<ForPathPayload>('GET', `/for-path?path=${encodeURIComponent(path)}`, undefined, signal),
   diff: (repo: string, file: string, signal?: AbortSignal) =>
     request<DiffPayload>('GET', `/diff?repo=${encodeURIComponent(repo)}&file=${encodeURIComponent(file)}`, undefined, signal),
+  compare: (repo: string, base: CompareBase, signal?: AbortSignal) =>
+    request<ComparePayload>('GET', `/compare?repo=${encodeURIComponent(repo)}&base=${base}`, undefined, signal),
+  compareDiff: (repo: string, file: string, base: CompareBase, view: 'local' | 'incoming', full: boolean, signal?: AbortSignal) =>
+    request<CompareDiffPayload>('GET', `/compare-diff?repo=${encodeURIComponent(repo)}&file=${encodeURIComponent(file)}&base=${base}&view=${view}${full ? '&full=1' : ''}`, undefined, signal),
+  file: (repo: string, file: string, at: 'local' | 'online', signal?: AbortSignal) =>
+    request<FilePayload>('GET', `/file?repo=${encodeURIComponent(repo)}&file=${encodeURIComponent(file)}&at=${at}`, undefined, signal),
+  tree: (repo: string, signal?: AbortSignal) =>
+    request<{ repo: string; paths: string[]; truncated: boolean }>('GET', `/tree?repo=${encodeURIComponent(repo)}`, undefined, signal),
+  apps: (signal?: AbortSignal) => request<{ apps: AppInfo[] }>('GET', '/apps', undefined, signal),
+  open: (repo: string, app: string, file?: string, reveal = false) =>
+    request<{ ok: boolean }>('POST', '/open', { repo, app, ...(file === undefined ? {} : { file }), reveal }),
   readState: () => request<OrganizerState>('GET', '/state'),
   writeState: (state: OrganizerState) => request<OrganizerState>('PUT', '/state', state),
 }

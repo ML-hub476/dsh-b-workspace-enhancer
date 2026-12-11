@@ -1,13 +1,13 @@
 /**
  * The "Git changes" page in the right sidebar, tied to the open session.
  *
- * It reads the session's working directory, asks the Host which workspace and
- * repos hold it (GET /for-path), and shows for one repo at a time:
- *  - branch, plain-language status, and Update / Commit / Push / Check buttons;
- *  - every changed file, grouped (conflicts, staged, changed, new), with its
- *    folder shown dimmed so you can see *where* it is;
- *  - click a file to see what changed in it (GET /diff), or open it in the
- *    sidebar's own file viewer.
+ * It reads the session's working directory (or the workspace the left sidebar
+ * pointed at), asks the Host which workspace and repos hold it (GET /for-path),
+ * and shows for one repo at a time:
+ *  - branch, plain-language status, Update / Commit / Push / Check buttons and
+ *    "Open in" (Finder, VS Code, …);
+ *  - ComparePane (compare.tsx): this computer vs GitHub's main, as a folder tree
+ *    with old/new code side by side, and a clear label for which side you see.
  *
  * Also exports SessionGitChip: a small status chip in the session header that
  * opens this page.
@@ -16,12 +16,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import clsx from 'clsx'
 import { fileAddressFor } from '@deepseek-ai/dsh-util-workspace-path'
-import { api, type ChangedFile, type DiffPayload, type ForPathPayload, type RepoStatus } from './api.ts'
-import { dialog, git, gitActions, useObservable } from './stores.ts'
-import { notify, relativeTime, runtime, tr, useTr } from './runtime.ts'
+import { api, type ForPathPayload, type RepoStatus } from './api.ts'
+import { dialog, git, gitActions, panelTarget, useObservable } from './stores.ts'
+import { notify, openChangesPage, PANEL_KIND, relativeTime, tr, useTr } from './runtime.ts'
 import { BadgeBody, changeCount, repoDetailParts } from './ui.tsx'
+import { ComparePane, OpenInMenu } from './compare.tsx'
 
-export const PANEL_KIND = 'b-organizer-git'
+export { PANEL_KIND }
 export const PANEL_ID = '@ml-hub476/b-dsh-workspace-organizer/git'
 
 /* ------------------------------------------------------------------ */
@@ -55,95 +56,6 @@ function useSessionGit(cwd: string | undefined, active: boolean): { data: PanelD
 }
 
 /* ------------------------------------------------------------------ */
-/* Files                                                               */
-/* ------------------------------------------------------------------ */
-
-type Group = 'conflict' | 'staged' | 'changed' | 'new'
-const GROUP_ORDER: Group[] = ['conflict', 'staged', 'changed', 'new']
-
-function groupsOf(files: readonly ChangedFile[]): Map<Group, ChangedFile[]> {
-  const out = new Map<Group, ChangedFile[]>()
-  const push = (group: Group, file: ChangedFile) => {
-    const list = out.get(group)
-    if (list === undefined) out.set(group, [file])
-    else list.push(file)
-  }
-  for (const file of files) {
-    if (file.kind === 'conflict') push('conflict', file)
-    else if (file.kind === 'untracked') push('new', file)
-    else {
-      if (file.index !== '.' && file.index !== '?' && file.index !== ' ') push('staged', file)
-      if (file.worktree !== '.' && file.worktree !== ' ') push('changed', file)
-    }
-  }
-  return out
-}
-
-function splitPath(path: string): { dir: string; name: string } {
-  const at = path.lastIndexOf('/')
-  return at === -1 ? { dir: '', name: path } : { dir: path.slice(0, at + 1), name: path.slice(at + 1) }
-}
-
-function DiffView({ repo, file }: { repo: string; file: string }) {
-  const t = useTr()
-  const [state, setState] = useState<{ payload: DiffPayload | null; error: string | null }>({ payload: null, error: null })
-  useEffect(() => {
-    const controller = new AbortController()
-    api.diff(repo, file, controller.signal).then((payload) => { setState({ payload, error: null }) })
-      .catch((error: unknown) => { if (!controller.signal.aborted) setState({ payload: null, error: error instanceof Error ? error.message : String(error) }) })
-    return () => { controller.abort() }
-  }, [repo, file])
-  if (state.error !== null) return <div className="bwo-diffNote bwo-error">{state.error}</div>
-  if (state.payload === null) return <div className="bwo-diffNote">{t('panel.diffLoading')}</div>
-  const { diff, binary, truncated } = state.payload
-  if (binary) return <div className="bwo-diffNote">{t('panel.binary')}</div>
-  if (diff === '') return <div className="bwo-diffNote">{truncated ? t('panel.tooBig') : t('panel.noDiff')}</div>
-  const lines = diff.split('\n').filter(line => !/^(diff --git|index |--- |\+\+\+ |new file mode|deleted file mode|similarity index|rename (from|to) )/.test(line))
-  return (
-    <div className="bwo-diff" role="region" aria-label={t('panel.diffOf', { name: file })}>
-      {lines.map((line, index) => (
-        <div
-          key={index}
-          className={clsx('bwo-diffLine',
-            line.startsWith('@@') && 'bwo-diffHunk',
-            line.startsWith('+') && 'bwo-diffAdd',
-            line.startsWith('-') && 'bwo-diffDel')}
-        >
-          {line === '' ? ' ' : line}
-        </div>
-      ))}
-      {truncated && <div className="bwo-diffNote">{t('panel.truncated')}</div>}
-    </div>
-  )
-}
-
-function FileRow({ file, repo, open, onToggle, onOpenFile }: {
-  file: ChangedFile; repo: string; open: boolean; onToggle: () => void; onOpenFile: () => void
-}) {
-  const t = useTr()
-  const { dir, name } = splitPath(file.path)
-  return (
-    <li className="bwo-pFile">
-      <div className={clsx('bwo-pFileRow', open && 'bwo-pFileRowOpen')}>
-        <button type="button" className="bwo-pFileMain" aria-expanded={open} onClick={onToggle} title={file.path}>
-          <span className={clsx('bwo-fileKind', `bwo-kind-${file.kind}`)}>{t(`panel.kind.${file.kind}`)}</span>
-          <span className="bwo-pFileName">{name}</span>
-          {dir !== '' && <span className="bwo-pFileDir">{dir}</span>}
-        </button>
-        {file.kind !== 'deleted' && (
-          <button type="button" className="bwo-pIcon" title={t('panel.openFile')} aria-label={t('panel.openFileNamed', { name })} onClick={onOpenFile}>
-            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M9 3 H13 V7 M13 3 L7.5 8.5 M11 9.5 V12.5 a.5 .5 0 0 1-.5.5 H3.5 a.5 .5 0 0 1-.5-.5 V5.5 a.5 .5 0 0 1 .5-.5 H6.5" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-        )}
-      </div>
-      {open && <DiffView repo={repo} file={file.path} />}
-    </li>
-  )
-}
-
-/* ------------------------------------------------------------------ */
 /* One repo                                                            */
 /* ------------------------------------------------------------------ */
 
@@ -152,17 +64,8 @@ function RepoSection({ repo, workspaceId, onChanged, onOpenFile }: {
 }) {
   const t = useTr()
   const pending = useObservable(git).pending[repo.id]
-  const [files, setFiles] = useState<ChangedFile[] | null>(null)
-  const [openFile, setOpenFile] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
-  const signature = `${repo.checkedAt ?? 0}:${changeCount(repo)}:${repo.ahead}:${repo.behind}`
-  useEffect(() => {
-    if (changeCount(repo) === 0) { setFiles([]); return }
-    const controller = new AbortController()
-    api.changes(repo.id, controller.signal).then(result => { setFiles(result.files) }).catch(() => { if (!controller.signal.aborted) setFiles(null) })
-    return () => { controller.abort() }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repo.id, signature])
+  const signature = `${repo.checkedAt ?? 0}:${changeCount(repo)}:${repo.ahead}:${repo.behind}:${repo.lastFetchAt ?? 0}`
   const busy = pending !== undefined || repo.busy !== null || checking
   const label = repo.relative === '' ? repo.name : repo.relative
   const run = async (kind: 'pull' | 'push') => {
@@ -173,7 +76,6 @@ function RepoSection({ repo, workspaceId, onChanged, onOpenFile }: {
   const canPull = !busy && repo.upstream !== null && repo.behind > 0 && repo.state !== 'conflict'
   const canCommit = !busy && changeCount(repo) > 0 && repo.conflicted === 0
   const canPush = !busy && repo.hasRemote && !repo.detached && (repo.upstream === null || repo.ahead > 0) && repo.state !== 'conflict'
-  const groups = useMemo(() => groupsOf(files ?? []), [files])
   const busyText = pending !== undefined ? tr(`git.busy.${pending === 'refresh' ? 'fetch' : pending}`) : repo.busy !== null ? tr(`git.busy.${repo.busy}`) : checking ? tr('git.busy.fetch') : null
   return (
     <section className="bwo-pRepo">
@@ -194,32 +96,10 @@ function RepoSection({ repo, workspaceId, onChanged, onOpenFile }: {
               setChecking(true)
               void gitActions.refresh(workspaceId, true).finally(() => { setChecking(false); onChanged() })
             }}>{t('git.check')}</button>
+          <OpenInMenu repo={repo.id} />
         </div>
       </div>
-      {changeCount(repo) === 0
-        ? <div className="bwo-pEmpty">{t('panel.noChanges')}</div>
-        : files === null
-          ? <div className="bwo-pEmpty">{t('commit.loading')}</div>
-          : GROUP_ORDER.filter(group => groups.has(group)).map(group => (
-            <div key={group} className="bwo-pGroup">
-              <div className="bwo-pGroupHead">{t(`panel.group.${group}`)} <span className="bwo-pGroupCount">{groups.get(group)!.length}</span></div>
-              <ul className="bwo-pFiles">
-                {groups.get(group)!.map(file => {
-                  const key = `${group}:${file.path}`
-                  return (
-                    <FileRow
-                      key={key}
-                      file={file}
-                      repo={repo.id}
-                      open={openFile === key}
-                      onToggle={() => { setOpenFile(current => (current === key ? null : key)) }}
-                      onOpenFile={() => { onOpenFile(`${repo.path}/${file.path}`) }}
-                    />
-                  )
-                })}
-              </ul>
-            </div>
-          ))}
+      <ComparePane repo={repo.id} signature={signature} onOpenFile={(relative) => { onOpenFile(`${repo.path}/${relative}`) }} />
       <div className="bwo-pFoot">
         {repo.lastFetchAt === null ? t('git.neverChecked') : t('git.lastChecked', { when: relativeTime(repo.lastFetchAt) })}
         {repo.remoteUrl !== null && <> · <span className="bwo-pRemote" title={repo.remoteUrl}>{repo.remoteUrl.replace(/^https?:\/\//, '').replace(/\.git$/, '')}</span></>}
@@ -251,9 +131,18 @@ type BodyProps = {
 export function GitPanelBody(props: BodyProps): ReactNode {
   const t = useTr()
   const { tab, panel } = props.useTabInfo()
-  const cwd = props.useSessions(state => state.byId[props.sessionId]?.cwd)
+  const sessionCwd = props.useSessions(state => state.byId[props.sessionId]?.cwd)
+  // The left sidebar can point this page at another workspace. The first
+  // session page that sees the request owns it; another session ignores it.
+  const target = useObservable(panelTarget)
+  useEffect(() => {
+    if (target !== null && target.claimedBy === undefined && tab.visible) panelTarget.set({ ...target, claimedBy: props.sessionId })
+  }, [target, tab.visible, props.sessionId])
+  const pointed = target !== null && (target.claimedBy === undefined || target.claimedBy === props.sessionId) ? target : null
+  const cwd = pointed?.path ?? sessionCwd
   const { data, reload } = useSessionGit(cwd, tab.visible)
   const [chosen, setChosen] = useState<string | null>(null)
+  useEffect(() => { if (pointed?.repoId !== undefined) setChosen(pointed.repoId) }, [pointed?.repoId, pointed?.path])
   const reloadRef = useRef(reload)
   reloadRef.current = reload
   useEffect(() => tab.actions.bindCommands?.({ refresh: () => { reloadRef.current() } }), [tab.actions])
@@ -284,6 +173,12 @@ export function GitPanelBody(props: BodyProps): ReactNode {
   const selected = ordered.find(repo => repo.id === chosen) ?? ordered[0]!
   return (
     <div className="bwo-panel">
+      {pointed !== null && (
+        <div className="bwo-pointed" role="status">
+          <span>{t('panel.pointed', { name: pointed.label })}</span>
+          <button type="button" className="bwo-pBtn bwo-pBtnQuiet" onClick={() => { panelTarget.set(null) }}>{t('panel.backToSession')}</button>
+        </div>
+      )}
       <div className="bwo-pPath" title={cwd}>{payload.workspacePath ?? cwd}</div>
       {ordered.length > 1 && (
         <div className="bwo-pTabs" role="tablist" aria-label={t('panel.repos')}>
@@ -353,10 +248,7 @@ export function SessionGitChip(props: ChipProps): ReactNode {
       className="bwo-headerChip"
       title={`${tr('panel.title')}\n${status}`}
       aria-label={tr('panel.openAria', { status })}
-      onClick={() => {
-        const sidebar = runtime.get('sidebarRight') as { openTab?: (kind: string, options?: Record<string, unknown>) => void } | undefined
-        try { sidebar?.openTab?.(PANEL_KIND) } catch (error) { console.warn('[b-dsh-workspace-organizer] could not open the Git page', error) }
-      }}
+      onClick={() => { openChangesPage() }}
     >
       <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
         <path d="M4.5 3 V13 M4.5 5.5 A1.5 1.5 0 1 0 4.5 2.5 M11.5 6 A1.5 1.5 0 1 0 11.5 3 M11.5 6 C11.5 9 4.5 8 4.5 11" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />

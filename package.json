@@ -1,8 +1,8 @@
 {
   "name": "@ml-hub476/b-dsh-workspace-organizer",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": false,
-  "description": "B-dsh Workspace Organizer \u2014 a foldable Workspaces section with your own nested folders, git status and Update / Commit / Push for every workspace, and a right-sidebar Git changes page for the open session.",
+  "description": "B-dsh Workspace Organizer \u2014 a foldable Workspaces section with your own nested folders, git status and Update / Commit / Push for every workspace, and a right-sidebar Git changes page that compares this computer with GitHub's main (folder tree, old-vs-new code, open in Finder / VS Code).",
   "type": "module",
   "main": "./index.js",
   "exports": {
@@ -40,7 +40,7 @@
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
-    "test": "node test/host.test.mjs && node test/panel.test.mjs"
+    "test": "node test/host.test.mjs && node test/panel.test.mjs && node test/compare.test.mjs && node test/logic.test.mjs"
   },
   "dsh": {
     "bundle": {

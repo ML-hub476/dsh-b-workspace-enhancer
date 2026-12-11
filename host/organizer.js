@@ -13,11 +13,17 @@
  *   POST /push              { repo }            git push (or push -u for a new branch); never --force
  *   GET  /for-path?path=…   the workspace (and its repos) that holds a directory — used by the session Git panel
  *   GET  /diff?repo=…&file=… one file's changes as unified diff text
+ *   GET  /compare?repo=…&base=online|head   files that differ between GitHub's copy (or the last commit) and this computer
+ *   GET  /compare-diff?repo=…&file=…&base=…&view=local|incoming&full=1   one file, old vs new
+ *   GET  /file?repo=…&file=…&at=local|online   one file's whole text, from this computer or from GitHub
+ *   GET  /tree?repo=…       every file, for the "all files" tree
+ *   GET  /apps              which apps can open a folder or file (Finder, VS Code, …)
+ *   POST /open              { repo, file?, app, reveal? } open it in that app
  *   GET  /state             saved organizer layout
  *   PUT  /state             replace the saved organizer layout
  */
 import { isAbsolute, relative as relativePath, resolve as resolvePath, sep } from 'node:path'
-import { realpath } from 'node:fs/promises'
+import { realpath, stat } from 'node:fs/promises'
 import { killAll, messageOf, setGitExecutable } from './exec.js'
 import {
   commitRepo,
@@ -31,6 +37,8 @@ import {
   readRepoStatus,
   worstState,
 } from './git.js'
+import { compareDiff, compareWithCounts, listAllFiles, readFileAt } from './compare.js'
+import { listApps, openIn } from './openers.js'
 import { createStateStore, resolveStateFile } from './state.js'
 
 export const ROUTE_PREFIX = '/b-workspace-organizer'
@@ -77,12 +85,16 @@ export function normalizeConfig(config) {
  * @param {() => Array<{ id: string, path?: string }>} options.listWorkspaces - current registered workspaces.
  * @param {any} [options.config] - raw plugin config.
  * @param {number} [options.startupFetchDelayMs] - delay of the first background fetch (tests shorten it).
+ * @param {(app: string, path: string, opts: object) => Promise<{ ok: boolean, output: string }>} [options.opener] - starts another app (tests replace it).
+ * @param {() => Array<{ id: string, label: string }>} [options.appList] - which apps to offer (tests replace it).
  */
 export function createOrganizer(options) {
   const config = normalizeConfig(options.config)
   setGitExecutable(config.gitPath)
   const store = createStateStore(config.stateFile)
   const startupDelay = options.startupFetchDelayMs ?? STARTUP_FETCH_DELAY_MS
+  const opener = options.opener ?? openIn
+  const appList = options.appList ?? listApps
 
   /** Last discovery result and when it was made. */
   let discovery = { at: 0, value: null, inflight: null }
@@ -331,6 +343,51 @@ export function createOrganizer(options) {
     return { repo: ref.path, file: fileValue, ...result }
   }
 
+  /**
+   * Validate a repo-relative file name and return it in '/' form.
+   * @param {import('./git.js').RepoRef} ref
+   * @param {unknown} fileValue
+   */
+  function requireFile(ref, fileValue) {
+    if (typeof fileValue !== 'string' || fileValue === '' || isAbsolute(fileValue) || fileValue.includes('\0')) {
+      throw new RouteError(400, '"file" must be a path relative to the repository.')
+    }
+    const full = resolvePath(ref.path, fileValue)
+    if (!full.startsWith(ref.path + sep)) throw new RouteError(400, '"file" must stay inside the repository.')
+    return { full, rel: relativePath(ref.path, full).split(sep).join('/') }
+  }
+
+  /** @param {unknown} value */
+  function requireBase(value) {
+    if (value === undefined || value === null || value === '') return 'online'
+    if (value === 'online' || value === 'head') return value
+    throw new RouteError(400, '"base" must be "online" or "head".')
+  }
+
+  /** POST /open: start Finder, VS Code, … on the repo folder or one file in it. */
+  async function openInApp(body) {
+    const ref = await requireRepo(body.repo)
+    const available = appList().map((app) => app.id)
+    if (typeof body.app !== 'string' || !available.includes(body.app)) {
+      throw new RouteError(400, `"app" must be one of: ${available.join(', ')}.`)
+    }
+    let target = ref.path
+    let isDirectory = true
+    if (typeof body.file === 'string' && body.file !== '') {
+      const { full } = requireFile(ref, body.file)
+      // A deleted file has nothing to open: fall back to its nearest folder that still exists.
+      let candidate = full
+      for (;;) {
+        const info = await stat(candidate).catch(() => null)
+        if (info !== null) { target = candidate; isDirectory = info.isDirectory(); break }
+        const parent = resolvePath(candidate, '..')
+        if (parent === candidate || !parent.startsWith(ref.path)) break
+        candidate = parent
+      }
+    }
+    return opener(body.app, target, { reveal: body.reveal === true, isDirectory })
+  }
+
   // ---- locking and fetching ---------------------------------------------
 
   /**
@@ -487,6 +544,42 @@ export function createOrganizer(options) {
       if (method === 'GET' && route === '/for-path') return sendJson(response, 200, await forPath(url.searchParams.get('path') ?? ''))
       if (method === 'GET' && route === '/diff') {
         return sendJson(response, 200, await diff(url.searchParams.get('repo') ?? '', url.searchParams.get('file') ?? ''))
+      }
+      if (method === 'GET' && route === '/compare') {
+        const ref = await requireRepo(url.searchParams.get('repo') ?? '')
+        const result = await compareWithCounts(ref.path, requireBase(url.searchParams.get('base')))
+        if (result.error !== null) throw new RouteError(500, result.error)
+        return sendJson(response, 200, { repo: ref.path, ...result })
+      }
+      if (method === 'GET' && route === '/compare-diff') {
+        const ref = await requireRepo(url.searchParams.get('repo') ?? '')
+        const { rel } = requireFile(ref, url.searchParams.get('file') ?? '')
+        const view = url.searchParams.get('view') === 'incoming' ? 'incoming' : 'local'
+        const result = await compareDiff(ref.path, rel, {
+          base: requireBase(url.searchParams.get('base')), view, full: url.searchParams.get('full') === '1',
+        })
+        if (result.error !== null) throw new RouteError(500, result.error)
+        return sendJson(response, 200, { repo: ref.path, file: rel, view, ...result })
+      }
+      if (method === 'GET' && route === '/file') {
+        const ref = await requireRepo(url.searchParams.get('repo') ?? '')
+        const { rel } = requireFile(ref, url.searchParams.get('file') ?? '')
+        const at = url.searchParams.get('at') === 'online' ? 'online' : 'local'
+        const result = await readFileAt(ref.path, rel, at)
+        if (result.error !== null) throw new RouteError(500, result.error)
+        return sendJson(response, 200, { repo: ref.path, file: rel, ...result })
+      }
+      if (method === 'GET' && route === '/tree') {
+        const ref = await requireRepo(url.searchParams.get('repo') ?? '')
+        const result = await listAllFiles(ref.path)
+        if (result.error !== null) throw new RouteError(500, result.error)
+        return sendJson(response, 200, { repo: ref.path, ...result })
+      }
+      if (method === 'GET' && route === '/apps') return sendJson(response, 200, { apps: appList() })
+      if (method === 'POST' && route === '/open') {
+        const body = await readJsonBody(request)
+        const result = await openInApp(body)
+        return sendJson(response, result.ok ? 200 : 500, result.ok ? result : { error: result.output || 'Could not open it.' })
       }
       if (method === 'GET' && route === '/state') return sendJson(response, 200, await store.read())
       if (method === 'PUT' && route === '/state') {

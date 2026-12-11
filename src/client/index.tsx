@@ -23,7 +23,8 @@ import { GitGuideArt, GitPanelBody, PANEL_ID, PANEL_KIND, SessionGitChip } from 
 import { tr } from '../organizer/runtime.ts'
 
 export const name = 'b-dsh-workspace-organizer'
-export const inject = ['slots', 'contextMenus', 'locale']
+// Every service this plugin reads must be declared here, as DeepSeek's own plugins do.
+export const inject = ['slots', 'contextMenus', 'locale', 'sidebarRight', 'sidebarRightTabs', 'uiWorkspace', 'workspaces']
 
 declare const __BWO_CSS__: string
 const PACKAGE = '@ml-hub476/b-dsh-workspace-organizer'
@@ -37,7 +38,7 @@ type Slots = {
   register(options: Record<string, unknown>, component: unknown): Dispose
   inject(name: string, fn: () => undefined | Dispose | Iterable<Dispose>): void
 }
-type Ctx = { get(name: string): unknown; effect(fn: () => Dispose, label?: string): void }
+type Ctx = { get(name: string): unknown; effect(fn: () => Dispose, label?: string): void } & Record<string, unknown>
 type AnyProps = Record<string, unknown>
 
 class SeatBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
@@ -64,6 +65,7 @@ const ICONS: Record<string, ComponentType> = {
   'b-organizer.push': glyph('M8 13 V4.5 M4.5 8 L8 4.5 L11.5 8 M3 2.5 H13'),
   'b-organizer.commit': glyph('M2 8 H5.5 M10.5 8 H14 M8 5.5 A2.5 2.5 0 1 1 8 10.5 A2.5 2.5 0 1 1 8 5.5'),
   'b-organizer.check': glyph('M13 8 A5 5 0 1 1 11.5 4.4 M13 2.5 V5 H10.5'),
+  'b-organizer.changes': glyph('M2.5 3 H13.5 V13 H2.5 Z M10 3 V13 M4.5 6.5 H7.5 M4.5 9.5 H7.5'),
   'b-organizer.repo': glyph('M4.5 3 V13 M4.5 5.5 A1.5 1.5 0 1 0 4.5 2.5 M11.5 6 A1.5 1.5 0 1 0 11.5 3 M11.5 6 C11.5 9 4.5 8 4.5 11'),
   'b-organizer.add': glyph('M8 3 V13 M3 8 H13'),
   'b-organizer.folder': glyph('M2 4.5 a1 1 0 0 1 1-1 h3.2 l1.3 1.4 H13 a1 1 0 0 1 1 1 V12 a1 1 0 0 1-1 1 H3 a1 1 0 0 1-1-1 Z'),
@@ -74,7 +76,9 @@ export function apply(ctx: Ctx): void {
   if (slots === undefined) return
   runtime.locale = ctx.get('locale') as typeof runtime.locale
   runtime.contextMenus = ctx.get('contextMenus') as typeof runtime.contextMenus
-  runtime.get = (service: string) => { try { return ctx.get(service) } catch { return undefined } }
+  runtime.get = (service: string) => {
+    try { return ctx[service] ?? ctx.get(service) } catch { return undefined }
+  }
 
   // Styles: our CSS plus the copied CSS modules, removed again on unload.
   ctx.effect(() => {
@@ -123,7 +127,7 @@ export function apply(ctx: Ctx): void {
   }
 
   // Right sidebar: a "Git changes" page tied to the open session.
-  const tabs = ctx.get('sidebarRightTabs') as { register(definition: Record<string, unknown>): Dispose } | undefined
+  const tabs = runtime.get('sidebarRightTabs') as { register(definition: Record<string, unknown>): Dispose } | undefined
   if (tabs !== undefined) {
     ctx.effect(() => tabs.register({
       id: PANEL_ID,

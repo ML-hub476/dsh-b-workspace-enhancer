@@ -10,7 +10,7 @@ import {
   childFolders, descendantsOf, dialog, folderPath, folders, git, gitActions, layout,
 } from './stores.ts'
 import { changeCount, FOLDER_TARGET, GIT_TARGET, repoDetailParts } from './ui.tsx'
-import { notify, relativeTime, tr, uiWorkspace, workspacesService } from './runtime.ts'
+import { notify, openChangesPage, relativeTime, tr, uiWorkspace, workspacesService } from './runtime.ts'
 
 /** Pick a directory on disk, register it as a Workspace, and file it in a folder. */
 async function addWorkspaceInto(folderId: string): Promise<void> {
@@ -79,7 +79,11 @@ function repoActions(repo: RepoStatus, prefix: string): MenuAction[] {
   const canPush = !busy && repo.hasRemote && !repo.detached
     && (repo.upstream === null || repo.ahead > 0) && repo.state !== 'conflict'
   return [
-    { id: `${prefix}status`, label: `${repo.branch ?? 'detached'} — ${statusLine}`, disabled: true },
+    {
+      id: `${prefix}view`, label: tr('git.viewChanges'), icon: { key: 'b-organizer.changes' },
+      run: () => { openChangesPage({ path: repo.path, repoId: repo.id, label: repoLabel(repo) }) },
+    },
+    { id: `${prefix}status`, label: `${repo.branch ?? 'detached'} — ${statusLine}`, disabled: true, separatorBefore: true },
     { id: `${prefix}checked`, label: checked, disabled: true },
     {
       id: `${prefix}pull`, label: tr('git.update'), disabled: !canPull, separatorBefore: true,

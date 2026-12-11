@@ -373,3 +373,23 @@ export type DialogRequest =
   | { kind: 'git-output'; title: string; output: string }
 
 export const dialog = observable<DialogRequest | null>(null)
+
+/* ------------------------------------------------------------------ */
+/* Which folder the right-sidebar Git page shows                       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Set when the left sidebar says "show me this workspace's changes". The page
+ * then shows that folder instead of the open session's folder, until the user
+ * clicks "back to this session" or opens a different session.
+ * `claimedBy` is the session whose page picked the request up first.
+ */
+export interface PanelTarget {
+  path: string
+  /** Repo to select inside the workspace, when one was named. */
+  repoId?: string
+  /** Name shown in the banner. */
+  label: string
+  claimedBy?: string
+}
+export const panelTarget = observable<PanelTarget | null>(null)

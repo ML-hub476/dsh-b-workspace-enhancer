@@ -15,7 +15,7 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import { api, type ChangedFile, type GitState, type RepoStatus, type WorkspaceGit } from './api.ts'
 import { dialog, folders, git, gitActions, layout, useObservable, worstState } from './stores.ts'
-import { notify, runtime, tr, useTr } from './runtime.ts'
+import { notify, openChangesPage, runtime, tr, useTr } from './runtime.ts'
 import rowCss from '../browser/rows/Rows.module.css'
 
 export const GIT_TARGET = 'b-organizer-git'
@@ -151,9 +151,14 @@ export function GitBadge({ workspaceId, title }: { workspaceId: string | undefin
     <button
       type="button"
       className={clsx('bwo-badge', TONE[state])}
-      title={status}
+      title={`${status}\n${tr('git.badge.hint')}`}
       aria-label={tr('git.badge.aria', { name: title, status })}
-      onClick={(event) => { openGitMenu(event, workspaceId, title) }}
+      onClick={(event) => {
+        // One click: open the right sidebar on this workspace's changes.
+        event.preventDefault()
+        event.stopPropagation()
+        openChangesPage({ path: entry.path, label: title })
+      }}
       onContextMenu={(event) => { openGitMenu(event, workspaceId, title) }}
       onPointerDown={(event) => { event.stopPropagation() }}
       draggable={false}

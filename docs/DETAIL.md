@@ -21,6 +21,13 @@ Keeps a long workspace list tidy and tells you which projects need a git action.
   - **Push** uploads your commits. It never force-pushes. A new branch is published with its upstream set.
   - **Check now** asks GitHub for news immediately. Otherwise this happens every 10 minutes.
 
+- **See exactly what differs from GitHub.** **Click the git chip** after a workspace's name (right-click it, or use **⋯ → Git**, for Update / Commit / Push). One click opens the right sidebar on **Git changes** for that workspace. The session header chip opens the same page for the open session.
+  - **Two coloured labels tell you which side you are on.** Blue is **GitHub** (the online copy of the main branch as of the last check). Amber is **This computer** (your files, committed or not).
+  - **Compare** either *This computer vs GitHub* (every file that differs) or *Uncommitted only* (changes since your last commit).
+  - **A folder tree** lists the differing files in their folders. Each file shows whether it changed here (↑), only on GitHub (↓), or on both sides (⇅), whether it is committed (a dot means not yet), and how many lines were added and removed. Tick *Also show unchanged files* to see the changed files among their neighbours.
+  - **Click a file** to see *Changes* (old code vs new code, in one column or side by side, with the changed words highlighted, optionally the whole file), or switch to the whole file **on this computer** or **on GitHub** (read-only). A coloured bar always says which one you are reading.
+  - **Open in…** (on the page header, each tree row and each file) opens the folder or file in Finder, VS Code, Cursor, Terminal or the default app.
+
 ## Settings
 
 Add these under the plugin's `config:` in your profile patch:

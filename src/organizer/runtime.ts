@@ -3,7 +3,7 @@
  * Set once in `apply`; components read them through the helpers below.
  */
 import { useSyncExternalStore } from 'react'
-import { dialog } from './stores.ts'
+import { dialog, panelTarget } from './stores.ts'
 
 export const NS = 'bWorkspaceOrganizer'
 
@@ -142,6 +142,91 @@ export const en: Record<string, string> = {
   'panel.tooBig': 'File too large to show here.',
   'panel.noDiff': 'No line changes (only mode or rename).',
   'panel.truncated': '…cut here — the change is too long to show in full.',
+  'git.badge.hint': 'Click: show changes in the right sidebar · Right-click: Update / Commit / Push',
+  'panel.cantOpen': 'Could not open the Git changes page.',
+  'panel.needSession': 'Open a session first, then click again — the right sidebar belongs to a session.',
+  'git.viewChanges': 'Show changes in right sidebar',
+  'git.viewChangesNamed': 'Show the changes of {name} in the right sidebar',
+  'panel.pointed': 'Showing workspace “{name}” — not the open session',
+  'panel.backToSession': 'Back to this session',
+  'cmp.github': 'GitHub',
+  'cmp.github.short': 'GitHub',
+  'cmp.local': 'This computer',
+  'cmp.local.short': 'This computer',
+  'cmp.lastCommit': 'Last commit',
+  'cmp.localFile': 'your file on this computer',
+  'cmp.commonVersion': 'the version you both had',
+  'cmp.uncommitted': '{n} uncommitted',
+  'cmp.toPush': '{n} commit(s) only here — to push',
+  'cmp.toUpdate': '{n} commit(s) only on GitHub — to update',
+  'cmp.compare': 'What to compare',
+  'cmp.base.online': 'This computer vs GitHub',
+  'cmp.base.onlineTip': 'Every file that differs between your folder and the online copy of the main branch (as of the last check).',
+  'cmp.base.head': 'Uncommitted only',
+  'cmp.base.headTip': 'Only what you changed since your last commit.',
+  'cmp.reload': 'Reload',
+  'cmp.noOnline': 'This repository has no online copy to compare with, so only uncommitted changes are shown.',
+  'cmp.noCommits': 'This repository has no commits yet.',
+  'cmp.staleNote': 'GitHub has newer commits than this computer. Files marked ↓ come with Update.',
+  'cmp.same': 'No differences: this computer matches GitHub.',
+  'cmp.filesDiffer': '{n} files differ',
+  'cmp.filter': 'Which files',
+  'cmp.filter.all': 'All {n}',
+  'cmp.filter.local': 'Changed here {n}',
+  'cmp.filter.online': 'Changed on GitHub {n}',
+  'cmp.filter.localTip': 'Files you changed on this computer (to push)',
+  'cmp.filter.onlineTip': 'Files changed on GitHub (an Update brings them in)',
+  'cmp.search': 'Filter files…',
+  'cmp.tree': 'Tree',
+  'cmp.list': 'List',
+  'cmp.layoutTree': 'Tree or list',
+  'cmp.showAll': 'Also show unchanged files',
+  'cmp.key': '↑ changed here · ↓ changed on GitHub · ⇅ both · ● not committed',
+  'cmp.noMatch': 'No file matches.',
+  'cmp.treeAria': 'Files that differ, in folders',
+  'cmp.truncatedList': 'Only the first files are listed.',
+  'cmp.pick': 'Pick a file to read it or see what changed.',
+  'cmp.folderTip': '{n} changed file(s) in this folder',
+  'cmp.notCommitted': 'Not committed yet',
+  'cmp.status.A': 'New file',
+  'cmp.status.M': 'Changed',
+  'cmp.status.D': 'Removed',
+  'cmp.side.local': 'Changed on this computer',
+  'cmp.side.online': 'Changed only on GitHub',
+  'cmp.side.both': 'Changed on both sides',
+  'cmp.viewAs': 'View',
+  'cmp.view.changes': 'Changes',
+  'cmp.view.changesTip': 'Old code vs new code, line by line',
+  'cmp.view.localTip': 'The whole file as it is on this computer',
+  'cmp.view.githubTip': 'The whole file as it is on GitHub (read-only)',
+  'cmp.layout': 'Layout',
+  'cmp.unified': 'Unified',
+  'cmp.split': 'Side by side',
+  'cmp.fullFile': 'Whole file',
+  'cmp.fold.hideFiles': 'Fold the file list',
+  'cmp.fold.showFiles': 'Show the file list',
+  'cmp.fold.hideViewer': 'Fold the file viewer',
+  'cmp.fold.showViewer': 'Show the file viewer',
+  'cmp.fold.folded': 'folded',
+  'cmp.unchanged': 'unchanged',
+  'cmp.old': 'Old',
+  'cmp.new': 'New',
+  'cmp.legendAria': 'Which side is old and which is new',
+  'cmp.diffAria': 'Line changes',
+  'cmp.incomingNote': 'Only GitHub changed this file. This is what Update would bring in — you do not have it yet.',
+  'cmp.bothNote': 'Both sides changed this file, so lines from both appear here.',
+  'cmp.viewingGithub': 'GitHub’s copy · {ref} @ {sha} · read-only, not your file',
+  'cmp.viewingLocal': 'Your file on this computer',
+  'cmp.notOnGithub': 'This file is not on GitHub (it is new here).',
+  'cmp.notHere': 'This file is not on this computer (removed here, or new on GitHub).',
+  'cmp.githubFileAria': 'GitHub’s copy of {name}',
+  'cmp.localFileAria': 'Local copy of {name}',
+  'cmp.openIn': 'Open in',
+  'cmp.openFolder': 'Open this folder in…',
+  'cmp.openFile': 'Open this file in…',
+  'cmp.reveal': 'Show in {app}',
+  'cmp.openWith': 'Open in {app}',
+  'cmp.openFailed': 'Could not open it in {app}.',
   'close': 'Close',
   'cancel': 'Cancel',
   'time.justNow': 'just now',
@@ -251,6 +336,91 @@ export const zh: Record<string, string> = {
   'panel.tooBig': '文件太大，这里不显示。',
   'panel.noDiff': '没有行内容改动（只改了权限或名字）。',
   'panel.truncated': '……到此截断——改动太长，无法全部显示。',
+  'git.badge.hint': '点击：在右侧栏查看改动 · 右键：更新 / 提交 / 推送',
+  'panel.cantOpen': '无法打开 Git 改动页。',
+  'panel.needSession': '请先打开一个会话，再点一次——右侧栏属于会话。',
+  'git.viewChanges': '在右侧栏查看改动',
+  'git.viewChangesNamed': '在右侧栏查看 {name} 的改动',
+  'panel.pointed': '正在显示工作区“{name}”——不是当前会话',
+  'panel.backToSession': '回到本会话',
+  'cmp.github': 'GitHub',
+  'cmp.github.short': 'GitHub',
+  'cmp.local': '本机',
+  'cmp.local.short': '本机',
+  'cmp.lastCommit': '上次提交',
+  'cmp.localFile': '你本机上的文件',
+  'cmp.commonVersion': '双方原本都有的版本',
+  'cmp.uncommitted': '{n} 处未提交',
+  'cmp.toPush': '{n} 个提交只在本机——待推送',
+  'cmp.toUpdate': '{n} 个提交只在 GitHub——待更新',
+  'cmp.compare': '比较什么',
+  'cmp.base.online': '本机 vs GitHub',
+  'cmp.base.onlineTip': '你的文件夹与主分支在线副本（上次检查时）之间所有不同的文件。',
+  'cmp.base.head': '仅未提交',
+  'cmp.base.headTip': '只看上次提交之后你改动的部分。',
+  'cmp.reload': '重新读取',
+  'cmp.noOnline': '这个仓库没有可比较的在线副本，所以只显示未提交的改动。',
+  'cmp.noCommits': '这个仓库还没有提交。',
+  'cmp.staleNote': 'GitHub 上的提交比本机新。标有 ↓ 的文件会在“更新”时带来。',
+  'cmp.same': '没有差异：本机与 GitHub 一致。',
+  'cmp.filesDiffer': '{n} 个文件不同',
+  'cmp.filter': '显示哪些文件',
+  'cmp.filter.all': '全部 {n}',
+  'cmp.filter.local': '本机改动 {n}',
+  'cmp.filter.online': 'GitHub 改动 {n}',
+  'cmp.filter.localTip': '你在本机改动的文件（待推送）',
+  'cmp.filter.onlineTip': 'GitHub 上改动的文件（更新时带来）',
+  'cmp.search': '筛选文件…',
+  'cmp.tree': '树形',
+  'cmp.list': '列表',
+  'cmp.layoutTree': '树形或列表',
+  'cmp.showAll': '同时显示未改动的文件',
+  'cmp.key': '↑ 本机改动 · ↓ GitHub 改动 · ⇅ 两边都改 · ● 未提交',
+  'cmp.noMatch': '没有匹配的文件。',
+  'cmp.treeAria': '有差异的文件，按文件夹排列',
+  'cmp.truncatedList': '只列出了前面一部分文件。',
+  'cmp.pick': '选一个文件，阅读它或查看改了什么。',
+  'cmp.folderTip': '这个文件夹里有 {n} 个改动文件',
+  'cmp.notCommitted': '还没有提交',
+  'cmp.status.A': '新文件',
+  'cmp.status.M': '已修改',
+  'cmp.status.D': '已删除',
+  'cmp.side.local': '本机改动的',
+  'cmp.side.online': '只有 GitHub 改动的',
+  'cmp.side.both': '两边都改动的',
+  'cmp.viewAs': '查看方式',
+  'cmp.view.changes': '改动',
+  'cmp.view.changesTip': '逐行对比旧代码与新代码',
+  'cmp.view.localTip': '本机上的完整文件',
+  'cmp.view.githubTip': 'GitHub 上的完整文件（只读）',
+  'cmp.layout': '排版',
+  'cmp.unified': '合并',
+  'cmp.split': '左右对照',
+  'cmp.fullFile': '整个文件',
+  'cmp.fold.hideFiles': '收起文件列表',
+  'cmp.fold.showFiles': '展开文件列表',
+  'cmp.fold.hideViewer': '收起文件查看器',
+  'cmp.fold.showViewer': '展开文件查看器',
+  'cmp.fold.folded': '已收起',
+  'cmp.unchanged': '未改动',
+  'cmp.old': '旧',
+  'cmp.new': '新',
+  'cmp.legendAria': '哪边是旧、哪边是新',
+  'cmp.diffAria': '逐行改动',
+  'cmp.incomingNote': '这个文件只有 GitHub 改过。这是“更新”会带来的内容——你还没有。',
+  'cmp.bothNote': '这个文件两边都改过，所以这里会出现两边的行。',
+  'cmp.viewingGithub': 'GitHub 上的副本 · {ref} @ {sha} · 只读，不是你的文件',
+  'cmp.viewingLocal': '你本机上的文件',
+  'cmp.notOnGithub': '这个文件不在 GitHub 上（是本机新增的）。',
+  'cmp.notHere': '这个文件不在本机上（本机已删除，或是 GitHub 新增的）。',
+  'cmp.githubFileAria': '{name} 在 GitHub 上的副本',
+  'cmp.localFileAria': '{name} 的本机副本',
+  'cmp.openIn': '打开方式',
+  'cmp.openFolder': '用以下方式打开这个文件夹…',
+  'cmp.openFile': '用以下方式打开这个文件…',
+  'cmp.reveal': '在 {app} 中显示',
+  'cmp.openWith': '用 {app} 打开',
+  'cmp.openFailed': '无法用 {app} 打开。',
   'close': '关闭',
   'cancel': '取消',
   'time.justNow': '刚刚',
@@ -326,4 +496,35 @@ export function relativeTime(epoch: number | null): string {
   if (seconds < 3600) return tr('time.minutes', { n: Math.floor(seconds / 60) })
   if (seconds < 86400) return tr('time.hours', { n: Math.floor(seconds / 3600) })
   return tr('time.days', { n: Math.floor(seconds / 86400) })
+}
+
+/** The right-sidebar page type this plugin registers. */
+export const PANEL_KIND = 'b-organizer-git'
+
+/**
+ * Open the right sidebar on the Git changes page, in one step.
+ * With a target, the page shows that workspace/repo; without one, the open session's folder.
+ * A failure is shown to the user (never swallowed), with the reason.
+ */
+export function openChangesPage(target?: { path: string; label: string; repoId?: string }): void {
+  const sidebar = runtime.get('sidebarRight') as {
+    openTab?: (kind: string, options?: Record<string, unknown>) => void
+    isExpanded?: () => boolean
+    toggleExpanded?: () => void
+  } | undefined
+  if (sidebar?.openTab === undefined) {
+    notify(tr('panel.cantOpen'), false, 'The right sidebar service is not available (sidebarRight).')
+    return
+  }
+  panelTarget.set(target === undefined ? null : { path: target.path, label: target.label, ...(target.repoId === undefined ? {} : { repoId: target.repoId }) })
+  try {
+    sidebar.openTab(PANEL_KIND)
+    // Opening a page reveals the column; make sure, for the case where it stayed folded.
+    if (sidebar.isExpanded?.() === false) sidebar.toggleExpanded?.()
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    console.warn('[b-dsh-workspace-organizer] could not open the Git page', error)
+    if (/no session surface/i.test(message)) notify(tr('panel.needSession'), false)
+    else notify(tr('panel.cantOpen'), false, message)
+  }
 }
