@@ -19,12 +19,28 @@ type ContextMenusService = {
   notify(text: string, success?: boolean, action?: { label: string; run: () => void | Promise<void>; failureLabel: string }): void
 }
 
+type UiWorkspaceService = {
+  pickDirectory(): Promise<string | null>
+  openWorkspace(workspaceId: string): Promise<void>
+}
+type WorkspacesService = {
+  create(input: { path: string }): Promise<{ workspaceId: string; title?: string }>
+}
+
 export const runtime: {
   locale: LocaleService | undefined
   contextMenus: ContextMenusService | undefined
   /** Resolved lazily from the client services this plugin declares. */
   get: (name: string) => unknown
 } = { locale: undefined, contextMenus: undefined, get: () => undefined }
+
+/** The shipped workspace package's services, read lazily; absent in some compositions. */
+export function uiWorkspace(): UiWorkspaceService | undefined {
+  return runtime.get('uiWorkspace') as UiWorkspaceService | undefined
+}
+export function workspacesService(): WorkspacesService | undefined {
+  return runtime.get('workspaces') as WorkspacesService | undefined
+}
 
 export const en: Record<string, string> = {
   'meta.title': 'Workspace organizer',

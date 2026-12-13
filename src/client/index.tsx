@@ -11,10 +11,11 @@
  * Every surface it touches is a DSH 0.3.0 extension seat; when a seat is
  * unavailable the feature is skipped with a console warning, never an error.
  */
-import type { ComponentType } from 'react'
+import { Component, createElement, type ComponentType, type ReactNode } from 'react'
+import { WorkspaceBrowser } from '../browser/client/rows/WorkspaceBrowser.tsx'
 import { registerMenus } from '../organizer/menus.ts'
 import { en, followLocale, NS, runtime, tr, zh } from '../organizer/runtime.ts'
-import { startPolling } from '../organizer/stores.ts'
+import { flushLayout, loadLayout, startPolling } from '../organizer/stores.ts'
 import { OrganizerDialogs } from '../organizer/ui.tsx'
 import { GitGuideArt, GitPanelBody, PANEL_ID, PANEL_KIND, SessionGitChip } from '../organizer/panel.tsx'
 
@@ -24,13 +25,27 @@ export const inject = ['slots', 'contextMenus', 'locale', 'sessions', 'sidebarRi
 
 declare const __BWO_CSS__: string
 const PACKAGE = '@ml-hub476/b-dsh-workspace-organizer'
+const SLOT = 'sidebar.workspaces'
 
 type Dispose = () => void
+type SlotEntry = { component: unknown; options?: { id?: string } }
 type Slots = {
+  entries(name: string): SlotEntry[]
+  subscribe(name: string, fn: () => void): () => void
   register(options: Record<string, unknown>, component: unknown): Dispose
   inject(name: string, fn: () => undefined | Dispose | Iterable<Dispose>): void
 }
 type Ctx = { get(name: string): unknown; effect(fn: () => Dispose, label?: string): void } & Record<string, unknown>
+type AnyProps = Record<string, unknown>
+
+class SeatBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false }
+  static getDerivedStateFromError(): { failed: boolean } { return { failed: true } }
+  override componentDidCatch(error: unknown): void {
+    console.error('[b-dsh-workspace-organizer] the organized list crashed; showing the built-in list instead', error)
+  }
+  override render(): ReactNode { return this.state.failed ? this.props.fallback : this.props.children }
+}
 
 /* Menu glyphs (16px, currentColor). */
 const glyph = (d: string) => function Glyph() {
@@ -79,8 +94,14 @@ export function apply(ctx: Ctx): void {
     ctx.effect(followLocale, 'b-organizer: follow language')
   }
 
-  // Git status polling.
+  // Folder layout and git status.
+  void loadLayout()
   ctx.effect(() => startPolling(), 'b-organizer: git polling')
+  ctx.effect(() => {
+    const onHide = (): void => { flushLayout() }
+    window.addEventListener('pagehide', onHide)
+    return () => { window.removeEventListener('pagehide', onHide); flushLayout() }
+  }, 'b-organizer: save layout on close')
 
   // Menus and their glyphs.
   const menus = ctx.get('contextMenus') as Parameters<typeof registerMenus>[0] | undefined
@@ -125,4 +146,37 @@ export function apply(ctx: Ctx): void {
   } catch (error) {
     console.warn('[b-dsh-workspace-organizer] session header seat unavailable', error)
   }
+
+  // Seat swap: DSH's own workspace package keeps owning every service, dialog
+  // and menu; only the component drawn in the `sidebar.workspaces` seat is
+  // replaced by our organized copy. If ours throws, an error boundary draws
+  // the built-in component instead; on unload the original is put back.
+  const seated = new Map<SlotEntry, unknown>()
+  const repaint = (): void => {
+    try {
+      const off = slots.register({ name: SLOT, id: 'b-organizer-repaint', priority: 9999 }, () => null)
+      off()
+    } catch { /* best effort */ }
+  }
+  const seat = (): void => {
+    const entry = slots.entries(SLOT)[0]
+    if (entry === undefined || seated.has(entry)) return
+    const Shipped = entry.component as ComponentType<AnyProps>
+    if (typeof Shipped !== 'function') return
+    const Organized = (props: AnyProps): ReactNode =>
+      createElement(SeatBoundary, { fallback: createElement(Shipped, props) },
+        createElement(WorkspaceBrowser as unknown as ComponentType<AnyProps>, props))
+    seated.set(entry, Shipped)
+    entry.component = Organized
+    repaint()
+  }
+  seat()
+  const timer = setTimeout(seat, 1200)
+  ctx.effect(() => slots.subscribe(SLOT, seat), 'b-organizer: seat watcher')
+  ctx.effect(() => () => {
+    clearTimeout(timer)
+    for (const [entry, Shipped] of seated) entry.component = Shipped
+    seated.clear()
+    repaint()
+  }, 'b-organizer: restore the built-in list')
 }

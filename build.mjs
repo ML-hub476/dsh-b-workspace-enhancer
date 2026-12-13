@@ -30,8 +30,10 @@ const EXTERNAL = [
 /** Small DeepSeek helpers copied into src/vendor (MIT) instead of loaded. */
 const ALIAS = {
   '@deepseek-ai/dsh-util-workspace-path': join(root, 'src/vendor/util-workspace-path/index.ts'),
+  '@deepseek-ai/dsh-util-text-search': join(root, 'src/vendor/util-text-search/index.ts'),
   '@deepseek-ai/dsh-util-values': join(root, 'src/vendor/util-values/index.ts'),
   '@deepseek-ai/dsh-api-workspace-controller/default-workspace': join(root, 'src/vendor/default-workspace.ts'),
+  '@deepseek-ai/dsh-api-session-controller/client/directories': join(root, 'src/vendor/session-directories/index.ts'),
 }
 
 const options = {

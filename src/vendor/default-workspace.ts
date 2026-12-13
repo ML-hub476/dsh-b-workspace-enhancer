@@ -5,7 +5,6 @@
  * module-table row this package does not publish.
  * @module @deepseek-ai/dsh-api-workspace-controller/default-workspace
  */
-
 /**
  * Leaf directory name of the first-use Workspace under
  * `<Documents>/deepseek-harness`. Language-neutral, so one installation keeps
@@ -13,8 +12,7 @@
  * title from this same segment, which is the title
  * {@link workspaceDisplayTitle} recognizes as automatic.
  */
-export const DEFAULT_WORKSPACE_DIRECTORY = 'default-workspace'
-
+export const DEFAULT_WORKSPACE_DIRECTORY = 'default-workspace';
 /**
  * The text one Workspace is labeled with. A Workspace still carrying the
  * automatic first-use title reads as the caller's localized default name; every
@@ -25,6 +23,7 @@ export const DEFAULT_WORKSPACE_DIRECTORY = 'default-workspace'
  * @param localizedDefault - the default Workspace name in the active language.
  * @returns the title to display.
  */
-export function workspaceDisplayTitle(title: string, localizedDefault: string): string {
-  return title === DEFAULT_WORKSPACE_DIRECTORY ? localizedDefault : title
+export function workspaceDisplayTitle(title, localizedDefault) {
+    return title === DEFAULT_WORKSPACE_DIRECTORY ? localizedDefault : title;
 }
+//# sourceMappingURL=default-workspace.js.map

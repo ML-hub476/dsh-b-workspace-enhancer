@@ -1,19 +1,25 @@
 /**
  * Visible pieces the organizer adds on top of DSH's own Workspaces UI:
- *  - the shared git badge body the Git changes page and chips render;
- *  - OrganizerDialogs: the commit dialog and the git-output dialog, rendered
- *    once in the frame-wide `shell.overlay` layer.
+ *  - GitBadge: the small status chip on a Workspace row (and a summary on a
+ *    folder row); clicking it opens the Git menu;
+ *  - FolderRow: one user folder in the tree;
+ *  - SectionFoldButton: the arrow that folds the whole Workspaces section;
+ *  - OrganizerDialogs: commit, folder name, delete and git-output dialogs,
+ *    rendered once in the frame-wide `shell.overlay` layer.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties, DragEvent, MouseEvent as ReactMouseEvent } from 'react'
 import clsx from 'clsx'
 import {
-  Button, Modal,
+  Button, IconFolderCloseRegular, IconFolderOpenRegular, IconTriangleRightFillRegular, Modal,
 } from '@deepseek-ai/dsh-client-ui-primitives'
-import { api, type ChangedFile, type RepoStatus } from './api.ts'
-import { dialog, git, gitActions, useObservable } from './stores.ts'
-import { notify, tr, useTr } from './runtime.ts'
+import { api, type ChangedFile, type GitState, type RepoStatus, type WorkspaceGit } from './api.ts'
+import { dialog, folders, git, gitActions, layout, useObservable, worstState } from './stores.ts'
+import { notify, openChangesPage, runtime, tr, useTr } from './runtime.ts'
+import rowCss from '../browser/client/rows/Rows.module.css'
 
 export const GIT_TARGET = 'b-organizer-git'
+export const FOLDER_TARGET = 'b-organizer-folder'
 
 /* ------------------------------------------------------------------ */
 /* Git status wording                                                  */
@@ -106,9 +112,247 @@ export function BadgeBody({ repos, busy }: { repos: readonly RepoStatus[]; busy:
   return <>{pieces}</>
 }
 
+const TONE: Record<GitState, string> = {
+  clean: 'bwo-tone-ok',
+  behind: 'bwo-tone-info',
+  ahead: 'bwo-tone-warn',
+  dirty: 'bwo-tone-warn',
+  diverged: 'bwo-tone-bad',
+  conflict: 'bwo-tone-bad',
+  'no-upstream': 'bwo-tone-warn',
+  'no-remote': 'bwo-tone-quiet',
+  error: 'bwo-tone-bad',
+  none: 'bwo-tone-quiet',
+}
+
+function openGitMenu(event: ReactMouseEvent<HTMLElement>, workspaceId: string, title: string): void {
+  event.preventDefault()
+  event.stopPropagation()
+  const rect = event.currentTarget.getBoundingClientRect()
+  runtime.contextMenus?.open(
+    { kind: GIT_TARGET, value: { workspaceId, displayTitle: title } },
+    { x: rect.left, y: rect.bottom + 2 },
+  )
+}
+
+/** The chip on a Workspace row. Renders nothing when the folder holds no git repo. */
+export function GitBadge({ workspaceId, title }: { workspaceId: string | undefined; title: string }) {
+  useTr()
+  const snapshot = useObservable(git)
+  if (workspaceId === undefined) return null
+  const entry: WorkspaceGit | undefined = snapshot.byWorkspace[workspaceId]
+  if (entry === undefined || entry.repos.length === 0) return null
+  const busy = entry.repos.some(repo => repo.busy !== null || snapshot.pending[repo.id] !== undefined)
+  const state = entry.summary.state
+  const status = entry.repos.length === 1
+    ? repoDetailParts(entry.repos[0]!).join(' · ')
+    : entry.repos.map(repo => `${repo.relative || repo.name}: ${repoDetailParts(repo).join(', ')}`).join('\n')
+  return (
+    <button
+      type="button"
+      className={clsx('bwo-badge', TONE[state])}
+      title={`${status}\n${tr('git.badge.hint')}`}
+      aria-label={tr('git.badge.aria', { name: title, status })}
+      onClick={(event) => {
+        // One click: open the right sidebar on this workspace's changes.
+        event.preventDefault()
+        event.stopPropagation()
+        openChangesPage({ path: entry.path, label: title })
+      }}
+      onContextMenu={(event) => { openGitMenu(event, workspaceId, title) }}
+      onPointerDown={(event) => { event.stopPropagation() }}
+      draggable={false}
+    >
+      <BadgeBody repos={entry.repos} busy={busy} />
+      {entry.repos.length > 1 && <span className="bwo-count">×{entry.repos.length}</span>}
+    </button>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Folder row                                                          */
+/* ------------------------------------------------------------------ */
+
+export interface FolderRowProps {
+  folderId: string
+  name: string
+  expanded: boolean
+  depth: number
+  /** Workspaces anywhere below this folder, for the count and the git summary. */
+  workspaceIds: readonly string[]
+  containsCurrent: boolean
+  /** True while a Workspace row is being dragged in this tree. */
+  acceptsDrop: boolean
+  onDropWorkspace: () => void
+  getTriggerProps: (target: unknown) => Record<string, unknown>
+  renderMenuButton: (target: unknown, label: string, size: string) => React.ReactNode
+}
+
+export function FolderRow(props: FolderRowProps) {
+  const t = useTr()
+  const snapshot = useObservable(git)
+  const [dropHover, setDropHover] = useState(false)
+  const { folderId, name, expanded, depth, workspaceIds } = props
+  const repos = useMemo(
+    () => workspaceIds.flatMap(id => snapshot.byWorkspace[id]?.repos ?? []),
+    [snapshot.byWorkspace, workspaceIds],
+  )
+  const target = { kind: FOLDER_TARGET, value: { folderId, displayTitle: name } }
+  const onDragOver = (event: DragEvent<HTMLDivElement>): void => {
+    if (!props.acceptsDrop) return
+    event.preventDefault()
+    event.stopPropagation()
+    event.dataTransfer.dropEffect = 'move'
+    if (!dropHover) setDropHover(true)
+  }
+  const onDrop = (event: DragEvent<HTMLDivElement>): void => {
+    if (!props.acceptsDrop) return
+    event.preventDefault()
+    event.stopPropagation()
+    setDropHover(false)
+    props.onDropWorkspace()
+  }
+  return (
+    <div
+      className={clsx(rowCss.projectRow, 'bwo-folderRow', dropHover && 'bwo-dropTarget')}
+      style={{ '--dsh-workspace-indent': `${depth * 12}px` } as CSSProperties}
+      data-row-key={`folder:${folderId}`}
+      role="treeitem"
+      aria-expanded={expanded}
+      title={t('folder.count', { n: workspaceIds.length })}
+      onClick={() => { folders.setExpanded(folderId, !expanded) }}
+      onDragOver={onDragOver}
+      onDragLeave={() => { setDropHover(false) }}
+      onDrop={onDrop}
+      {...props.getTriggerProps(target)}
+    >
+      <span className={clsx(rowCss.slot, rowCss.folder, 'bwo-folderIcon', props.containsCurrent && !expanded && rowCss.folderActive)}>
+        {expanded ? <IconFolderOpenRegular /> : <IconFolderCloseRegular />}
+      </span>
+      <span className={clsx(rowCss.slot, rowCss.chevron)}>
+        <IconTriangleRightFillRegular className={clsx(rowCss.arrow, expanded && rowCss.arrowOpen)} />
+      </span>
+      <span className={rowCss.projectText}>
+        <span className={clsx(rowCss.title, 'bwo-folderTitle')}>{name}</span>
+      </span>
+      {!expanded && workspaceIds.length > 0 && <span className="bwo-folderCount">{workspaceIds.length}</span>}
+      {repos.length > 0 && !expanded && (
+        <span className={clsx('bwo-badge', 'bwo-badgeStatic', TONE[worstState(repos.map(r => r.state))])} aria-hidden="true">
+          <BadgeBody repos={repos} busy={false} />
+        </span>
+      )}
+      <span className={rowCss.rowActions}>
+        {props.renderMenuButton(target, t('folder.menu', { name }), 'row')}
+      </span>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Section fold                                                        */
+/* ------------------------------------------------------------------ */
+
+export function SectionFoldButton({ label, labelClassName }: { label: string; labelClassName: string }) {
+  const t = useTr()
+  const collapsed = useObservable(layout).sectionCollapsed
+  return (
+    <button
+      type="button"
+      className={clsx(labelClassName, 'bwo-sectionFold')}
+      aria-expanded={!collapsed}
+      title={collapsed ? t('section.unfold') : t('section.fold')}
+      onClick={() => { folders.setSectionCollapsed(!collapsed) }}
+    >
+      <IconTriangleRightFillRegular className={clsx('bwo-sectionArrow', !collapsed && 'bwo-sectionArrowOpen')} />
+      <span>{label}</span>
+    </button>
+  )
+}
+
 /* ------------------------------------------------------------------ */
 /* Dialogs                                                             */
 /* ------------------------------------------------------------------ */
+
+function FolderNameDialog({ mode, folderId, parentId, placeWorkspaceId }: {
+  mode: 'new' | 'rename'; folderId?: string; parentId?: string | null; placeWorkspaceId?: string
+}) {
+  const t = useTr()
+  const state = useObservable(layout)
+  const existing = folderId === undefined ? undefined : state.folders.find(f => f.id === folderId)
+  const [draft, setDraft] = useState(existing?.name ?? '')
+  const composing = useRef(false)
+  const trimmed = draft.trim()
+  const blocked = trimmed === '' || trimmed.length > 80 || (mode === 'rename' && trimmed === existing?.name)
+  const close = () => { dialog.set(null) }
+  const confirm = () => {
+    if (blocked) return
+    if (mode === 'new') folders.create(trimmed, parentId ?? null, placeWorkspaceId)
+    else if (folderId !== undefined) folders.rename(folderId, trimmed)
+    close()
+  }
+  return (
+    <Modal
+      open
+      onClose={close}
+      closeLabel={t('close')}
+      title={mode === 'new' ? t('folder.dialog.newTitle') : t('folder.dialog.renameTitle')}
+      footer={(
+        <>
+          <Button variant="outline" onClick={close}>{t('cancel')}</Button>
+          <Button variant="primary" disabled={blocked} onClick={confirm}>
+            {mode === 'new' ? t('folder.dialog.create') : t('folder.dialog.save')}
+          </Button>
+        </>
+      )}
+    >
+      <input
+        className="bwo-input"
+        value={draft}
+        maxLength={80}
+        placeholder={t('folder.dialog.placeholder')}
+        aria-label={t('folder.dialog.name')}
+        data-modal-autofocus
+        onFocus={(e) => { e.target.select() }}
+        onChange={(e) => { setDraft(e.target.value) }}
+        onCompositionStart={() => { composing.current = true }}
+        onCompositionEnd={() => { composing.current = false }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !composing.current) {
+            e.preventDefault()
+            confirm()
+          }
+        }}
+      />
+    </Modal>
+  )
+}
+
+function FolderDeleteDialog({ folderId }: { folderId: string }) {
+  const t = useTr()
+  const state = useObservable(layout)
+  const folder = state.folders.find(f => f.id === folderId)
+  const close = () => { dialog.set(null) }
+  if (folder === undefined) return null
+  return (
+    <Modal
+      open
+      onClose={close}
+      closeLabel={t('close')}
+      title={t('folder.dialog.deleteTitle', { name: folder.name })}
+      description={t('folder.dialog.deleteBody')}
+      footer={(
+        <>
+          <Button variant="outline" onClick={close}>{t('cancel')}</Button>
+          <Button variant="outline" className="bwo-danger" onClick={() => { folders.remove(folderId); close() }}>
+            {t('folder.dialog.delete')}
+          </Button>
+        </>
+      )}
+    >
+      {null}
+    </Modal>
+  )
+}
 
 const FILE_LIMIT = 12
 
@@ -223,6 +467,12 @@ export function OrganizerDialogs() {
   switch (request.kind) {
     case 'commit':
       return <CommitDialog key={request.repo} repo={request.repo} repoLabel={request.repoLabel} pushAfter={request.pushAfter} />
+    case 'folder-new':
+      return <FolderNameDialog key="new" mode="new" parentId={request.parentId} placeWorkspaceId={request.placeWorkspaceId} />
+    case 'folder-rename':
+      return <FolderNameDialog key={request.folderId} mode="rename" folderId={request.folderId} />
+    case 'folder-delete':
+      return <FolderDeleteDialog folderId={request.folderId} />
     case 'git-output':
       return <OutputDialog title={request.title} output={request.output} />
   }
