@@ -474,6 +474,35 @@ export function notify(text: string, success: boolean, details?: string): void {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* Session working directory (0.3.0: read from the sessions service)   */
+/* ------------------------------------------------------------------ */
+
+type SessionsListSnapshot = { byId?: Readonly<Record<string, { cwd?: string } | undefined>> }
+type SessionsService = {
+  list?: {
+    subscribe(listener: () => void): () => void
+    getSnapshot(): SessionsListSnapshot
+  }
+}
+
+/**
+ * The open Session's working directory, read from the client `sessions`
+ * service's list store. DSH 0.3.0 seats no longer inject a `useSessions` hook,
+ * so the panel and the chip read the same store the built-in UI reads.
+ */
+export function useSessionCwd(sessionId: string | undefined): string | undefined {
+  const sessions = runtime.get('sessions') as SessionsService | undefined
+  const list = sessions?.list
+  const snapshot = useSyncExternalStore(
+    (listener) => list?.subscribe(listener) ?? (() => {}),
+    () => list?.getSnapshot() ?? {},
+    () => list?.getSnapshot() ?? {},
+  )
+  if (sessionId === undefined) return undefined
+  return snapshot.byId?.[sessionId]?.cwd
+}
+
 export function relativeTime(epoch: number | null): string {
   if (epoch === null) return ''
   const seconds = Math.max(0, (Date.now() - epoch) / 1000)

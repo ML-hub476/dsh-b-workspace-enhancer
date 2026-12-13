@@ -18,7 +18,7 @@ import clsx from 'clsx'
 import { fileAddressFor } from '@deepseek-ai/dsh-util-workspace-path'
 import { api, type ForPathPayload, type RepoStatus } from './api.ts'
 import { dialog, git, gitActions, panelTarget, useObservable } from './stores.ts'
-import { notify, openChangesPage, PANEL_KIND, relativeTime, tr, useTr } from './runtime.ts'
+import { notify, openChangesPage, PANEL_KIND, relativeTime, tr, useSessionCwd, useTr } from './runtime.ts'
 import { BadgeBody, changeCount, repoDetailParts } from './ui.tsx'
 import { ComparePane, OpenInMenu } from './compare.tsx'
 
@@ -125,13 +125,12 @@ type TabInfo = {
 type BodyProps = {
   sessionId: string
   useTabInfo: () => TabInfo
-  useSessions: <T>(select: (state: { byId: Record<string, { cwd?: string } | undefined> }) => T) => T
 }
 
 export function GitPanelBody(props: BodyProps): ReactNode {
   const t = useTr()
   const { tab, panel } = props.useTabInfo()
-  const sessionCwd = props.useSessions(state => state.byId[props.sessionId]?.cwd)
+  const sessionCwd = useSessionCwd(props.sessionId)
   // The left sidebar can point this page at another workspace. The first
   // session page that sees the request owns it; another session ignores it.
   const target = useObservable(panelTarget)
@@ -222,13 +221,12 @@ export function GitGuideArt(): ReactNode {
 
 type ChipProps = {
   sessionId?: string
-  useSessions?: BodyProps['useSessions']
 }
 
 /** Small git chip in the session header; click opens the Git changes page. */
 export function SessionGitChip(props: ChipProps): ReactNode {
   useTr()
-  const cwd = props.useSessions?.(state => (props.sessionId === undefined ? undefined : state.byId[props.sessionId]?.cwd))
+  const cwd = useSessionCwd(props.sessionId)
   const snapshot = useObservable(git)
   const repos = useMemo(() => {
     if (cwd === undefined) return []

@@ -663,6 +663,18 @@ function notify(text, success, details) {
     menus.notify(text, success);
   }
 }
+function useSessionCwd(sessionId) {
+  const sessions = runtime.get("sessions");
+  const list = sessions?.list;
+  const snapshot = (0, import_react2.useSyncExternalStore)(
+    (listener) => list?.subscribe(listener) ?? (() => {
+    }),
+    () => list?.getSnapshot() ?? {},
+    () => list?.getSnapshot() ?? {}
+  );
+  if (sessionId === void 0) return void 0;
+  return snapshot.byId?.[sessionId]?.cwd;
+}
 function relativeTime(epoch) {
   if (epoch === null) return "";
   const seconds = Math.max(0, (Date.now() - epoch) / 1e3);
@@ -1824,7 +1836,7 @@ function RepoSection({ repo, workspaceId, onChanged, onOpenFile }) {
 function GitPanelBody(props) {
   const t = useTr();
   const { tab, panel } = props.useTabInfo();
-  const sessionCwd = props.useSessions((state) => state.byId[props.sessionId]?.cwd);
+  const sessionCwd = useSessionCwd(props.sessionId);
   const target = useObservable(panelTarget);
   (0, import_react5.useEffect)(() => {
     if (target !== null && target.claimedBy === void 0 && tab.visible) panelTarget.set({ ...target, claimedBy: props.sessionId });
@@ -1902,7 +1914,7 @@ function GitGuideArt() {
 }
 function SessionGitChip(props) {
   useTr();
-  const cwd = props.useSessions?.((state) => props.sessionId === void 0 ? void 0 : state.byId[props.sessionId]?.cwd);
+  const cwd = useSessionCwd(props.sessionId);
   const snapshot = useObservable(git);
   const repos = (0, import_react5.useMemo)(() => {
     if (cwd === void 0) return [];
@@ -1937,7 +1949,7 @@ ${status}`,
 // src/client/index.tsx
 var import_jsx_runtime4 = require("react/jsx-runtime");
 var name = "b-dsh-workspace-organizer";
-var inject = ["slots", "contextMenus", "locale", "sidebarRight", "sidebarRightTabs"];
+var inject = ["slots", "contextMenus", "locale", "sessions", "sidebarRight", "sidebarRightTabs"];
 var PACKAGE = "@ml-hub476/b-dsh-workspace-organizer";
 var glyph = (d) => function Glyph() {
   return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "bwo-menuIcon", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("path", { d, fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) }) });

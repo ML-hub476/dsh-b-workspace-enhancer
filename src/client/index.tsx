@@ -20,7 +20,7 @@ import { GitGuideArt, GitPanelBody, PANEL_ID, PANEL_KIND, SessionGitChip } from 
 
 export const name = 'b-dsh-workspace-organizer'
 // Every service this plugin reads must be declared here, as DeepSeek's own plugins do.
-export const inject = ['slots', 'contextMenus', 'locale', 'sidebarRight', 'sidebarRightTabs']
+export const inject = ['slots', 'contextMenus', 'locale', 'sessions', 'sidebarRight', 'sidebarRightTabs']
 
 declare const __BWO_CSS__: string
 const PACKAGE = '@ml-hub476/b-dsh-workspace-organizer'
