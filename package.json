@@ -1,8 +1,8 @@
 {
   "name": "@ml-hub476/b-dsh-workspace-organizer",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": false,
-  "description": "B-dsh Workspace Organizer \u2014 a foldable Workspaces section with your own nested folders, git status and Update / Commit / Push for every workspace, and a right-sidebar Git changes page that compares this computer with GitHub's main (folder tree, old-vs-new code, open in Finder / VS Code).",
+  "description": "B-dsh Workspace Organizer \u2014 git on top of DSH's own Workspaces list: status, Update / Commit / Push per workspace, a Git-changes right-sidebar page comparing this computer with GitHub's main, and a git status chip in the session header.",
   "type": "module",
   "main": "./index.js",
   "exports": {
@@ -35,7 +35,7 @@
   "license": "MIT",
   "author": "Bing Dai",
   "engines": {
-    "dsh": ">=0.2.2-0 <0.3.0"
+    "dsh": ">=0.2.2-0 <0.4.0"
   },
   "scripts": {
     "build": "node build.mjs",
@@ -50,7 +50,6 @@
       "platform": "web",
       "immediately": true,
       "inject": [
-        "@deepseek-ai/dsh-client-ui-workspace",
         "@deepseek-ai/dsh-client-ui-context-menu",
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-sidebar",

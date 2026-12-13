@@ -35,7 +35,8 @@ process.on('exit', () => rmSync(root, { recursive: true, force: true }))
 
 /** Run git synchronously for test setup; returns trimmed stdout. */
 function git(cwd, ...args) {
-  return execFileSync('/usr/bin/git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+  // `GIT` lets a CI runner pin an executable; PATH lookup covers Windows and macOS alike.
+  return execFileSync(process.env.GIT ?? 'git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 }
 
 /** Write a file (creating folders) relative to `dir`. */
@@ -454,6 +455,12 @@ test('end to end: discovery, status, changes, commit, push, fetch, pull, state',
 
 test('apply() registers the route through a fake DSH context and cleans up', async () => {
   const ws = join(root, 'ws1')
+  // The /status assertion below expects one repo: the `app` child of the workspace.
+  mkdirSync(join(ws, 'app'), { recursive: true })
+  git(join(ws, 'app'), 'init', '-q', '-b', 'main')
+  put(ws, 'app/file.txt', 'hello\n')
+  git(join(ws, 'app'), 'add', '-A')
+  git(join(ws, 'app'), 'commit', '-qm', 'first')
   let registered = null
   let unregistered = false
   const disposers = []
