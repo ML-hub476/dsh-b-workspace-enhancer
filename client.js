@@ -7120,7 +7120,7 @@ ${status}`,
 // src/client/index.tsx
 var import_jsx_runtime8 = require("react/jsx-runtime");
 var name = "b-dsh-workspace-organizer";
-var inject = ["slots", "contextMenus", "locale", "sessions", "sidebarRight", "sidebarRightTabs"];
+var inject = ["slots", "contextMenus", "locale", "sessions", "workspaces", "uiWorkspace", "sidebarRight", "sidebarRightTabs"];
 var PACKAGE = "@ml-hub476/b-dsh-workspace-organizer";
 var SLOT = "sidebar.workspaces";
 var SeatBoundary = class extends import_react10.Component {
