@@ -1,4 +1,4 @@
-# B-dsh Workspace Organizer
+# B-dsh Workspace Enhancer
 
 A DeepSeek Harness (DSH) plugin that adds git on top of DSH's own Workspaces list:
 
@@ -15,10 +15,10 @@ See [docs/DETAIL.md](docs/DETAIL.md) for the user guide.
 
 | Part | File(s) | Runs in |
 |---|---|---|
-| Host half: git engine, GitHub-vs-local comparison (`host/compare.js`), open-in-app (`host/openers.js`), HTTP routes under `/b-workspace-organizer` | `index.js`, `host/*.js` | DSH's Node process |
+| Host half: git engine, GitHub-vs-local comparison (`host/compare.js`), open-in-app (`host/openers.js`), HTTP routes under `/b-workspace-enhancer` | `index.js`, `host/*.js` | DSH's Node process |
 | Browser half: menus, dialogs, the session header chip, the Git changes page | `client.js` (built), from `src/` | The DSH window |
 
-- `src/organizer/` is our own code: git stores, menus, dialogs, the panel and the chip.
+- `src/enhancer/` is our own code: git stores, menus, dialogs, the panel and the chip.
 - `src/client/index.tsx` registers everything through DSH 0.3.0 extension seats (`sidebarRightTabs`, `sidebar.right.pane.tab`, `conversation.session.header.utilities`, `contextMenus`, `shell.overlay`). When a seat is unavailable the feature is skipped with a console warning, never an error.
 - `upstream/dsh-client-ui-workspace@0.3.0-rc.2/` is the untouched copy of DSH's own workspace list that `src/browser/` was ported from, kept so a DSH update can be compared file by file.
 

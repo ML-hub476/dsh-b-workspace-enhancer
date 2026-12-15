@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from 'react'
 import { dialog, panelTarget } from './stores.ts'
 
-export const NS = 'bWorkspaceOrganizer'
+export const NS = 'bWorkspaceEnhancer'
 
 type Params = Record<string, string | number>
 type LocaleService = {
@@ -43,7 +43,7 @@ export function workspacesService(): WorkspacesService | undefined {
 }
 
 export const en: Record<string, string> = {
-  'meta.title': 'Workspace organizer',
+  'meta.title': 'Workspace Enhancer',
   'section.fold': 'Fold the workspace list',
   'section.unfold': 'Show the workspace list',
   'section.hiddenCount': '{n} hidden',
@@ -237,7 +237,7 @@ export const en: Record<string, string> = {
 }
 
 export const zh: Record<string, string> = {
-  'meta.title': '工作区整理',
+  'meta.title': '工作区增强',
   'section.fold': '收起工作区列表',
   'section.unfold': '展开工作区列表',
   'section.hiddenCount': '已收起 {n} 个',
@@ -529,7 +529,7 @@ export function relativeTime(epoch: number | null): string {
 }
 
 /** The right-sidebar page type this plugin registers. */
-export const PANEL_KIND = 'b-organizer-git'
+export const PANEL_KIND = 'b-enhancer-git'
 
 /**
  * Open the right sidebar on the Git changes page, in one step.
@@ -553,7 +553,7 @@ export function openChangesPage(target?: { path: string; label: string; repoId?:
     if (sidebar.isExpanded?.() === false) sidebar.toggleExpanded?.()
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    console.warn('[b-dsh-workspace-organizer] could not open the Git page', error)
+    console.warn('[b-dsh-workspace-enhancer] could not open the Git page', error)
     if (/no session surface/i.test(message)) notify(tr('panel.needSession'), false)
     else notify(tr('panel.cantOpen'), false, message)
   }

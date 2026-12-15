@@ -192,7 +192,7 @@ export function buildTree(files: readonly CompareFile[], allPaths?: readonly str
 export interface FlatRow {
   node: TreeNode
   depth: number
-  /** For a folder holding only one folder, the joined chain: "src/organizer". */
+  /** For a folder holding only one folder, the joined chain: "src/enhancer". */
   label: string
 }
 

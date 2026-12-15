@@ -1,10 +1,10 @@
-# B-dsh Workspace Organizer — one row, two halves.
+# B-dsh Workspace Enhancer — one row, two halves.
 #
 # The host half (index.js) checks git in every workspace and saves the folder
-# layout; the browser half (client.js) draws the organized workspace list.
+# layout; the browser half (client.js) draws the enhanced workspace list.
 # Optional settings (add under `config:` in your profile patch to change them):
 #   fetchIntervalMinutes: 10   # how often to ask GitHub for news; 0 = never
 #   scanChildren: true         # also look for repos one folder down
 - insert:
-    - id: b-dsh-workspace-organizer
-      name: '@ml-hub476/b-dsh-workspace-organizer'
+    - id: b-dsh-workspace-enhancer
+      name: '@ml-hub476/b-dsh-workspace-enhancer'

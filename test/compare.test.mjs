@@ -8,11 +8,11 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createOrganizer } from '../host/organizer.js'
+import { createEnhancer } from '../host/enhancer.js'
 import { parseNameStatus, parseNumstat } from '../host/compare.js'
 import { commandFor } from '../host/openers.js'
 
-const root = realpathSync(mkdtempSync(join(tmpdir(), 'bwo-compare-')))
+const root = realpathSync(mkdtempSync(join(tmpdir(), 'bwe-compare-')))
 process.env.GIT_CONFIG_GLOBAL = join(root, 'gitconfig')
 process.env.GIT_CONFIG_NOSYSTEM = '1'
 writeFileSync(process.env.GIT_CONFIG_GLOBAL, '[user]\n\tname = Test\n\temail = t@example.com\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n')
@@ -51,7 +51,7 @@ put(app, 'docs/readme.md', '# hi there\n')
 put(app, 'notes/todo.md', 'x\ny\n')
 git(app, 'fetch', '-q')
 
-const organizer = createOrganizer({
+const enhancer = createEnhancer({
   config: { fetchIntervalMinutes: 0, stateFile: join(root, 'state.json') },
   listWorkspaces: () => [{ id: 'w1', path: ws }],
   opener: async (name, path, opts) => { opened.push({ name, path, opts }); return { ok: true, output: '' } },
@@ -69,11 +69,11 @@ function call(path, method = 'GET', body) {
     }
     const chunks = body === undefined ? [] : [Buffer.from(JSON.stringify(body))]
     const request = {
-      url: `/b-workspace-organizer${path}`, method, headers: { 'x-b-workspace-organizer': '1' },
+      url: `/b-workspace-enhancer${path}`, method, headers: { 'x-b-workspace-enhancer': '1' },
       [Symbol.asyncIterator]: async function* () { yield* chunks },
       on() { return this },
     }
-    void organizer.handle(request, response)
+    void enhancer.handle(request, response)
   })
 }
 const q = (params) => new URLSearchParams(params).toString()
@@ -185,4 +185,4 @@ test('open commands are plain argument lists', () => {
   assert.equal(commandFor('nope', '/a', {}, 'darwin'), null)
 })
 
-test.after(() => { organizer.dispose(); rmSync(root, { recursive: true, force: true }) })
+test.after(() => { enhancer.dispose(); rmSync(root, { recursive: true, force: true }) })

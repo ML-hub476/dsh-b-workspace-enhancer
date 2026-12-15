@@ -43,10 +43,10 @@ import { ProjectRowItem, SearchResultItem, SessionNodeItem } from './Rows.tsx'
 import { FLAT_SESSION_ORDER_KEY, type SessionGroupBy } from '../stores.ts'
 import { WorkspacePickFlow } from '../WorkspacePicker.tsx'
 import css from './WorkspaceBrowser.module.css'
-// [organizer] folders, git chips and the section fold live in ../../organizer.
-import { childFolders, dialog, folders as folderActions, layout, useObservable } from '../../../organizer/stores.ts'
-import { FolderRow, SectionFoldButton } from '../../../organizer/ui.tsx'
-import { useTr } from '../../../organizer/runtime.ts'
+// [enhancer] folders, git chips and the section fold live in ../../enhancer.
+import { childFolders, dialog, folders as folderActions, layout, useObservable } from '../../../enhancer/stores.ts'
+import { FolderRow, SectionFoldButton } from '../../../enhancer/ui.tsx'
+import { useTr } from '../../../enhancer/runtime.ts'
 
 /**
  * Column slide length (--ds-transition-duration-slow): rail-search focus waits it out —
@@ -364,10 +364,10 @@ function SessionTree({
   setSessionOrder, home, t,
   revealSessionId, onSessionRevealed, shortcuts,
 }: SessionTreeProps) {
-  // [organizer] user folders: a placed Workspace renders inside its folder.
-  const organizer = useObservable(layout)
+  // [enhancer] user folders: a placed Workspace renders inside its folder.
+  const enhancer = useObservable(layout)
   const { getTriggerProps } = useContextMenu()
-  const folderOf = (key: string): string | null => organizer.placement[key] ?? null
+  const folderOf = (key: string): string | null => enhancer.placement[key] ?? null
   const panelActive = usePanelInfo(info => info.activePanelId !== null)
   const statuses = useSessionStatus(s => s)
   const current = panelActive
@@ -400,12 +400,12 @@ function SessionTree({
     const keysByPath = new Map(workspaces.map(workspace => [workspace.path, workspace.workspaceId]))
     const paths = [...keysByPath.keys()]
     return new Map<string, WorkspaceId | undefined>(workspaces.map((workspace) => {
-      // [organizer] a Workspace placed in a folder is a root of that folder.
-      if (organizer.placement[workspace.workspaceId] !== undefined) return [workspace.workspaceId, undefined]
+      // [enhancer] a Workspace placed in a folder is a root of that folder.
+      if (enhancer.placement[workspace.workspaceId] !== undefined) return [workspace.workspaceId, undefined]
       const path = owningParentFolder(workspace.path, paths)
       return [workspace.workspaceId, path === undefined ? undefined : keysByPath.get(path)]
     }))
-  }, [nestWorkspaces, workspaces, organizer.placement])
+  }, [nestWorkspaces, workspaces, enhancer.placement])
   const currentAncestors = useMemo(() => {
     const keys = new Set<string>()
     for (let key = currentGroup === undefined ? undefined : parents.get(currentGroup); key !== undefined; key = parents.get(key)) {
@@ -511,7 +511,7 @@ function SessionTree({
     && workspaceDrag?.over?.id === rootGroups[0].workspaceId
     && workspaceDrag.over.half === 'before'
 
-  const rowKeys: string[] = groups.length === 0 && organizer.folders.length === 0 ? ['empty'] : []
+  const rowKeys: string[] = groups.length === 0 && enhancer.folders.length === 0 ? ['empty'] : []
   const renderGroup = (group: GroupNode, depth: number): ReactNode => {
     const workspaceId = group.workspaceId
     const children = childrenByParent.get(group.key) ?? []
@@ -691,7 +691,7 @@ function SessionTree({
     )
   }
 
-  // [organizer] folders first (nested to any depth), then Workspaces outside every folder.
+  // [enhancer] folders first (nested to any depth), then Workspaces outside every folder.
   const groupsByFolder = new Map<string, GroupNode[]>()
   const looseRoots: GroupNode[] = []
   for (const group of rootGroups) {
@@ -703,7 +703,7 @@ function SessionTree({
       else list.push(group)
     }
   }
-  const folderParent = new Map(organizer.folders.map(folder => [folder.id, folder.parentId]))
+  const folderParent = new Map(enhancer.folders.map(folder => [folder.id, folder.parentId]))
   let currentRoot: string | undefined = currentGroup
   while (currentRoot !== undefined && parents.get(currentRoot) !== undefined) currentRoot = parents.get(currentRoot)
   const currentFolders = new Set<string>()
@@ -713,23 +713,23 @@ function SessionTree({
   const workspacesBelow = (folderId: string): string[] => {
     const ids: string[] = []
     const walk = (id: string): void => {
-      for (const [workspaceId, placed] of Object.entries(organizer.placement)) if (placed === id) ids.push(workspaceId)
-      for (const child of childFolders(organizer, id)) walk(child.id)
+      for (const [workspaceId, placed] of Object.entries(enhancer.placement)) if (placed === id) ids.push(workspaceId)
+      for (const child of childFolders(enhancer, id)) walk(child.id)
     }
     walk(folderId)
     return ids
   }
   const renderFolder = (folderId: string, name: string, depth: number): ReactNode => {
-    const expanded = organizer.folderExpanded[folderId] ?? true
+    const expanded = enhancer.folderExpanded[folderId] ?? true
     rowKeys.push(`folder:${folderId}`)
     const inner = expanded
       ? [
-          ...childFolders(organizer, folderId).map(child => renderFolder(child.id, child.name, depth + 1)),
+          ...childFolders(enhancer, folderId).map(child => renderFolder(child.id, child.name, depth + 1)),
           ...(groupsByFolder.get(folderId) ?? []).map(group => renderGroup(group, depth + 1)),
         ]
       : []
     return (
-      <div key={`folder:${folderId}`} className={clsx(css.groupSection, 'bwo-folderSection')}>
+      <div key={`folder:${folderId}`} className={clsx(css.groupSection, 'bwe-folderSection')}>
         <FolderRow
           folderId={folderId}
           name={name}
@@ -752,7 +752,7 @@ function SessionTree({
     )
   }
   const groupRows = [
-    ...childFolders(organizer, null).map(folder => renderFolder(folder.id, folder.name, 0)),
+    ...childFolders(enhancer, null).map(folder => renderFolder(folder.id, folder.name, 0)),
     ...looseRoots.map(group => renderGroup(group, 0)),
   ]
   return (
@@ -766,7 +766,7 @@ function SessionTree({
         ready={list.phase === 'ready' && workspaceReady && !nativeDragActive}
         resetKey={JSON.stringify([animationResetKey, watermarkMotionKey])}
       >
-        {groups.length === 0 && organizer.folders.length === 0 && (
+        {groups.length === 0 && enhancer.folders.length === 0 && (
           <EmptySessions rowState={rowState} onLeaveArchivedOnly={onLeaveArchivedOnly} t={t} />
         )}
         {groupRows}
@@ -1337,14 +1337,14 @@ export function WorkspaceBrowser({
     startSession(workspaceId, { clearPreviousDraft: false })
   }, [closeAddWorkspace, startSession])
   const closePicker = useCallback((): void => { closeAddWorkspace() }, [closeAddWorkspace])
-  // [organizer] section fold state and the organizer's own copy.
+  // [enhancer] section fold state and the enhancer's own copy.
   const sectionCollapsed = useObservable(layout).sectionCollapsed
   const orgT = useTr()
   return (
     <div className={clsx(css.root, !wide && css.rail)}>
       <div className={clsx(css.sectionHeader, wide && searchSpacingMotionEnabled && css.searchSpacingMotion)} data-sidebar-workspace-header="">
         {wide && (
-          // [organizer] the section title doubles as the fold toggle.
+          // [enhancer] the section title doubles as the fold toggle.
           <SectionFoldButton
             label={groupBy === 'flat' ? t('section.sessions') : t('section.workspaces')}
             labelClassName={clsx(css.sectionLabel, css.wide, searchExpanded && css.sectionLabelHidden)}
@@ -1409,7 +1409,7 @@ export function WorkspaceBrowser({
         )}
         <div className={clsx(css.headerActions, wide && searchExpanded && css.headerActionsHidden)}>
           {wide && groupBy !== 'flat' && (
-            // [organizer] create a top-level folder.
+            // [enhancer] create a top-level folder.
             <Tooltip label={orgT('folder.new')} side="bottom" delayMs={500} portal>
               <button
                 type="button"

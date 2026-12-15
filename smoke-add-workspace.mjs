@@ -2,7 +2,7 @@
 import fs from 'node:fs'
 import vm from 'node:vm'
 
-const PACKAGE = '@ml-hub476/b-dsh-workspace-organizer'
+const PACKAGE = '@ml-hub476/b-dsh-workspace-enhancer'
 const artifact = fs.readFileSync(new URL('./client.js', import.meta.url), 'utf8')
 
 const stub = function Stub() { return null }
@@ -25,7 +25,7 @@ const sandbox = {
   localStorage: { getItem: (k) => saved[k] ?? null, setItem: (k, v) => { saved[k] = v } },
 }
 // Seed the saved folder layout with one folder so the menu resolves its actions.
-saved['b-dsh-workspace-organizer.state.v1'] = JSON.stringify({
+saved['b-dsh-workspace-enhancer.state.v1'] = JSON.stringify({
   version: 1,
   folders: [{ id: 'f1', name: 'Test folder', parentId: null, order: 0 }],
   placement: {}, folderExpanded: {}, sectionCollapsed: false,
@@ -53,14 +53,14 @@ const ctx = {
 }
 exported.apply(ctx)
 
-const folderMenu = menus.find(m => m.id === 'b-organizer.folder')
+const folderMenu = menus.find(m => m.id === 'b-enhancer.folder')
 if (folderMenu === undefined) throw new Error('folder menu contribution not registered')
 const actions = await folderMenu.resolve({ folderId: 'f1', displayTitle: 'Test folder' }, new AbortController().signal)
 const add = actions.find(a => a.id === 'add')
 if (add === undefined) throw new Error("'add' action missing from folder menu")
 await add.run()
 
-const state = JSON.parse(saved['b-dsh-workspace-organizer.state.v1'] ?? '{}')
+const state = JSON.parse(saved['b-dsh-workspace-enhancer.state.v1'] ?? '{}')
 console.log('notify:', JSON.stringify(notified))
 console.log('placement w-new ->', state.placement?.['w-new'])
 console.log('folder f1 exists:', (state.folders ?? []).some(f => f.id === 'f1'))

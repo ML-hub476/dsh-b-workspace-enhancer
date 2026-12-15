@@ -80,24 +80,24 @@ function repoActions(repo: RepoStatus, prefix: string): MenuAction[] {
     && (repo.upstream === null || repo.ahead > 0) && repo.state !== 'conflict'
   return [
     {
-      id: `${prefix}view`, label: tr('git.viewChanges'), icon: { key: 'b-organizer.changes' },
+      id: `${prefix}view`, label: tr('git.viewChanges'), icon: { key: 'b-enhancer.changes' },
       run: () => { openChangesPage({ path: repo.path, repoId: repo.id, label: repoLabel(repo) }) },
     },
     { id: `${prefix}status`, label: `${repo.branch ?? 'detached'} — ${statusLine}`, disabled: true, separatorBefore: true },
     { id: `${prefix}checked`, label: checked, disabled: true },
     {
       id: `${prefix}pull`, label: tr('git.update'), disabled: !canPull, separatorBefore: true,
-      icon: { key: 'b-organizer.pull' },
+      icon: { key: 'b-enhancer.pull' },
       run: () => runGit('pull', repo),
     },
     {
       id: `${prefix}commit`, label: tr('git.commit'), disabled: !canCommit,
-      icon: { key: 'b-organizer.commit' },
+      icon: { key: 'b-enhancer.commit' },
       run: () => { dialog.set({ kind: 'commit', repo: repo.id, repoLabel: repoLabel(repo) }) },
     },
     {
       id: `${prefix}push`, label: tr('git.push'), disabled: !canPush,
-      icon: { key: 'b-organizer.push' },
+      icon: { key: 'b-enhancer.push' },
       run: () => runGit('push', repo),
     },
   ]
@@ -107,7 +107,7 @@ function gitMenu(workspaceId: string): MenuAction[] {
   const entry = git.get().byWorkspace[workspaceId]
   if (entry === undefined || entry.repos.length === 0) return []
   const check: MenuAction = {
-    id: 'check', label: tr('git.check'), separatorBefore: true, icon: { key: 'b-organizer.check' },
+    id: 'check', label: tr('git.check'), separatorBefore: true, icon: { key: 'b-enhancer.check' },
     run: async () => { await gitActions.refresh(workspaceId, true) },
   }
   if (entry.repos.length === 1) return [...repoActions(entry.repos[0]!, ''), check]
@@ -115,7 +115,7 @@ function gitMenu(workspaceId: string): MenuAction[] {
     ...entry.repos.map((repo, index) => ({
       id: `repo-${index}`,
       label: `${repoLabel(repo)} — ${repoDetailParts(repo)[0]}`,
-      icon: { key: 'b-organizer.repo' },
+      icon: { key: 'b-enhancer.repo' },
       children: repoActions(repo, `r${index}-`),
     })),
     check,
@@ -183,27 +183,27 @@ function folderMoveChildren(folderId: string): MenuAction[] {
 export function registerMenus(menus: ContextMenus): () => void {
   const disposers: Array<() => void> = []
   disposers.push(menus.register({
-    id: 'b-organizer.workspace', target: 'workspace', order: 120,
+    id: 'b-enhancer.workspace', target: 'workspace', order: 120,
     resolve: (target: never) => {
       const { workspaceId } = target as unknown as { workspaceId: string }
       const actions: MenuAction[] = []
       const gitItems = gitMenu(workspaceId)
       if (gitItems.length > 0) {
-        actions.push({ id: 'git', label: tr('git.menu'), icon: { key: 'b-organizer.repo' }, children: gitItems })
+        actions.push({ id: 'git', label: tr('git.menu'), icon: { key: 'b-enhancer.repo' }, children: gitItems })
       }
       actions.push({
-        id: 'move', label: tr('workspace.moveTo'), icon: { key: 'b-organizer.folder' },
+        id: 'move', label: tr('workspace.moveTo'), icon: { key: 'b-enhancer.folder' },
         children: moveToFolderChildren(workspaceId),
       })
       return actions
     },
   }))
   disposers.push(menus.register({
-    id: 'b-organizer.git', target: GIT_TARGET, order: 100,
+    id: 'b-enhancer.git', target: GIT_TARGET, order: 100,
     resolve: (target: never) => gitMenu((target as unknown as { workspaceId: string }).workspaceId),
   }))
   disposers.push(menus.register({
-    id: 'b-organizer.folder', target: FOLDER_TARGET, order: 100,
+    id: 'b-enhancer.folder', target: FOLDER_TARGET, order: 100,
     resolve: (target: never) => {
       const { folderId } = target as unknown as { folderId: string }
       const state = layout.get()
@@ -212,8 +212,8 @@ export function registerMenus(menus: ContextMenus): () => void {
       const siblings = childFolders(state, folder.parentId)
       const index = siblings.findIndex(f => f.id === folderId)
       return [
-        { id: 'add', label: tr('folder.addWorkspace'), icon: { key: 'b-organizer.add' }, run: () => addWorkspaceInto(folderId) },
-        { id: 'sub', label: tr('folder.newSub'), icon: { key: 'b-organizer.folder' }, run: () => { dialog.set({ kind: 'folder-new', parentId: folderId }) } },
+        { id: 'add', label: tr('folder.addWorkspace'), icon: { key: 'b-enhancer.add' }, run: () => addWorkspaceInto(folderId) },
+        { id: 'sub', label: tr('folder.newSub'), icon: { key: 'b-enhancer.folder' }, run: () => { dialog.set({ kind: 'folder-new', parentId: folderId }) } },
         { id: 'rename', label: tr('folder.rename'), run: () => { dialog.set({ kind: 'folder-rename', folderId }) } },
         { id: 'up', label: tr('folder.moveUp'), disabled: index <= 0, separatorBefore: true, run: () => { folders.shift(folderId, -1) } },
         { id: 'down', label: tr('folder.moveDown'), disabled: index === -1 || index >= siblings.length - 1, run: () => { folders.shift(folderId, 1) } },

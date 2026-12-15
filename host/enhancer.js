@@ -1,10 +1,10 @@
 /**
- * The organizer service: keeps git status for every workspace, runs the
+ * The enhancer service: keeps git status for every workspace, runs the
  * background fetch, and answers the HTTP routes. It needs no DSH runtime —
  * `index.js` hands it a function that lists workspaces, so tests can do the same.
  *
- * Routes (all below /b-workspace-organizer, all JSON, all need the request
- * header `x-b-workspace-organizer: 1`):
+ * Routes (all below /b-workspace-enhancer, all JSON, all need the request
+ * header `x-b-workspace-enhancer: 1`):
  *   GET  /status            status of every workspace and repo (cached 10 s)
  *   POST /refresh           { workspaceId?, fetch? } recompute now (optionally fetch first)
  *   GET  /changes?repo=…    changed files of one repo
@@ -19,8 +19,8 @@
  *   GET  /tree?repo=…       every file, for the "all files" tree
  *   GET  /apps              which apps can open a folder or file (Finder, VS Code, …)
  *   POST /open              { repo, file?, app, reveal? } open it in that app
- *   GET  /state             saved organizer layout
- *   PUT  /state             replace the saved organizer layout
+ *   GET  /state             saved enhancer layout
+ *   PUT  /state             replace the saved enhancer layout
  */
 import { isAbsolute, relative as relativePath, resolve as resolvePath, sep } from 'node:path'
 import { realpath, stat } from 'node:fs/promises'
@@ -41,8 +41,8 @@ import { compareDiff, compareWithCounts, listAllFiles, readFileAt } from './comp
 import { listApps, openIn } from './openers.js'
 import { createStateStore, resolveStateFile } from './state.js'
 
-export const ROUTE_PREFIX = '/b-workspace-organizer'
-export const REQUEST_HEADER = 'x-b-workspace-organizer'
+export const ROUTE_PREFIX = '/b-workspace-enhancer'
+export const REQUEST_HEADER = 'x-b-workspace-enhancer'
 const MAX_REQUEST_BYTES = 1024 * 1024
 const DISCOVERY_TTL_MS = 15_000
 const STATUS_TTL_MS = 10_000
@@ -80,7 +80,7 @@ export function normalizeConfig(config) {
 }
 
 /**
- * Create the organizer.
+ * Create the enhancer.
  * @param {object} options
  * @param {() => Array<{ id: string, path?: string }>} options.listWorkspaces - current registered workspaces.
  * @param {any} [options.config] - raw plugin config.
@@ -88,7 +88,7 @@ export function normalizeConfig(config) {
  * @param {(app: string, path: string, opts: object) => Promise<{ ok: boolean, output: string }>} [options.opener] - starts another app (tests replace it).
  * @param {() => Array<{ id: string, label: string }>} [options.appList] - which apps to offer (tests replace it).
  */
-export function createOrganizer(options) {
+export function createEnhancer(options) {
   const config = normalizeConfig(options.config)
   setGitExecutable(config.gitPath)
   const store = createStateStore(config.stateFile)
@@ -502,14 +502,14 @@ export function createOrganizer(options) {
   // ---- HTTP --------------------------------------------------------------
 
   /**
-   * Answer one request below /b-workspace-organizer.
+   * Answer one request below /b-workspace-enhancer.
    * @param {import('node:http').IncomingMessage} request
    * @param {import('node:http').ServerResponse} response
    */
   async function handle(request, response) {
     try {
       if (request.headers?.[REQUEST_HEADER] !== '1') {
-        return sendJson(response, 403, { error: 'This endpoint only answers the B-dsh Workspace Organizer.' })
+        return sendJson(response, 403, { error: 'This endpoint only answers the B-dsh Workspace Enhancer.' })
       }
       const url = new URL(request.url ?? '/', 'http://127.0.0.1')
       const route = (url.pathname.startsWith(ROUTE_PREFIX) ? url.pathname.slice(ROUTE_PREFIX.length) : url.pathname) || '/'

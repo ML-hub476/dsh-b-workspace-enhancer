@@ -25,8 +25,8 @@ import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/clie
 import type { SessionDragType, WorkspaceBrowserProps } from '../contract/slots.ts'
 import type { GroupNode, SearchResultNode, SessionNode } from '../tree.ts'
 import css from './Rows.module.css'
-// [organizer] git status chip on every Workspace row.
-import { GitBadge } from '../../../organizer/ui.tsx'
+// [enhancer] git status chip on every Workspace row.
+import { GitBadge } from '../../../enhancer/ui.tsx'
 
 /** Sidebar-owned layout values needed by row copies mounted outside the sidebar. */
 const DRAG_PREVIEW_PROPERTIES = [
@@ -241,7 +241,7 @@ function ProjectRow({
       <span className={css.projectText}>
         <span className={css.title}>{label}</span>
       </span>
-      {/* [organizer] git status chip; opens the Git menu. */}
+      {/* [enhancer] git status chip; opens the Git menu. */}
       <GitBadge workspaceId={row.workspaceId} title={label} />
       <span className={css.rowActions}>
         {workspaceMenuTarget !== undefined && (

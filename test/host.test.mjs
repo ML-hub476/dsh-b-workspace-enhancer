@@ -17,7 +17,7 @@ import { test } from 'node:test'
 
 import { apply, name } from '../index.js'
 import { computeState, parsePorcelainV2, stripCredentials, worstState } from '../host/git.js'
-import { createOrganizer, REQUEST_HEADER } from '../host/organizer.js'
+import { createEnhancer, REQUEST_HEADER } from '../host/enhancer.js'
 import { defaultState, sanitizeState } from '../host/state.js'
 
 // ---------------------------------------------------------------------------
@@ -53,7 +53,7 @@ function put(dir, file, text) {
 async function call(handler, method, path, body, headers = { [REQUEST_HEADER]: '1' }) {
   const payload = body === undefined ? [] : [Buffer.from(typeof body === 'string' ? body : JSON.stringify(body))]
   const request = Readable.from(payload)
-  Object.assign(request, { method, url: `/b-workspace-organizer${path}`, headers })
+  Object.assign(request, { method, url: `/b-workspace-enhancer${path}`, headers })
   const response = {
     status: 0,
     headers: {},
@@ -217,8 +217,8 @@ test('end to end: discovery, status, changes, commit, push, fetch, pull, state',
     { id: 'w4', path: ws4 },
   ]
   const stateFile = join(root, 'state', 'nested', 'state.json')
-  const organizer = createOrganizer({ listWorkspaces: () => workspaces, config: { fetchIntervalMinutes: 0, stateFile } })
-  const h = organizer.handle
+  const enhancer = createEnhancer({ listWorkspaces: () => workspaces, config: { fetchIntervalMinutes: 0, stateFile } })
+  const h = enhancer.handle
   const repoOf = (body, ws) => body.workspaces[ws].repos[0]
 
   await t.test('requests without the header are refused', async () => {
@@ -337,7 +337,7 @@ test('end to end: discovery, status, changes, commit, push, fetch, pull, state',
     const before = (await call(h, 'GET', '/status')).body
     const fetchedBefore = repoOf(before, 'w1').lastFetchAt
     await new Promise((resolve) => setTimeout(resolve, 5))
-    await organizer.fetchRound()
+    await enhancer.fetchRound()
     const res = await call(h, 'POST', '/refresh', {})
     const repo = repoOf(res.body, 'w1')
     assert.ok(repo.lastFetchAt > fetchedBefore)
@@ -450,7 +450,7 @@ test('end to end: discovery, status, changes, commit, push, fetch, pull, state',
     assert.equal(huge.status, 413)
   })
 
-  organizer.dispose()
+  enhancer.dispose()
 })
 
 test('apply() registers the route through a fake DSH context and cleans up', async () => {
@@ -489,11 +489,11 @@ test('apply() registers the route through a fake DSH context and cleans up', asy
       })
     },
   }
-  assert.equal(name, 'b-dsh-workspace-organizer')
+  assert.equal(name, 'b-dsh-workspace-enhancer')
   apply(ctx, { stateFile: join(root, 'apply-state.json') })
-  assert.deepEqual(rebuilt, ['@ml-hub476/b-dsh-workspace-organizer'])
+  assert.deepEqual(rebuilt, ['@ml-hub476/b-dsh-workspace-enhancer'])
   assert.equal(registered.kind, 'prefix')
-  assert.equal(registered.path, '/b-workspace-organizer')
+  assert.equal(registered.path, '/b-workspace-enhancer')
   const res = await call(registered.handler, 'GET', '/status')
   assert.equal(res.status, 200)
   assert.equal(res.body.fetchIntervalMinutes, 10)

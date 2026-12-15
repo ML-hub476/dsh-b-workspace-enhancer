@@ -23,7 +23,7 @@ import { BadgeBody, changeCount, repoDetailParts } from './ui.tsx'
 import { ComparePane, OpenInMenu } from './compare.tsx'
 
 export { PANEL_KIND }
-export const PANEL_ID = '@ml-hub476/b-dsh-workspace-organizer/git'
+export const PANEL_ID = '@ml-hub476/b-dsh-workspace-enhancer/git'
 
 /* ------------------------------------------------------------------ */
 /* Data: one session's repos, refreshed while visible                  */
@@ -78,20 +78,20 @@ function RepoSection({ repo, workspaceId, onChanged, onOpenFile }: {
   const canPush = !busy && repo.hasRemote && !repo.detached && (repo.upstream === null || repo.ahead > 0) && repo.state !== 'conflict'
   const busyText = pending !== undefined ? tr(`git.busy.${pending === 'refresh' ? 'fetch' : pending}`) : repo.busy !== null ? tr(`git.busy.${repo.busy}`) : checking ? tr('git.busy.fetch') : null
   return (
-    <section className="bwo-pRepo">
-      <div className="bwo-pRepoHead">
-        <div className="bwo-pRepoTitle">
-          <span className="bwo-pRepoName" title={repo.path}>{label}</span>
-          <span className="bwo-pBranch">{repo.detached ? t('panel.detached') : repo.branch ?? '—'}</span>
-          <span className={clsx('bwo-badge', 'bwo-badgeStatic')}><BadgeBody repos={[repo]} busy={busy} /></span>
+    <section className="bwe-pRepo">
+      <div className="bwe-pRepoHead">
+        <div className="bwe-pRepoTitle">
+          <span className="bwe-pRepoName" title={repo.path}>{label}</span>
+          <span className="bwe-pBranch">{repo.detached ? t('panel.detached') : repo.branch ?? '—'}</span>
+          <span className={clsx('bwe-badge', 'bwe-badgeStatic')}><BadgeBody repos={[repo]} busy={busy} /></span>
         </div>
-        <div className="bwo-pStatus">{busyText ?? repoDetailParts(repo).join(' · ')}</div>
-        <div className="bwo-pActions">
-          <button type="button" className="bwo-pBtn" disabled={!canPull} onClick={() => { void run('pull') }}>{t('git.update')}</button>
-          <button type="button" className="bwo-pBtn bwo-pBtnPrimary" disabled={!canCommit}
+        <div className="bwe-pStatus">{busyText ?? repoDetailParts(repo).join(' · ')}</div>
+        <div className="bwe-pActions">
+          <button type="button" className="bwe-pBtn" disabled={!canPull} onClick={() => { void run('pull') }}>{t('git.update')}</button>
+          <button type="button" className="bwe-pBtn bwe-pBtnPrimary" disabled={!canCommit}
             onClick={() => { dialog.set({ kind: 'commit', repo: repo.id, repoLabel: label }) }}>{t('git.commit')}</button>
-          <button type="button" className="bwo-pBtn" disabled={!canPush} onClick={() => { void run('push') }}>{t('git.push')}</button>
-          <button type="button" className="bwo-pBtn bwo-pBtnQuiet" disabled={busy}
+          <button type="button" className="bwe-pBtn" disabled={!canPush} onClick={() => { void run('push') }}>{t('git.push')}</button>
+          <button type="button" className="bwe-pBtn bwe-pBtnQuiet" disabled={busy}
             onClick={() => {
               setChecking(true)
               void gitActions.refresh(workspaceId, true).finally(() => { setChecking(false); onChanged() })
@@ -100,9 +100,9 @@ function RepoSection({ repo, workspaceId, onChanged, onOpenFile }: {
         </div>
       </div>
       <ComparePane repo={repo.id} signature={signature} onOpenFile={(relative) => { onOpenFile(`${repo.path}/${relative}`) }} />
-      <div className="bwo-pFoot">
+      <div className="bwe-pFoot">
         {repo.lastFetchAt === null ? t('git.neverChecked') : t('git.lastChecked', { when: relativeTime(repo.lastFetchAt) })}
-        {repo.remoteUrl !== null && <> · <span className="bwo-pRemote" title={repo.remoteUrl}>{repo.remoteUrl.replace(/^https?:\/\//, '').replace(/\.git$/, '')}</span></>}
+        {repo.remoteUrl !== null && <> · <span className="bwe-pRemote" title={repo.remoteUrl}>{repo.remoteUrl.replace(/^https?:\/\//, '').replace(/\.git$/, '')}</span></>}
       </div>
     </section>
   )
@@ -155,15 +155,15 @@ export function GitPanelBody(props: BodyProps): ReactNode {
     }
   }, [props.sessionId, cwd, panel.id, panel.isFloating, tab.actions])
 
-  if (cwd === undefined) return <div className="bwo-panel"><div className="bwo-pEmpty">{t('panel.noSession')}</div></div>
-  if (data.phase === 'loading' && data.payload === null) return <div className="bwo-panel"><div className="bwo-pEmpty">{t('panel.loading')}</div></div>
-  if (data.payload === null) return <div className="bwo-panel"><div className="bwo-pEmpty bwo-error">{data.error ?? t('git.state.error')}</div></div>
+  if (cwd === undefined) return <div className="bwe-panel"><div className="bwe-pEmpty">{t('panel.noSession')}</div></div>
+  if (data.phase === 'loading' && data.payload === null) return <div className="bwe-panel"><div className="bwe-pEmpty">{t('panel.loading')}</div></div>
+  if (data.payload === null) return <div className="bwe-panel"><div className="bwe-pEmpty bwe-error">{data.error ?? t('git.state.error')}</div></div>
   const payload = data.payload
   if (payload.repos.length === 0) {
     return (
-      <div className="bwo-panel">
-        <div className="bwo-pPath" title={cwd}>{cwd}</div>
-        <div className="bwo-pEmpty">{payload.workspaceId === null ? t('panel.outside') : t('panel.noRepo')}</div>
+      <div className="bwe-panel">
+        <div className="bwe-pPath" title={cwd}>{cwd}</div>
+        <div className="bwe-pEmpty">{payload.workspaceId === null ? t('panel.outside') : t('panel.noRepo')}</div>
       </div>
     )
   }
@@ -171,28 +171,28 @@ export function GitPanelBody(props: BodyProps): ReactNode {
   const ordered = [...payload.repos].sort((a, b) => Number(b.id === payload.focusRepo) - Number(a.id === payload.focusRepo))
   const selected = ordered.find(repo => repo.id === chosen) ?? ordered[0]!
   return (
-    <div className="bwo-panel">
+    <div className="bwe-panel">
       {pointed !== null && (
-        <div className="bwo-pointed" role="status">
+        <div className="bwe-pointed" role="status">
           <span>{t('panel.pointed', { name: pointed.label })}</span>
-          <button type="button" className="bwo-pBtn bwo-pBtnQuiet" onClick={() => { panelTarget.set(null) }}>{t('panel.backToSession')}</button>
+          <button type="button" className="bwe-pBtn bwe-pBtnQuiet" onClick={() => { panelTarget.set(null) }}>{t('panel.backToSession')}</button>
         </div>
       )}
-      <div className="bwo-pPath" title={cwd}>{payload.workspacePath ?? cwd}</div>
+      <div className="bwe-pPath" title={cwd}>{payload.workspacePath ?? cwd}</div>
       {ordered.length > 1 && (
-        <div className="bwo-pTabs" role="tablist" aria-label={t('panel.repos')}>
+        <div className="bwe-pTabs" role="tablist" aria-label={t('panel.repos')}>
           {ordered.map(repo => (
             <button
               key={repo.id}
               type="button"
               role="tab"
               aria-selected={repo.id === selected.id}
-              className={clsx('bwo-pTab', repo.id === selected.id && 'bwo-pTabOn')}
+              className={clsx('bwe-pTab', repo.id === selected.id && 'bwe-pTabOn')}
               title={repoDetailParts(repo).join(' · ')}
               onClick={() => { setChosen(repo.id) }}
             >
               <span>{repo.relative === '' ? repo.name : repo.relative}</span>
-              <span className="bwo-badge bwo-badgeStatic"><BadgeBody repos={[repo]} busy={false} /></span>
+              <span className="bwe-badge bwe-badgeStatic"><BadgeBody repos={[repo]} busy={false} /></span>
             </button>
           ))}
         </div>
@@ -243,7 +243,7 @@ export function SessionGitChip(props: ChipProps): ReactNode {
   return (
     <button
       type="button"
-      className="bwo-headerChip"
+      className="bwe-headerChip"
       title={`${tr('panel.title')}\n${status}`}
       aria-label={tr('panel.openAria', { status })}
       onClick={() => { openChangesPage() }}

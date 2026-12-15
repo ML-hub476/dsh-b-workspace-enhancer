@@ -1,5 +1,5 @@
 /**
- * Tests for the pure helpers behind the Git changes page (src/organizer/diff.ts).
+ * Tests for the pure helpers behind the Git changes page (src/enhancer/diff.ts).
  * Run: node test/logic.test.mjs
  */
 import test from 'node:test'
@@ -11,8 +11,8 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const result = await build({ entryPoints: [join(here, '../src/organizer/diff.ts')], bundle: true, write: false, format: 'esm', platform: 'node' })
-const file = join(mkdtempSync(join(tmpdir(), 'bwo-logic-')), 'diff.mjs')
+const result = await build({ entryPoints: [join(here, '../src/enhancer/diff.ts')], bundle: true, write: false, format: 'esm', platform: 'node' })
+const file = join(mkdtempSync(join(tmpdir(), 'bwe-logic-')), 'diff.mjs')
 writeFileSync(file, result.outputFiles[0].text)
 const { parseUnifiedDiff, markInline, toSplit, buildTree, flatten, firstChanged } = await import(pathToFileURL(file).href)
 
@@ -73,14 +73,14 @@ test('toSplit pairs removed and added lines', () => {
 const f = (path, side, status = 'M', added = 1, deleted = 0) => ({ path, side, status, uncommitted: false, added, deleted, binary: false })
 
 test('buildTree totals, orders, and flatten compresses single-folder chains', () => {
-  const tree = buildTree([f('src/organizer/a.ts', 'local', 'M', 5, 2), f('src/organizer/b.ts', 'online'), f('README.md', 'both'), f('docs/x.md', 'local', 'A')])
+  const tree = buildTree([f('src/enhancer/a.ts', 'local', 'M', 5, 2), f('src/enhancer/b.ts', 'online'), f('README.md', 'both'), f('docs/x.md', 'local', 'A')])
   assert.equal(tree.changed, 4)
   assert.deepEqual([tree.local, tree.online, tree.both], [2, 1, 1])
   assert.equal(tree.added, 8)
   assert.deepEqual(tree.children.map((c) => c.name), ['docs', 'src', 'README.md']) // folders first
   const rows = flatten(tree, () => true)
-  assert.deepEqual(rows.map((r) => [r.depth, r.label]), [[0, 'docs'], [1, 'x.md'], [0, 'src/organizer'], [1, 'a.ts'], [1, 'b.ts'], [0, 'README.md']])
-  assert.deepEqual(flatten(tree, () => false).map((r) => r.label), ['docs', 'src/organizer', 'README.md'])
+  assert.deepEqual(rows.map((r) => [r.depth, r.label]), [[0, 'docs'], [1, 'x.md'], [0, 'src/enhancer'], [1, 'a.ts'], [1, 'b.ts'], [0, 'README.md']])
+  assert.deepEqual(flatten(tree, () => false).map((r) => r.label), ['docs', 'src/enhancer', 'README.md'])
   assert.equal(firstChanged(tree).path, 'docs/x.md')
 })
 

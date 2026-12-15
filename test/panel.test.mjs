@@ -8,9 +8,9 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createOrganizer } from '../host/organizer.js'
+import { createEnhancer } from '../host/enhancer.js'
 
-const root = realpathSync(mkdtempSync(join(tmpdir(), 'bwo-panel-')))
+const root = realpathSync(mkdtempSync(join(tmpdir(), 'bwe-panel-')))
 process.env.GIT_CONFIG_GLOBAL = join(root, 'gitconfig')
 process.env.GIT_CONFIG_NOSYSTEM = '1'
 writeFileSync(process.env.GIT_CONFIG_GLOBAL, '[user]\n\tname = Test\n\temail = t@example.com\n[init]\n\tdefaultBranch = main\n')
@@ -26,7 +26,7 @@ git(repo, 'commit', '-qm', 'first')
 writeFileSync(join(repo, 'src', 'a.txt'), 'one\nTWO\n')
 writeFileSync(join(repo, 'new file.md'), 'hello\nworld\n')
 
-const organizer = createOrganizer({
+const enhancer = createEnhancer({
   config: { fetchIntervalMinutes: 0, stateFile: join(root, 'state.json') },
   listWorkspaces: () => [{ id: 'w1', path: ws }, { id: 'w2', path: join(root, 'other') }],
 })
@@ -39,7 +39,7 @@ function call(path) {
       writeHead(code, headers) { this.statusCode = code; Object.assign(this.headers, headers ?? {}) },
       end(text) { this.body = text ?? ''; resolve({ status: this.statusCode, json: JSON.parse(this.body) }) },
     }
-    void organizer.handle({ url: `/b-workspace-organizer${path}`, method: 'GET', headers: { 'x-b-workspace-organizer': '1' } }, response)
+    void enhancer.handle({ url: `/b-workspace-enhancer${path}`, method: 'GET', headers: { 'x-b-workspace-enhancer': '1' } }, response)
   })
 }
 
@@ -82,4 +82,4 @@ test('diff refuses paths that leave the repo', async () => {
   assert.equal(unknown.status, 400)
 })
 
-test.after(() => { organizer.dispose(); rmSync(root, { recursive: true, force: true }) })
+test.after(() => { enhancer.dispose(); rmSync(root, { recursive: true, force: true }) })

@@ -1,4 +1,4 @@
-# B-dsh Workspace Organizer
+# B-dsh Workspace Enhancer
 
 Keeps a long workspace list tidy and tells you which projects need a git action.
 
@@ -36,9 +36,9 @@ Add these under the plugin's `config:` in your profile patch:
 |---|---|---|
 | `fetchIntervalMinutes` | `10` | How often to ask the remote for news. `0` turns it off. |
 | `scanChildren` | `true` | Also look for repositories one folder below each workspace. |
-| `stateFile` | `~/.dsh/b-workspace-organizer/state.json` | Where the folder layout is saved. |
+| `stateFile` | `~/.dsh/b-workspace-enhancer/state.json` | Where the folder layout is saved. |
 
 ## Limits
 
-- The organized list is a copy of DeepSeek's own workspace list (version 0.2.2-rc.5). After a DSH update, the plugin may lag behind the built-in list until it is re-synced. If anything breaks, the built-in list shows instead.
+- The enhanced list is a copy of DeepSeek's own workspace list (version 0.2.2-rc.5). After a DSH update, the plugin may lag behind the built-in list until it is re-synced. If anything breaks, the built-in list shows instead.
 - Git uses your Mac's own git login (Keychain or `gh`). If git would need to ask for a password, the action fails with a message instead of waiting.

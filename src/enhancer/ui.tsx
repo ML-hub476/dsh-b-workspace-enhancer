@@ -1,10 +1,10 @@
 /**
- * Visible pieces the organizer adds on top of DSH's own Workspaces UI:
+ * Visible pieces the enhancer adds on top of DSH's own Workspaces UI:
  *  - GitBadge: the small status chip on a Workspace row (and a summary on a
  *    folder row); clicking it opens the Git menu;
  *  - FolderRow: one user folder in the tree;
  *  - SectionFoldButton: the arrow that folds the whole Workspaces section;
- *  - OrganizerDialogs: commit, folder name, delete and git-output dialogs,
+ *  - EnhancerDialogs: commit, folder name, delete and git-output dialogs,
  *    rendered once in the frame-wide `shell.overlay` layer.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -18,8 +18,8 @@ import { dialog, folders, git, gitActions, layout, useObservable, worstState } f
 import { notify, openChangesPage, runtime, tr, useTr } from './runtime.ts'
 import rowCss from '../browser/client/rows/Rows.module.css'
 
-export const GIT_TARGET = 'b-organizer-git'
-export const FOLDER_TARGET = 'b-organizer-folder'
+export const GIT_TARGET = 'b-enhancer-git'
+export const FOLDER_TARGET = 'b-enhancer-folder'
 
 /* ------------------------------------------------------------------ */
 /* Git status wording                                                  */
@@ -89,7 +89,7 @@ const Bang = () => (
   </svg>
 )
 const Spinner = () => (
-  <svg className="bwo-spin" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+  <svg className="bwe-spin" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
     <path d="M5 1 A4 4 0 1 1 1 5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
   </svg>
 )
@@ -102,27 +102,27 @@ const Ring = () => (
 export function BadgeBody({ repos, busy }: { repos: readonly RepoStatus[]; busy: boolean }) {
   const tokens = tokensOf(repos)
   const pieces: JSX.Element[] = []
-  if (busy) pieces.push(<span key="busy" className="bwo-token"><Spinner /></span>)
-  if (tokens.problem) pieces.push(<span key="problem" className="bwo-token"><Bang /></span>)
-  if (tokens.behind > 0) pieces.push(<span key="behind" className="bwo-token"><Arrow up={false} />{tokens.behind}</span>)
-  if (tokens.dirty > 0) pieces.push(<span key="dirty" className="bwo-token"><Pencil />{tokens.dirty}</span>)
-  if (tokens.ahead > 0) pieces.push(<span key="ahead" className="bwo-token"><Arrow up />{tokens.ahead}</span>)
-  else if (tokens.noUpstream) pieces.push(<span key="pub" className="bwo-token"><Arrow up /></span>)
-  if (pieces.length === 0) pieces.push(<span key="state" className="bwo-token">{tokens.local ? <Ring /> : <Check />}</span>)
+  if (busy) pieces.push(<span key="busy" className="bwe-token"><Spinner /></span>)
+  if (tokens.problem) pieces.push(<span key="problem" className="bwe-token"><Bang /></span>)
+  if (tokens.behind > 0) pieces.push(<span key="behind" className="bwe-token"><Arrow up={false} />{tokens.behind}</span>)
+  if (tokens.dirty > 0) pieces.push(<span key="dirty" className="bwe-token"><Pencil />{tokens.dirty}</span>)
+  if (tokens.ahead > 0) pieces.push(<span key="ahead" className="bwe-token"><Arrow up />{tokens.ahead}</span>)
+  else if (tokens.noUpstream) pieces.push(<span key="pub" className="bwe-token"><Arrow up /></span>)
+  if (pieces.length === 0) pieces.push(<span key="state" className="bwe-token">{tokens.local ? <Ring /> : <Check />}</span>)
   return <>{pieces}</>
 }
 
 const TONE: Record<GitState, string> = {
-  clean: 'bwo-tone-ok',
-  behind: 'bwo-tone-info',
-  ahead: 'bwo-tone-warn',
-  dirty: 'bwo-tone-warn',
-  diverged: 'bwo-tone-bad',
-  conflict: 'bwo-tone-bad',
-  'no-upstream': 'bwo-tone-warn',
-  'no-remote': 'bwo-tone-quiet',
-  error: 'bwo-tone-bad',
-  none: 'bwo-tone-quiet',
+  clean: 'bwe-tone-ok',
+  behind: 'bwe-tone-info',
+  ahead: 'bwe-tone-warn',
+  dirty: 'bwe-tone-warn',
+  diverged: 'bwe-tone-bad',
+  conflict: 'bwe-tone-bad',
+  'no-upstream': 'bwe-tone-warn',
+  'no-remote': 'bwe-tone-quiet',
+  error: 'bwe-tone-bad',
+  none: 'bwe-tone-quiet',
 }
 
 function openGitMenu(event: ReactMouseEvent<HTMLElement>, workspaceId: string, title: string): void {
@@ -150,7 +150,7 @@ export function GitBadge({ workspaceId, title }: { workspaceId: string | undefin
   return (
     <button
       type="button"
-      className={clsx('bwo-badge', TONE[state])}
+      className={clsx('bwe-badge', TONE[state])}
       title={`${status}\n${tr('git.badge.hint')}`}
       aria-label={tr('git.badge.aria', { name: title, status })}
       onClick={(event) => {
@@ -164,7 +164,7 @@ export function GitBadge({ workspaceId, title }: { workspaceId: string | undefin
       draggable={false}
     >
       <BadgeBody repos={entry.repos} busy={busy} />
-      {entry.repos.length > 1 && <span className="bwo-count">×{entry.repos.length}</span>}
+      {entry.repos.length > 1 && <span className="bwe-count">×{entry.repos.length}</span>}
     </button>
   )
 }
@@ -214,7 +214,7 @@ export function FolderRow(props: FolderRowProps) {
   }
   return (
     <div
-      className={clsx(rowCss.projectRow, 'bwo-folderRow', dropHover && 'bwo-dropTarget')}
+      className={clsx(rowCss.projectRow, 'bwe-folderRow', dropHover && 'bwe-dropTarget')}
       style={{ '--dsh-workspace-indent': `${depth * 12}px` } as CSSProperties}
       data-row-key={`folder:${folderId}`}
       role="treeitem"
@@ -226,18 +226,18 @@ export function FolderRow(props: FolderRowProps) {
       onDrop={onDrop}
       {...props.getTriggerProps(target)}
     >
-      <span className={clsx(rowCss.slot, rowCss.folder, 'bwo-folderIcon', props.containsCurrent && !expanded && rowCss.folderActive)}>
+      <span className={clsx(rowCss.slot, rowCss.folder, 'bwe-folderIcon', props.containsCurrent && !expanded && rowCss.folderActive)}>
         {expanded ? <IconFolderOpenRegular /> : <IconFolderCloseRegular />}
       </span>
       <span className={clsx(rowCss.slot, rowCss.chevron)}>
         <IconTriangleRightFillRegular className={clsx(rowCss.arrow, expanded && rowCss.arrowOpen)} />
       </span>
       <span className={rowCss.projectText}>
-        <span className={clsx(rowCss.title, 'bwo-folderTitle')}>{name}</span>
+        <span className={clsx(rowCss.title, 'bwe-folderTitle')}>{name}</span>
       </span>
-      {!expanded && workspaceIds.length > 0 && <span className="bwo-folderCount">{workspaceIds.length}</span>}
+      {!expanded && workspaceIds.length > 0 && <span className="bwe-folderCount">{workspaceIds.length}</span>}
       {repos.length > 0 && !expanded && (
-        <span className={clsx('bwo-badge', 'bwo-badgeStatic', TONE[worstState(repos.map(r => r.state))])} aria-hidden="true">
+        <span className={clsx('bwe-badge', 'bwe-badgeStatic', TONE[worstState(repos.map(r => r.state))])} aria-hidden="true">
           <BadgeBody repos={repos} busy={false} />
         </span>
       )}
@@ -258,12 +258,12 @@ export function SectionFoldButton({ label, labelClassName }: { label: string; la
   return (
     <button
       type="button"
-      className={clsx(labelClassName, 'bwo-sectionFold')}
+      className={clsx(labelClassName, 'bwe-sectionFold')}
       aria-expanded={!collapsed}
       title={collapsed ? t('section.unfold') : t('section.fold')}
       onClick={() => { folders.setSectionCollapsed(!collapsed) }}
     >
-      <IconTriangleRightFillRegular className={clsx('bwo-sectionArrow', !collapsed && 'bwo-sectionArrowOpen')} />
+      <IconTriangleRightFillRegular className={clsx('bwe-sectionArrow', !collapsed && 'bwe-sectionArrowOpen')} />
       <span>{label}</span>
     </button>
   )
@@ -306,7 +306,7 @@ function FolderNameDialog({ mode, folderId, parentId, placeWorkspaceId }: {
       )}
     >
       <input
-        className="bwo-input"
+        className="bwe-input"
         value={draft}
         maxLength={80}
         placeholder={t('folder.dialog.placeholder')}
@@ -343,7 +343,7 @@ function FolderDeleteDialog({ folderId }: { folderId: string }) {
       footer={(
         <>
           <Button variant="outline" onClick={close}>{t('cancel')}</Button>
-          <Button variant="outline" className="bwo-danger" onClick={() => { folders.remove(folderId); close() }}>
+          <Button variant="outline" className="bwe-danger" onClick={() => { folders.remove(folderId); close() }}>
             {t('folder.dialog.delete')}
           </Button>
         </>
@@ -407,23 +407,23 @@ function CommitDialog({ repo, repoLabel, pushAfter }: { repo: string; repoLabel:
         </>
       )}
     >
-      <div className="bwo-commit">
-        {loadError !== null && <div className="bwo-error" role="alert">{loadError}</div>}
-        {files === null && loadError === null && <div className="bwo-muted">{t('commit.loading')}</div>}
-        {files !== null && files.length === 0 && <div className="bwo-muted">{t('commit.none')}</div>}
+      <div className="bwe-commit">
+        {loadError !== null && <div className="bwe-error" role="alert">{loadError}</div>}
+        {files === null && loadError === null && <div className="bwe-muted">{t('commit.loading')}</div>}
+        {files !== null && files.length === 0 && <div className="bwe-muted">{t('commit.none')}</div>}
         {files !== null && files.length > 0 && (
-          <ul className="bwo-files">
+          <ul className="bwe-files">
             {files.slice(0, FILE_LIMIT).map(file => (
-              <li key={file.path} className="bwo-file">
-                <span className={clsx('bwo-fileKind', `bwo-kind-${file.kind}`)}>{file.kind[0]!.toUpperCase()}</span>
-                <span className="bwo-filePath" title={file.path}>{file.path}</span>
+              <li key={file.path} className="bwe-file">
+                <span className={clsx('bwe-fileKind', `bwe-kind-${file.kind}`)}>{file.kind[0]!.toUpperCase()}</span>
+                <span className="bwe-filePath" title={file.path}>{file.path}</span>
               </li>
             ))}
-            {files.length > FILE_LIMIT && <li className="bwo-muted">{t('commit.more', { n: files.length - FILE_LIMIT })}</li>}
+            {files.length > FILE_LIMIT && <li className="bwe-muted">{t('commit.more', { n: files.length - FILE_LIMIT })}</li>}
           </ul>
         )}
         <textarea
-          className="bwo-input bwo-textarea"
+          className="bwe-input bwe-textarea"
           value={message}
           rows={3}
           maxLength={5000}
@@ -455,13 +455,13 @@ function OutputDialog({ title, output }: { title: string; output: string }) {
       title={title}
       footer={<Button variant="primary" onClick={close}>{t('close')}</Button>}
     >
-      <pre className="bwo-output">{output}</pre>
+      <pre className="bwe-output">{output}</pre>
     </Modal>
   )
 }
 
 /** Rendered once in `shell.overlay`; shows whichever dialog was requested. */
-export function OrganizerDialogs() {
+export function EnhancerDialogs() {
   const request = useObservable(dialog)
   if (request === null) return null
   switch (request.kind) {

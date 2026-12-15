@@ -18,8 +18,8 @@ import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 
 const root = dirname(fileURLToPath(import.meta.url))
-const PACKAGE = '@ml-hub476/b-dsh-workspace-organizer'
-const PLACEHOLDER = '"__BWO_CSS_PLACEHOLDER__"'
+const PACKAGE = '@ml-hub476/b-dsh-workspace-enhancer'
+const PLACEHOLDER = '"__BWE_CSS_PLACEHOLDER__"'
 
 /** Modules DSH provides at runtime through the loader's `require`. */
 const EXTERNAL = [
@@ -48,7 +48,7 @@ const options = {
   external: EXTERNAL,
   alias: ALIAS,
   loader: { '.module.css': 'local-css', '.css': 'css' },
-  define: { __BWO_CSS__: PLACEHOLDER },
+  define: { __BWE_CSS__: PLACEHOLDER },
   legalComments: 'inline',
   logLevel: 'warning',
   charset: 'utf8',
@@ -58,7 +58,7 @@ async function assemble(result) {
   const js = result.outputFiles.find(file => file.path.endsWith('.js'))
   const css = result.outputFiles.find(file => file.path.endsWith('.css'))
   if (js === undefined) throw new Error('esbuild produced no JavaScript')
-  const ownCss = await readFile(join(root, 'src/organizer/organizer.css'), 'utf8')
+  const ownCss = await readFile(join(root, 'src/enhancer/enhancer.css'), 'utf8')
   const allCss = `${css?.text ?? ''}\n${ownCss}`
   let code = js.text
   if (!code.includes(PLACEHOLDER)) throw new Error('CSS placeholder missing from the bundle')

@@ -2,7 +2,7 @@
 import fs from 'node:fs'
 import vm from 'node:vm'
 
-const PACKAGE = '@ml-hub476/b-dsh-workspace-organizer'
+const PACKAGE = '@ml-hub476/b-dsh-workspace-enhancer'
 const artifact = fs.readFileSync(new URL('./client.js', import.meta.url), 'utf8')
 
 const stub = function Stub() { return null }

@@ -1,8 +1,8 @@
 {
-  "name": "@ml-hub476/b-dsh-workspace-organizer",
-  "version": "0.4.0",
+  "name": "@ml-hub476/b-dsh-workspace-enhancer",
+  "version": "0.5.0",
   "private": false,
-  "description": "B-dsh Workspace Organizer — git on top of DSH's own Workspaces list: status, Update / Commit / Push per workspace, a Git-changes right-sidebar page comparing this computer with GitHub's main, and a git status chip in the session header.",
+  "description": "B-dsh Workspace Enhancer \u2014 git on top of DSH's own Workspaces list: status, Update / Commit / Push per workspace, a Git-changes right-sidebar page comparing this computer with GitHub's main, and a git status chip in the session header.",
   "type": "module",
   "main": "./index.js",
   "exports": {
@@ -40,7 +40,7 @@
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
-    "test": "node test/host.test.mjs && node test/panel.test.mjs && node test/compare.test.mjs && node test/logic.test.mjs"
+    "test": "node test/host.test.mjs && node test/panel.test.mjs && node test/compare.test.mjs && node test/logic.test.mjs && node test/migrate.test.mjs"
   },
   "dsh": {
     "bundle": {
@@ -67,11 +67,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ML-hub476/dsh-b-workspace-organizer.git"
+    "url": "git+https://github.com/ML-hub476/dsh-b-workspace-enhancer.git"
   },
-  "homepage": "https://github.com/ML-hub476/dsh-b-workspace-organizer",
+  "homepage": "https://github.com/ML-hub476/dsh-b-workspace-enhancer",
   "bugs": {
-    "url": "https://github.com/ML-hub476/dsh-b-workspace-organizer/issues"
+    "url": "https://github.com/ML-hub476/dsh-b-workspace-enhancer/issues"
   },
   "dependencies": {
     "fuzzysort": "^4.0.2"

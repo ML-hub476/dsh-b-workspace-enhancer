@@ -1,5 +1,5 @@
 /**
- * The organizer's own state, kept outside the shipped workspace store:
+ * The enhancer's own state, kept outside the shipped workspace store:
  *  - folders and which Workspace sits in which folder (saved on the Host, so
  *    every browser window sees the same layout; cached in localStorage so the
  *    first paint does not wait for the network);
@@ -11,7 +11,7 @@
  * `useSyncExternalStore`, so a change re-renders only what reads it.
  */
 import { useSyncExternalStore } from 'react'
-import { api, type Folder, type OrganizerState, type RepoStatus, type StatusPayload, type WorkspaceGit } from './api.ts'
+import { api, type Folder, type EnhancerState, type RepoStatus, type StatusPayload, type WorkspaceGit } from './api.ts'
 
 /* ------------------------------------------------------------------ */
 /* A minimal observable                                                */
@@ -48,12 +48,14 @@ export function useObservable<T>(source: Observable<T>): T {
 /* Folder layout                                                       */
 /* ------------------------------------------------------------------ */
 
-const CACHE_KEY = 'b-dsh-workspace-organizer.state.v1'
-const EMPTY: OrganizerState = { version: 1, folders: [], placement: {}, folderExpanded: {}, sectionCollapsed: false }
+const CACHE_KEY = 'b-dsh-workspace-enhancer.state.v1'
+/** The key used before the plugin was renamed from "Workspace Organizer"; read only when the new one is empty. */
+const LEGACY_CACHE_KEY = 'b-dsh-workspace-organizer.state.v1'
+const EMPTY: EnhancerState = { version: 1, folders: [], placement: {}, folderExpanded: {}, sectionCollapsed: false }
 
-function sanitize(raw: unknown): OrganizerState {
+function sanitize(raw: unknown): EnhancerState {
   if (typeof raw !== 'object' || raw === null) return EMPTY
-  const input = raw as Partial<OrganizerState>
+  const input = raw as Partial<EnhancerState>
   const folders = Array.isArray(input.folders)
     ? input.folders.filter((f): f is Folder => typeof f === 'object' && f !== null
       && typeof f.id === 'string' && typeof f.name === 'string'
@@ -77,22 +79,22 @@ function sanitize(raw: unknown): OrganizerState {
   return { version: 1, folders: repaired, placement, folderExpanded, sectionCollapsed: input.sectionCollapsed === true }
 }
 
-function readCache(): OrganizerState {
+function readCache(): EnhancerState {
   try {
-    const raw = globalThis.localStorage?.getItem(CACHE_KEY)
+    const raw = (globalThis.localStorage?.getItem(CACHE_KEY) ?? globalThis.localStorage?.getItem(LEGACY_CACHE_KEY))
     return raw == null ? EMPTY : sanitize(JSON.parse(raw))
   } catch {
     return EMPTY
   }
 }
 
-export const layout = observable<OrganizerState>(readCache())
+export const layout = observable<EnhancerState>(readCache())
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined
 let hostAvailable = true
 
 /** Replace the layout, cache it, and save it on the Host shortly after. */
-function commit(next: OrganizerState): void {
+function commit(next: EnhancerState): void {
   const clean = sanitize(next)
   layout.set(clean)
   try { globalThis.localStorage?.setItem(CACHE_KEY, JSON.stringify(clean)) } catch { /* storage full or blocked */ }
@@ -101,7 +103,7 @@ function commit(next: OrganizerState): void {
   saveTimer = setTimeout(() => {
     saveTimer = undefined
     api.writeState(layout.get()).catch((error: unknown) => {
-      console.warn('[b-dsh-workspace-organizer] could not save the folder layout on the Host', error)
+      console.warn('[b-dsh-workspace-enhancer] could not save the folder layout on the Host', error)
     })
   }, 400)
 }
@@ -116,7 +118,7 @@ export async function loadLayout(): Promise<void> {
     hostAvailable = true
   } catch (error) {
     hostAvailable = false
-    console.warn('[b-dsh-workspace-organizer] Host layout unavailable; using this browser\'s copy', error)
+    console.warn('[b-dsh-workspace-enhancer] Host layout unavailable; using this browser\'s copy', error)
   }
 }
 
@@ -132,7 +134,7 @@ function newId(): string {
 }
 
 /** All folder ids below `id` (not including it). */
-export function descendantsOf(state: OrganizerState, id: string): Set<string> {
+export function descendantsOf(state: EnhancerState, id: string): Set<string> {
   const out = new Set<string>()
   const walk = (parent: string): void => {
     for (const folder of state.folders) {
@@ -147,14 +149,14 @@ export function descendantsOf(state: OrganizerState, id: string): Set<string> {
 }
 
 /** Folders under one parent, in display order. */
-export function childFolders(state: OrganizerState, parentId: string | null): Folder[] {
+export function childFolders(state: EnhancerState, parentId: string | null): Folder[] {
   return state.folders
     .filter(folder => folder.parentId === parentId)
     .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
 }
 
 /** "Research / Protein design" style label for menus. */
-export function folderPath(state: OrganizerState, id: string): string {
+export function folderPath(state: EnhancerState, id: string): string {
   const names: string[] = []
   const byId = new Map(state.folders.map(f => [f.id, f]))
   for (let folder = byId.get(id); folder !== undefined; folder = folder.parentId === null ? undefined : byId.get(folder.parentId)) {
@@ -305,7 +307,7 @@ export async function pollStatus(): Promise<void> {
   } catch (error) {
     if (controller.signal.aborted) return
     if (git.get().phase !== 'ready') git.set({ ...git.get(), phase: 'unavailable' })
-    console.warn('[b-dsh-workspace-organizer] git status unavailable', error)
+    console.warn('[b-dsh-workspace-enhancer] git status unavailable', error)
   }
 }
 
@@ -348,7 +350,7 @@ export const gitActions = {
     try {
       applyStatus(await api.refresh(workspaceId, fetchRemote))
     } catch (error) {
-      console.warn('[b-dsh-workspace-organizer] refresh failed', error)
+      console.warn('[b-dsh-workspace-enhancer] refresh failed', error)
     }
   },
 }

@@ -26,9 +26,9 @@ import { notify, relativeTime, tr, useTr } from './runtime.ts'
 
 /** Open/closed state of a foldable section, remembered between visits. */
 function useFold(name: string): [boolean, () => void] {
-  const key = `b-dsh-workspace-organizer.fold.${name}`
+  const key = `b-dsh-workspace-enhancer.fold.${name}`
   const [open, setOpen] = useState(() => {
-    try { return window.localStorage.getItem(key) !== 'closed' } catch { return true }
+    try { return (window.localStorage.getItem(key) ?? window.localStorage.getItem(key.replace('enhancer', 'organizer'))) !== 'closed' } catch { return true }
   })
   const toggle = useCallback(() => {
     setOpen(current => {
@@ -47,7 +47,7 @@ function Segmented<T extends string>({ value, options, onChange, label }: {
   value: T; options: ReadonlyArray<{ id: T; label: string; title?: string }>; onChange: (id: T) => void; label: string
 }) {
   return (
-    <div className="bwo-seg" role="radiogroup" aria-label={label}>
+    <div className="bwe-seg" role="radiogroup" aria-label={label}>
       {options.map(option => (
         <button
           key={option.id}
@@ -55,7 +55,7 @@ function Segmented<T extends string>({ value, options, onChange, label }: {
           role="radio"
           aria-checked={option.id === value}
           title={option.title}
-          className={clsx('bwo-segBtn', option.id === value && 'bwo-segOn')}
+          className={clsx('bwe-segBtn', option.id === value && 'bwe-segOn')}
           onClick={() => { onChange(option.id) }}
         >{option.label}</button>
       ))}
@@ -67,7 +67,7 @@ function Segmented<T extends string>({ value, options, onChange, label }: {
 function SideTag({ side, short }: { side: 'online' | 'local'; short?: boolean }) {
   const t = useTr()
   return (
-    <span className={clsx('bwo-sideTag', side === 'online' ? 'bwo-sideOnline' : 'bwo-sideLocal')}>
+    <span className={clsx('bwe-sideTag', side === 'online' ? 'bwe-sideOnline' : 'bwe-sideLocal')}>
       {side === 'online' ? t(short ? 'cmp.github.short' : 'cmp.github') : t(short ? 'cmp.local.short' : 'cmp.local')}
     </span>
   )
@@ -107,10 +107,10 @@ export function OpenInMenu({ repo, file, dir, compact, label }: { repo: string; 
   }
   const heading = file === undefined || dir === true ? t('cmp.openFolder') : t('cmp.openFile')
   return (
-    <span className="bwo-openIn" ref={box}>
+    <span className="bwe-openIn" ref={box}>
       <button
         type="button"
-        className={clsx(compact ? 'bwo-pIcon' : 'bwo-pBtn')}
+        className={clsx(compact ? 'bwe-pIcon' : 'bwe-pBtn')}
         aria-haspopup="menu"
         aria-expanded={open}
         title={heading}
@@ -127,11 +127,11 @@ export function OpenInMenu({ repo, file, dir, compact, label }: { repo: string; 
           : <>{label ?? t('cmp.openIn')} ▾</>}
       </button>
       {open && (
-        <div className="bwo-menu" role="menu" aria-label={heading} style={pos === null ? undefined : { top: pos.top, right: pos.right }}>
-          <div className="bwo-menuHead">{heading}</div>
-          {apps.length === 0 && <div className="bwo-menuHead">…</div>}
+        <div className="bwe-menu" role="menu" aria-label={heading} style={pos === null ? undefined : { top: pos.top, right: pos.right }}>
+          <div className="bwe-menuHead">{heading}</div>
+          {apps.length === 0 && <div className="bwe-menuHead">…</div>}
           {apps.map(app => (
-            <button key={app.id} type="button" role="menuitem" className="bwo-menuItem" onClick={(event) => { event.stopPropagation(); run(app) }}>
+            <button key={app.id} type="button" role="menuitem" className="bwe-menuItem" onClick={(event) => { event.stopPropagation(); run(app) }}>
               {app.id === 'finder' && file !== undefined && dir !== true ? t('cmp.reveal', { app: app.label }) : t('cmp.openWith', { app: app.label })}
             </button>
           ))}
@@ -155,24 +155,24 @@ export function CompareBanner({ data, uncommitted }: { data: ComparePayload; unc
   const t = useTr()
   const online = data.base === 'online'
   return (
-    <div className="bwo-banner">
-      <div className="bwo-bannerRow bwo-bannerOnline">
-        <span className="bwo-bannerWho">{online ? t('cmp.github') : t('cmp.lastCommit')}</span>
-        <span className="bwo-bannerRef" title={data.ref ?? ''}>{data.ref}</span>
-        <span className="bwo-bannerInfo" title={commitLine(online ? data.online : data.local)}>{commitLine(online ? data.online : data.local)}</span>
+    <div className="bwe-banner">
+      <div className="bwe-bannerRow bwe-bannerOnline">
+        <span className="bwe-bannerWho">{online ? t('cmp.github') : t('cmp.lastCommit')}</span>
+        <span className="bwe-bannerRef" title={data.ref ?? ''}>{data.ref}</span>
+        <span className="bwe-bannerInfo" title={commitLine(online ? data.online : data.local)}>{commitLine(online ? data.online : data.local)}</span>
       </div>
-      <div className="bwo-bannerRow bwo-bannerLocal">
-        <span className="bwo-bannerWho">{t('cmp.local')}</span>
-        <span className="bwo-bannerRef" title={data.branch ?? ''}>{data.branch ?? t('panel.detached')}</span>
-        <span className="bwo-bannerInfo">
+      <div className="bwe-bannerRow bwe-bannerLocal">
+        <span className="bwe-bannerWho">{t('cmp.local')}</span>
+        <span className="bwe-bannerRef" title={data.branch ?? ''}>{data.branch ?? t('panel.detached')}</span>
+        <span className="bwe-bannerInfo">
           {online ? commitLine(data.local) : ''}
-          {uncommitted > 0 && <span className="bwo-bannerDirty">{online ? ' · ' : ''}{t('cmp.uncommitted', { n: uncommitted })}</span>}
+          {uncommitted > 0 && <span className="bwe-bannerDirty">{online ? ' · ' : ''}{t('cmp.uncommitted', { n: uncommitted })}</span>}
         </span>
       </div>
       {online && (data.ahead > 0 || data.behind > 0) && (
-        <div className="bwo-bannerCounts">
-          {data.ahead > 0 && <span className="bwo-sideLocalText">↑ {t('cmp.toPush', { n: data.ahead })}</span>}
-          {data.behind > 0 && <span className="bwo-sideOnlineText">↓ {t('cmp.toUpdate', { n: data.behind })}</span>}
+        <div className="bwe-bannerCounts">
+          {data.ahead > 0 && <span className="bwe-sideLocalText">↑ {t('cmp.toPush', { n: data.ahead })}</span>}
+          {data.behind > 0 && <span className="bwe-sideOnlineText">↓ {t('cmp.toUpdate', { n: data.behind })}</span>}
         </div>
       )}
     </div>
@@ -189,7 +189,7 @@ function Marked({ row }: { row: LineRow }) {
   return (
     <>
       {row.text.slice(0, from)}
-      <mark className={row.kind === 'add' ? 'bwo-markAdd' : 'bwo-markDel'}>{row.text.slice(from, to)}</mark>
+      <mark className={row.kind === 'add' ? 'bwe-markAdd' : 'bwe-markDel'}>{row.text.slice(from, to)}</mark>
       {row.text.slice(to)}
     </>
   )
@@ -199,18 +199,18 @@ export function DiffTable({ diff, split }: { diff: string; split: boolean }) {
   const t = useTr()
   const rows = useMemo(() => markInline(parseUnifiedDiff(diff)), [diff])
   const pairs = useMemo(() => (split ? toSplit(rows) : []), [rows, split])
-  if (rows.length === 0) return <div className="bwo-diffNote">{t('panel.noDiff')}</div>
+  if (rows.length === 0) return <div className="bwe-diffNote">{t('panel.noDiff')}</div>
   if (split) {
     return (
-      <div className="bwo-dTable bwo-dSplit" role="region" aria-label={t('cmp.diffAria')}>
+      <div className="bwe-dTable bwe-dSplit" role="region" aria-label={t('cmp.diffAria')}>
         {pairs.map((pair, index) => pair.kind === 'hunk'
-          ? <div key={index} className="bwo-dHunk"><span>⋯ {pair.text}</span></div>
+          ? <div key={index} className="bwe-dHunk"><span>⋯ {pair.text}</span></div>
           : (
-            <div key={index} className="bwo-dPair">
+            <div key={index} className="bwe-dPair">
               {[pair.left, pair.right].map((row, side) => (
-                <div key={side} className={clsx('bwo-dHalf', row === null ? 'bwo-dEmpty' : row.kind === 'add' ? 'bwo-dAdd' : row.kind === 'del' ? 'bwo-dDel' : undefined)}>
-                  <span className="bwo-dNo">{row === null ? '' : (side === 0 ? row.oldNo : row.newNo) ?? ''}</span>
-                  <span className="bwo-dText">{row === null ? '' : <Marked row={row} />}</span>
+                <div key={side} className={clsx('bwe-dHalf', row === null ? 'bwe-dEmpty' : row.kind === 'add' ? 'bwe-dAdd' : row.kind === 'del' ? 'bwe-dDel' : undefined)}>
+                  <span className="bwe-dNo">{row === null ? '' : (side === 0 ? row.oldNo : row.newNo) ?? ''}</span>
+                  <span className="bwe-dText">{row === null ? '' : <Marked row={row} />}</span>
                 </div>
               ))}
             </div>
@@ -219,15 +219,15 @@ export function DiffTable({ diff, split }: { diff: string; split: boolean }) {
     )
   }
   return (
-    <div className="bwo-dTable" role="region" aria-label={t('cmp.diffAria')}>
+    <div className="bwe-dTable" role="region" aria-label={t('cmp.diffAria')}>
       {rows.map((row, index) => row.kind === 'hunk'
-        ? <div key={index} className="bwo-dHunk"><span>⋯ {row.text}</span></div>
+        ? <div key={index} className="bwe-dHunk"><span>⋯ {row.text}</span></div>
         : (
-          <div key={index} className={clsx('bwo-dRow', row.kind === 'add' && 'bwo-dAdd', row.kind === 'del' && 'bwo-dDel')}>
-            <span className="bwo-dNo">{row.oldNo ?? ''}</span>
-            <span className="bwo-dNo">{row.newNo ?? ''}</span>
-            <span className="bwo-dSign">{row.kind === 'add' ? '+' : row.kind === 'del' ? '−' : ' '}</span>
-            <span className="bwo-dText"><Marked row={row} /></span>
+          <div key={index} className={clsx('bwe-dRow', row.kind === 'add' && 'bwe-dAdd', row.kind === 'del' && 'bwe-dDel')}>
+            <span className="bwe-dNo">{row.oldNo ?? ''}</span>
+            <span className="bwe-dNo">{row.newNo ?? ''}</span>
+            <span className="bwe-dSign">{row.kind === 'add' ? '+' : row.kind === 'del' ? '−' : ' '}</span>
+            <span className="bwe-dText"><Marked row={row} /></span>
           </div>
         ))}
     </div>
@@ -256,19 +256,19 @@ function useAsync<T>(load: (signal: AbortSignal) => Promise<T>, deps: readonly u
 function FileText({ repo, file, at }: { repo: string; file: string; at: 'local' | 'online' }) {
   const t = useTr()
   const { value, error } = useAsync<FilePayload>(signal => api.file(repo, file, at, signal), [repo, file, at])
-  if (error !== null) return <div className="bwo-diffNote bwo-error">{error}</div>
-  if (value === null) return <div className="bwo-diffNote">{t('panel.diffLoading')}</div>
-  if (!value.exists) return <div className="bwo-diffNote">{at === 'online' ? t('cmp.notOnGithub') : t('cmp.notHere')}</div>
-  if (value.binary) return <div className="bwo-diffNote">{t('panel.binary')}</div>
-  if (value.truncated) return <div className="bwo-diffNote">{t('panel.tooBig')}</div>
+  if (error !== null) return <div className="bwe-diffNote bwe-error">{error}</div>
+  if (value === null) return <div className="bwe-diffNote">{t('panel.diffLoading')}</div>
+  if (!value.exists) return <div className="bwe-diffNote">{at === 'online' ? t('cmp.notOnGithub') : t('cmp.notHere')}</div>
+  if (value.binary) return <div className="bwe-diffNote">{t('panel.binary')}</div>
+  if (value.truncated) return <div className="bwe-diffNote">{t('panel.tooBig')}</div>
   const lines = value.content.split('\n')
   if (lines[lines.length - 1] === '') lines.pop()
   return (
-    <div className="bwo-dTable" role="region" aria-label={t(at === 'online' ? 'cmp.githubFileAria' : 'cmp.localFileAria', { name: file })}>
+    <div className="bwe-dTable" role="region" aria-label={t(at === 'online' ? 'cmp.githubFileAria' : 'cmp.localFileAria', { name: file })}>
       {lines.map((line, index) => (
-        <div key={index} className="bwo-dRow">
-          <span className="bwo-dNo">{index + 1}</span>
-          <span className="bwo-dText">{line === '' ? ' ' : line}</span>
+        <div key={index} className="bwe-dRow">
+          <span className="bwe-dNo">{index + 1}</span>
+          <span className="bwe-dText">{line === '' ? ' ' : line}</span>
         </div>
       ))}
     </div>
@@ -301,17 +301,17 @@ function FileInspector({ repo, base, path, file, data, onOpenFile, open, onToggl
   if (base === 'online') modes.push({ id: 'online', label: t('cmp.github.short'), title: t('cmp.view.githubTip') })
   const name = path.slice(path.lastIndexOf('/') + 1)
   return (
-    <section className="bwo-inspect" aria-label={t('panel.diffOf', { name: path })}>
-      <div className="bwo-inspectHead">
-        <button type="button" className="bwo-inspectToggle" aria-expanded={open} title={open ? t('cmp.fold.hideViewer') : t('cmp.fold.showViewer')} onClick={onToggle}>
+    <section className="bwe-inspect" aria-label={t('panel.diffOf', { name: path })}>
+      <div className="bwe-inspectHead">
+        <button type="button" className="bwe-inspectToggle" aria-expanded={open} title={open ? t('cmp.fold.hideViewer') : t('cmp.fold.showViewer')} onClick={onToggle}>
           <Chevron open={open} />
-          <span className="bwo-inspectName" title={path}>{name}</span>
-          {!changed && <span className="bwo-foldHint">{t('cmp.unchanged')}</span>}
-          {!open && <span className="bwo-foldHint">{t('cmp.fold.folded')}</span>}
+          <span className="bwe-inspectName" title={path}>{name}</span>
+          {!changed && <span className="bwe-foldHint">{t('cmp.unchanged')}</span>}
+          {!open && <span className="bwe-foldHint">{t('cmp.fold.folded')}</span>}
         </button>
-        <span className="bwo-inspectBtns">
+        <span className="bwe-inspectBtns">
           {file?.status !== 'D' && !incoming && (
-            <button type="button" className="bwo-pIcon" title={t('panel.openFile')} aria-label={t('panel.openFileNamed', { name })} onClick={() => { onOpenFile(path) }}>
+            <button type="button" className="bwe-pIcon" title={t('panel.openFile')} aria-label={t('panel.openFileNamed', { name })} onClick={() => { onOpenFile(path) }}>
               <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5 h6 l4 4 V13 a.5 .5 0 0 1-.5.5 h-9.5 a.5 .5 0 0 1-.5-.5 Z M9 2.5 V6.5 H13" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" /></svg>
             </button>
           )}
@@ -320,38 +320,38 @@ function FileInspector({ repo, base, path, file, data, onOpenFile, open, onToggl
       </div>
       {open && (
         <>
-      <div className="bwo-inspectBar">
+      <div className="bwe-inspectBar">
         <Segmented value={mode} options={modes} onChange={setMode} label={t('cmp.viewAs')} />
         {mode === 'changes' && changed && (
           <>
             <Segmented value={split ? 'split' : 'unified'} onChange={(id) => { setSplit(id === 'split') }} label={t('cmp.layout')}
               options={[{ id: 'unified', label: t('cmp.unified') }, { id: 'split', label: t('cmp.split') }]} />
-            <label className="bwo-check"><input type="checkbox" checked={full} onChange={(event) => { setFull(event.target.checked) }} />{t('cmp.fullFile')}</label>
+            <label className="bwe-check"><input type="checkbox" checked={full} onChange={(event) => { setFull(event.target.checked) }} />{t('cmp.fullFile')}</label>
           </>
         )}
       </div>
       {mode === 'changes' && changed && (
         <>
-          <div className="bwo-legend" aria-label={t('cmp.legendAria')}>
-            <span className="bwo-legendOld"><b>−</b> {t('cmp.old')}: {oldLabel}</span>
-            <span className="bwo-legendNew"><b>+</b> {t('cmp.new')}: {newLabel}</span>
+          <div className="bwe-legend" aria-label={t('cmp.legendAria')}>
+            <span className="bwe-legendOld"><b>−</b> {t('cmp.old')}: {oldLabel}</span>
+            <span className="bwe-legendNew"><b>+</b> {t('cmp.new')}: {newLabel}</span>
           </div>
-          {incoming && <div className="bwo-note bwo-noteOnline">{t('cmp.incomingNote')}</div>}
-          {!incoming && file?.side === 'both' && base === 'online' && <div className="bwo-note">{t('cmp.bothNote')}</div>}
+          {incoming && <div className="bwe-note bwe-noteOnline">{t('cmp.incomingNote')}</div>}
+          {!incoming && file?.side === 'both' && base === 'online' && <div className="bwe-note">{t('cmp.bothNote')}</div>}
           {diff.error !== null
-            ? <div className="bwo-diffNote bwo-error">{diff.error}</div>
+            ? <div className="bwe-diffNote bwe-error">{diff.error}</div>
             : diff.value === null
-              ? <div className="bwo-diffNote">{t('panel.diffLoading')}</div>
+              ? <div className="bwe-diffNote">{t('panel.diffLoading')}</div>
               : diff.value.binary
-                ? <div className="bwo-diffNote">{t('panel.binary')}</div>
+                ? <div className="bwe-diffNote">{t('panel.binary')}</div>
                 : diff.value.diff === ''
-                  ? <div className="bwo-diffNote">{diff.value.truncated ? t('panel.tooBig') : t('panel.noDiff')}</div>
-                  : <><DiffTable diff={diff.value.diff} split={split} />{diff.value.truncated && <div className="bwo-diffNote">{t('panel.truncated')}</div>}</>}
+                  ? <div className="bwe-diffNote">{diff.value.truncated ? t('panel.tooBig') : t('panel.noDiff')}</div>
+                  : <><DiffTable diff={diff.value.diff} split={split} />{diff.value.truncated && <div className="bwe-diffNote">{t('panel.truncated')}</div>}</>}
         </>
       )}
       {mode !== 'changes' && (
         <>
-          <div className={clsx('bwo-viewing', mode === 'online' ? 'bwo-viewingOnline' : 'bwo-viewingLocal')} role="status">
+          <div className={clsx('bwe-viewing', mode === 'online' ? 'bwe-viewingOnline' : 'bwe-viewingLocal')} role="status">
             <SideTag side={mode} />
             <span>{mode === 'online' ? t('cmp.viewingGithub', { ref: data.ref ?? '', sha: data.online?.short ?? '' }) : t('cmp.viewingLocal')}</span>
           </div>
@@ -369,14 +369,14 @@ function FileInspector({ repo, base, path, file, data, onOpenFile, open, onToggl
 /* ------------------------------------------------------------------ */
 
 const SIDE_MARK: Record<CompareFile['side'], { glyph: string; cls: string; key: string }> = {
-  local: { glyph: '↑', cls: 'bwo-sideLocalText', key: 'cmp.side.local' },
-  online: { glyph: '↓', cls: 'bwo-sideOnlineText', key: 'cmp.side.online' },
-  both: { glyph: '⇅', cls: 'bwo-sideBothText', key: 'cmp.side.both' },
+  local: { glyph: '↑', cls: 'bwe-sideLocalText', key: 'cmp.side.local' },
+  online: { glyph: '↓', cls: 'bwe-sideOnlineText', key: 'cmp.side.online' },
+  both: { glyph: '⇅', cls: 'bwe-sideBothText', key: 'cmp.side.both' },
 }
 
 function Chevron({ open }: { open: boolean }) {
   return (
-    <svg className={clsx('bwo-chev', open && 'bwo-chevOpen')} width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+    <svg className={clsx('bwe-chev', open && 'bwe-chevOpen')} width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
       <path d="M3 1.5 L7 5 L3 8.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
@@ -390,34 +390,34 @@ export function TreeRow({ node, depth, label, open, selected, showSides, repo, o
   const file = node.file
   const changed = file !== undefined
   return (
-    <li role="treeitem" aria-expanded={node.dir ? open : undefined} aria-selected={selected} className={clsx('bwo-tRow', selected && 'bwo-tRowOn', !node.dir && !changed && 'bwo-tQuiet')}>
-      <button type="button" className="bwo-tMain" style={{ paddingInlineStart: 4 + depth * 14 }} onClick={node.dir ? onToggle : onSelect} title={node.path}>
-        {node.dir ? <Chevron open={open} /> : <span className="bwo-chev" />}
+    <li role="treeitem" aria-expanded={node.dir ? open : undefined} aria-selected={selected} className={clsx('bwe-tRow', selected && 'bwe-tRowOn', !node.dir && !changed && 'bwe-tQuiet')}>
+      <button type="button" className="bwe-tMain" style={{ paddingInlineStart: 4 + depth * 14 }} onClick={node.dir ? onToggle : onSelect} title={node.path}>
+        {node.dir ? <Chevron open={open} /> : <span className="bwe-chev" />}
         {file !== undefined
-          ? <span className={clsx('bwo-st', `bwo-st-${file.status}`)} title={t(`cmp.status.${file.status}`)}>{file.status}</span>
-          : node.dir ? <span className="bwo-folderGlyph" aria-hidden="true">▣</span> : <span className="bwo-st bwo-st-none" />}
-        <span className={clsx('bwo-tName', node.dir && 'bwo-tDir')}>{label}</span>
+          ? <span className={clsx('bwe-st', `bwe-st-${file.status}`)} title={t(`cmp.status.${file.status}`)}>{file.status}</span>
+          : node.dir ? <span className="bwe-folderGlyph" aria-hidden="true">▣</span> : <span className="bwe-st bwe-st-none" />}
+        <span className={clsx('bwe-tName', node.dir && 'bwe-tDir')}>{label}</span>
         {node.dir && node.changed > 0 && (
-          <span className="bwo-tCounts" title={t('cmp.folderTip', { n: node.changed })}>
-            {showSides && node.local + node.both > 0 && <span className="bwo-sideLocalText">↑{node.local + node.both}</span>}
-            {showSides && node.online + node.both > 0 && <span className="bwo-sideOnlineText">↓{node.online + node.both}</span>}
+          <span className="bwe-tCounts" title={t('cmp.folderTip', { n: node.changed })}>
+            {showSides && node.local + node.both > 0 && <span className="bwe-sideLocalText">↑{node.local + node.both}</span>}
+            {showSides && node.online + node.both > 0 && <span className="bwe-sideOnlineText">↓{node.online + node.both}</span>}
             {!showSides && <span>{node.changed}</span>}
           </span>
         )}
         {file !== undefined && (
-          <span className="bwo-tCounts">
-            {file.uncommitted && <span className="bwo-dirtyDot" title={t('cmp.notCommitted')}>●</span>}
+          <span className="bwe-tCounts">
+            {file.uncommitted && <span className="bwe-dirtyDot" title={t('cmp.notCommitted')}>●</span>}
             {showSides && <span className={SIDE_MARK[file.side].cls} title={t(SIDE_MARK[file.side].key)}>{SIDE_MARK[file.side].glyph}</span>}
-            {file.binary ? <span className="bwo-num">bin</span> : (
+            {file.binary ? <span className="bwe-num">bin</span> : (
               <>
-                {file.added > 0 && <span className="bwo-numAdd">+{file.added}</span>}
-                {file.deleted > 0 && <span className="bwo-numDel">−{file.deleted}</span>}
+                {file.added > 0 && <span className="bwe-numAdd">+{file.added}</span>}
+                {file.deleted > 0 && <span className="bwe-numDel">−{file.deleted}</span>}
               </>
             )}
           </span>
         )}
       </button>
-      <span className="bwo-tOpen"><OpenInMenu repo={repo} file={node.path} dir={node.dir} compact /></span>
+      <span className="bwe-tOpen"><OpenInMenu repo={repo} file={node.path} dir={node.dir} compact /></span>
     </li>
   )
 }
@@ -498,11 +498,11 @@ export function ComparePane({ repo, signature, onOpenFile }: {
   }), [files])
 
   if (data === null) {
-    return <div className="bwo-pEmpty bwo-cmpLoading">{error !== null ? <span className="bwo-error">{error}</span> : t('panel.loading')}</div>
+    return <div className="bwe-pEmpty bwe-cmpLoading">{error !== null ? <span className="bwe-error">{error}</span> : t('panel.loading')}</div>
   }
   return (
-    <div className="bwo-cmp">
-      <div className="bwo-cmpTop">
+    <div className="bwe-cmp">
+      <div className="bwe-cmpTop">
         <Segmented
           value={base}
           onChange={(id) => { setBase(id); setSelected(null); setSide('all') }}
@@ -512,38 +512,38 @@ export function ComparePane({ repo, signature, onOpenFile }: {
             { id: 'head', label: t('cmp.base.head'), title: t('cmp.base.headTip') },
           ]}
         />
-        <button type="button" className="bwo-pBtn bwo-pBtnQuiet" onClick={reload} title={t('cmp.reload')}>↻</button>
+        <button type="button" className="bwe-pBtn bwe-pBtnQuiet" onClick={reload} title={t('cmp.reload')}>↻</button>
       </div>
-      {noOnline && <div className="bwo-note">{t('cmp.noOnline')}</div>}
-      {data.reason === 'no-commits' && <div className="bwo-note">{t('cmp.noCommits')}</div>}
+      {noOnline && <div className="bwe-note">{t('cmp.noOnline')}</div>}
+      {data.reason === 'no-commits' && <div className="bwe-note">{t('cmp.noCommits')}</div>}
       {data.ref !== null && <CompareBanner data={data} uncommitted={uncommittedCount} />}
-      {online && data.behind > 0 && <div className="bwo-note bwo-noteOnline">{t('cmp.staleNote')}</div>}
+      {online && data.behind > 0 && <div className="bwe-note bwe-noteOnline">{t('cmp.staleNote')}</div>}
 
       {data.ref !== null && (
         <>
           <button
             type="button"
-            className="bwo-foldHead"
+            className="bwe-foldHead"
             aria-expanded={treeOpen}
             title={treeOpen ? t('cmp.fold.hideFiles') : t('cmp.fold.showFiles')}
             onClick={toggleTree}
             disabled={files.length === 0 && !showAll}
           >
             {(files.length > 0 || showAll) && <Chevron open={treeOpen} />}
-            <span className="bwo-foldTitle">
+            <span className="bwe-foldTitle">
               {files.length === 0
                 ? <span>{online ? t('cmp.same') : t('panel.noChanges')}</span>
-                : <span><b>{t('cmp.filesDiffer', { n: files.length })}</b> <span className="bwo-numAdd">+{sums.added}</span> <span className="bwo-numDel">−{sums.deleted}</span></span>}
+                : <span><b>{t('cmp.filesDiffer', { n: files.length })}</b> <span className="bwe-numAdd">+{sums.added}</span> <span className="bwe-numDel">−{sums.deleted}</span></span>}
             </span>
-            {(files.length > 0 || showAll) && !treeOpen && <span className="bwo-foldHint">{t('cmp.fold.folded')}</span>}
+            {(files.length > 0 || showAll) && !treeOpen && <span className="bwe-foldHint">{t('cmp.fold.folded')}</span>}
           </button>
           {files.length === 0 && !showAll && (
-            <label className="bwo-check bwo-checkAll"><input type="checkbox" checked={showAll} onChange={(event) => { setShowAll(event.target.checked) }} />{t('cmp.showAll')}</label>
+            <label className="bwe-check bwe-checkAll"><input type="checkbox" checked={showAll} onChange={(event) => { setShowAll(event.target.checked) }} />{t('cmp.showAll')}</label>
           )}
           {(files.length > 0 || showAll) && treeOpen && (
             <>
               {online && files.length > 0 && (
-                <div className="bwo-filters">
+                <div className="bwe-filters">
                   <Segmented value={side} onChange={setSide} label={t('cmp.filter')} options={[
                     { id: 'all', label: t('cmp.filter.all', { n: files.length }) },
                     { id: 'local', label: `↑ ${t('cmp.filter.local', { n: sums.here })}`, title: t('cmp.filter.localTip') },
@@ -551,19 +551,19 @@ export function ComparePane({ repo, signature, onOpenFile }: {
                   ]} />
                 </div>
               )}
-              <div className="bwo-treeBar">
-                <input className="bwo-search" type="search" value={query} placeholder={t('cmp.search')} aria-label={t('cmp.search')} onChange={(event) => { setQuery(event.target.value) }} />
+              <div className="bwe-treeBar">
+                <input className="bwe-search" type="search" value={query} placeholder={t('cmp.search')} aria-label={t('cmp.search')} onChange={(event) => { setQuery(event.target.value) }} />
                 <Segmented value={treeLayout ? 'tree' : 'list'} onChange={setLayout} label={t('cmp.layoutTree')} options={[{ id: 'tree', label: t('cmp.tree') }, { id: 'list', label: t('cmp.list') }]} />
               </div>
-              <label className="bwo-check bwo-checkAll"><input type="checkbox" checked={showAll} disabled={!treeLayout} onChange={(event) => { setShowAll(event.target.checked) }} />{t('cmp.showAll')}</label>
-              {online && files.length > 0 && <div className="bwo-keyLine">{t('cmp.key')}</div>}
+              <label className="bwe-check bwe-checkAll"><input type="checkbox" checked={showAll} disabled={!treeLayout} onChange={(event) => { setShowAll(event.target.checked) }} />{t('cmp.showAll')}</label>
+              {online && files.length > 0 && <div className="bwe-keyLine">{t('cmp.key')}</div>}
             </>
           )}
           {(files.length > 0 || showAll) && treeOpen && (
             rows.length === 0
-              ? <div className="bwo-pEmpty">{t('cmp.noMatch')}</div>
+              ? <div className="bwe-pEmpty">{t('cmp.noMatch')}</div>
               : (
-                <ul className="bwo-tree" role="tree" aria-label={t('cmp.treeAria')}>
+                <ul className="bwe-tree" role="tree" aria-label={t('cmp.treeAria')}>
                   {rows.map(row => (
                     <TreeRow
                       key={row.node.path}
@@ -581,10 +581,10 @@ export function ComparePane({ repo, signature, onOpenFile }: {
                 </ul>
               )
           )}
-          {data.truncated && <div className="bwo-diffNote">{t('cmp.truncatedList')}</div>}
+          {data.truncated && <div className="bwe-diffNote">{t('cmp.truncatedList')}</div>}
           {chosen !== null || unchangedOk
             ? <FileInspector repo={repo} base={base} path={selected!} file={chosen} data={data} onOpenFile={onOpenFile} open={fileOpen} onToggle={toggleFile} />
-            : (files.length > 0 || showAll) && <div className="bwo-pEmpty">{t('cmp.pick')}</div>}
+            : (files.length > 0 || showAll) && <div className="bwe-pEmpty">{t('cmp.pick')}</div>}
         </>
       )}
     </div>

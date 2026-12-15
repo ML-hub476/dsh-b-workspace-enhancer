@@ -1,5 +1,5 @@
 /**
- * The organizer's saved UI layout (folders, which workspace sits in which
+ * The enhancer's saved UI layout (folders, which workspace sits in which
  * folder, which folders are open), kept in one JSON file.
  *
  *  - defaultState()          the empty layout
@@ -16,7 +16,14 @@ const MAX_MAP_ENTRIES = 10_000
 const MAX_TEXT = 1000
 
 /** Where the layout is saved when the config does not say otherwise. */
-export const DEFAULT_STATE_FILE = join(homedir(), '.dsh', 'b-workspace-organizer', 'state.json')
+export const DEFAULT_STATE_FILE = join(homedir(), '.dsh', 'b-workspace-enhancer', 'state.json')
+
+/**
+ * Where the layout lived before this plugin was renamed from "Workspace Organizer".
+ * It is read once, when the new file does not exist yet, so nobody loses their folders;
+ * the next save writes the new file. The old file is never changed or deleted.
+ */
+export const LEGACY_STATE_FILE = join(homedir(), '.dsh', 'b-workspace-organizer', 'state.json')
 
 /** @returns {{ version: 1, folders: any[], placement: Record<string,string>, folderExpanded: Record<string,boolean>, sectionCollapsed: boolean }} */
 export function defaultState() {
@@ -110,7 +117,12 @@ export function createStateStore(file) {
       try {
         return sanitizeState(JSON.parse(await readFile(file, 'utf8')))
       } catch {
-        return defaultState()
+        if (file !== DEFAULT_STATE_FILE) return defaultState()
+        try {
+          return sanitizeState(JSON.parse(await readFile(LEGACY_STATE_FILE, 'utf8')))
+        } catch {
+          return defaultState()
+        }
       }
     },
     /**

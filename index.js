@@ -1,5 +1,5 @@
 /**
- * B-dsh Workspace Organizer — host half (runs inside DeepSeek Harness, in Node).
+ * B-dsh Workspace Enhancer — host half (runs inside DeepSeek Harness, in Node).
  *
  * What it does:
  *  - finds the git repositories in every registered DSH workspace (the
@@ -12,10 +12,10 @@
  *  - lets the browser panel pull (fast-forward only), commit everything, and
  *    push (never forced);
  *  - saves the panel's folder layout in `stateFile`
- *    (default ~/.dsh/b-workspace-organizer/state.json).
+ *    (default ~/.dsh/b-workspace-enhancer/state.json).
  *
- * Routes (all below /b-workspace-organizer; every request must send the header
- * `x-b-workspace-organizer: 1`, which ordinary web pages cannot add without
+ * Routes (all below /b-workspace-enhancer; every request must send the header
+ * `x-b-workspace-enhancer: 1`, which ordinary web pages cannot add without
  * permission; every answer is JSON):
  *   GET  /status            every workspace and its repos
  *   POST /refresh           { workspaceId?, fetch? } recompute now
@@ -29,9 +29,9 @@
  * The git work lives in ./host/ so it can be tested without DSH
  * (see test/host.test.mjs).
  */
-import { createOrganizer, ROUTE_PREFIX } from './host/organizer.js'
+import { createEnhancer, ROUTE_PREFIX } from './host/enhancer.js'
 
-export const name = 'b-dsh-workspace-organizer'
+export const name = 'b-dsh-workspace-enhancer'
 
 /**
  * Called by DSH when the plugin loads.
@@ -43,7 +43,7 @@ export function apply(ctx, config) {
   const modules = ctx.get('clientModules')
   if (modules !== undefined && typeof modules?.rebuilt === 'function') {
     try {
-      modules.rebuilt('@ml-hub476/b-dsh-workspace-organizer')
+      modules.rebuilt('@ml-hub476/b-dsh-workspace-enhancer')
     } catch {
       /* the Web composition may not serve this package yet */
     }
@@ -54,20 +54,20 @@ export function apply(ctx, config) {
     const registry = scope.get('workspaceRegistry')
     if (server === undefined || registry === undefined) return
 
-    const organizer = createOrganizer({ config, listWorkspaces: () => registry.list() })
+    const enhancer = createEnhancer({ config, listWorkspaces: () => registry.list() })
 
     scope.effect(
       () =>
         server.register({
           kind: 'prefix',
           path: ROUTE_PREFIX,
-          handler: (request, response) => organizer.handle(request, response),
+          handler: (request, response) => enhancer.handle(request, response),
         }),
-      'b-workspace-organizer: endpoints',
+      'b-workspace-enhancer: endpoints',
     )
     // Background fetch timers; the returned function clears them on unload.
-    scope.effect(() => organizer.start(), 'b-workspace-organizer: background fetch')
+    scope.effect(() => enhancer.start(), 'b-workspace-enhancer: background fetch')
     // On unload, stop any git command still running.
-    scope.effect(() => () => organizer.dispose(), 'b-workspace-organizer: stop git')
+    scope.effect(() => () => enhancer.dispose(), 'b-workspace-enhancer: stop git')
   })
 }

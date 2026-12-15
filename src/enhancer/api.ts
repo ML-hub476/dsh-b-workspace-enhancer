@@ -1,13 +1,13 @@
 /**
  * Talks to this plugin's Host half (index.js) over plain HTTP.
  *
- * The Host serves every route below `/b-workspace-organizer`. Each request
+ * The Host serves every route below `/b-workspace-enhancer`. Each request
  * carries a custom header so an ordinary web page (which cannot add one
  * without a CORS preflight) cannot read or trigger anything here.
  */
 
-export const ROUTE = '/b-workspace-organizer'
-const HEADERS = { 'x-b-workspace-organizer': '1' }
+export const ROUTE = '/b-workspace-enhancer'
+const HEADERS = { 'x-b-workspace-enhancer': '1' }
 
 /** One git repository found in (or one folder below) a Workspace. */
 export interface RepoStatus {
@@ -158,7 +158,7 @@ export interface Folder {
   order: number
 }
 
-export interface OrganizerState {
+export interface EnhancerState {
   version: 1
   folders: Folder[]
   /** Workspace id → folder id. A Workspace absent here sits at the top level. */
@@ -191,7 +191,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
   try {
     payload = await response.json()
   } catch {
-    throw new HostError(`The organizer service answered ${response.status} without JSON.`, response.status)
+    throw new HostError(`The enhancer service answered ${response.status} without JSON.`, response.status)
   }
   if (!response.ok) {
     const message = typeof (payload as { error?: unknown })?.error === 'string'
@@ -226,6 +226,6 @@ export const api = {
   apps: (signal?: AbortSignal) => request<{ apps: AppInfo[] }>('GET', '/apps', undefined, signal),
   open: (repo: string, app: string, file?: string, reveal = false) =>
     request<{ ok: boolean }>('POST', '/open', { repo, app, ...(file === undefined ? {} : { file }), reveal }),
-  readState: () => request<OrganizerState>('GET', '/state'),
-  writeState: (state: OrganizerState) => request<OrganizerState>('PUT', '/state', state),
+  readState: () => request<EnhancerState>('GET', '/state'),
+  writeState: (state: EnhancerState) => request<EnhancerState>('PUT', '/state', state),
 }
