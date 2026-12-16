@@ -38,6 +38,16 @@ Open the **Workspace** tab beside Chat / Trajectory / Context / Fleet (the Conve
 
 Connectors belong to the whole profile, not to one workspace, and the overview only reads them. From the Conversation View tab, **Open in right sidebar** puts the overview beside your conversation.
 
+## At a glance in the sidebar
+
+- **Session dots on every level.** A session row shows a dot: amber when it is waiting for you (an approval, a plan to review, a question), red when its last run failed, green when it finished and you have not looked yet, a spinner while it runs. The same dot now sits on the corner of the folder icon of every **workspace** and **folder** row, and beside the **Workspaces** title with a count. It shows the most urgent state of everything below it, in the order amber, red, green, spinner, even while the row is folded. Hover it for the full count ("2 waiting for you · 1 finished, not viewed yet").
+- **Are my plugins up to date?** The **Plugins** row ends with an indicator:
+  - a **green check**: every plugin that can be checked is current;
+  - a **blue ↓ with a number**: that many plugins have a newer version. Hover to see which, for example "Agent Manager: 2 new commits on GitHub (0.2.2 → 0.3.0)";
+  - a **grey ?**: some plugins could not be checked (offline, or a private repository).
+
+  Plugins installed from npm are checked with DSH's own version check. Plugins installed from GitHub (`github:owner/repo#commit`) are checked against the repository. Plugins linked from a folder on this computer are checked against their GitHub copy, using the folder's git remote. Anything installed another way is left out rather than guessed. The check runs a few seconds after start, every 15 minutes, and when you return to the window after ten minutes; it only ever fetches, it never changes a plugin.
+
 ## Settings
 
 Add these under the plugin's `config:` in your profile patch:

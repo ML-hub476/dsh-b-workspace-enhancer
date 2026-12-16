@@ -14,6 +14,18 @@ const here = dirname(fileURLToPath(import.meta.url))
 const result = await build({ entryPoints: [join(here, '../src/enhancer/diff.ts')], bundle: true, write: false, format: 'esm', platform: 'node' })
 const file = join(mkdtempSync(join(tmpdir(), 'bwe-logic-')), 'diff.mjs')
 writeFileSync(file, result.outputFiles[0].text)
+const treeResult = await build({
+  entryPoints: [join(here, '../src/browser/client/tree.ts')], bundle: true, write: false, format: 'esm', platform: 'node',
+  alias: {
+    '@deepseek-ai/dsh-util-workspace-path': join(here, '../src/vendor/util-workspace-path/index.ts'),
+    '@deepseek-ai/dsh-util-values': join(here, '../src/vendor/util-values/index.ts'),
+    '@deepseek-ai/dsh-util-text-search': join(here, '../src/vendor/util-text-search/index.ts'),
+    '@deepseek-ai/dsh-api-session-controller/client/directories': join(here, '../src/vendor/session-directories/index.ts'),
+  },
+})
+const treeFile = join(mkdtempSync(join(tmpdir(), 'bwe-tree-')), 'tree.mjs')
+writeFileSync(treeFile, treeResult.outputFiles[0].text)
+const { attentionKindOf, attentionOfNodes, sumAttention, leadingAttention, NO_ATTENTION, deriveGroups, attentionOfList } = await import(pathToFileURL(treeFile).href)
 const { parseUnifiedDiff, markInline, toSplit, buildTree, flatten, firstChanged } = await import(pathToFileURL(file).href)
 
 const DIFF = `diff --git a/a.txt b/a.txt
@@ -89,4 +101,49 @@ test('buildTree with all files keeps unchanged files without a status', () => {
   const rows = flatten(tree, () => true)
   assert.deepEqual(rows.map((r) => [r.label, r.node.file !== undefined]), [['src', false], ['a.ts', true], ['z.ts', false], ['top.txt', false]])
   assert.equal(tree.changed, 1)
+})
+
+const node = (over = {}) => ({ running: false, runningSubagentCount: 0, completed: false, failed: false, archived: false, blank: false, ...over })
+
+test('attentionKindOf follows the dot a session row shows', () => {
+  assert.equal(attentionKindOf(node()), undefined)
+  assert.equal(attentionKindOf(node({ pendingInteraction: 'approval', running: true, completed: true })), 'warning')
+  assert.equal(attentionKindOf(node({ running: true, completed: true })), 'ongoing')
+  assert.equal(attentionKindOf(node({ runningSubagentCount: 2 })), 'ongoing')
+  assert.equal(attentionKindOf(node({ completed: true })), 'done')
+  assert.equal(attentionKindOf(node({ completed: true, failed: true })), 'error')
+  assert.equal(attentionKindOf(node({ completed: true, archived: true })), undefined)
+  assert.equal(attentionKindOf(node({ pendingInteraction: 'question', blank: true })), undefined)
+})
+
+test('roll-ups count, add up and lead with what needs the user first', () => {
+  const a = attentionOfNodes([node({ completed: true }), node({ completed: true }), node({ running: true }), node()])
+  assert.deepEqual(a, { warning: 0, error: 0, done: 2, ongoing: 1 })
+  assert.equal(leadingAttention(a), 'done')
+  const b = attentionOfNodes([node({ pendingInteraction: 'plan-review' }), node({ completed: true, failed: true })])
+  const total = sumAttention([a, b, NO_ATTENTION])
+  assert.deepEqual(total, { warning: 1, error: 1, done: 2, ongoing: 1 })
+  assert.equal(leadingAttention(total), 'warning')
+  assert.equal(leadingAttention(sumAttention([])), undefined)
+  assert.equal(attentionOfNodes([node(), node({ archived: true, completed: true })]), NO_ATTENTION)
+})
+
+const summary = (id) => ({ id, title: id, blank: false, origin: 'user', retainedBy: {}, running: false, updatedAt: 1, cwd: '/w' })
+const fakeList = { phase: 'ready', ids: ['s1', 's2', 's3', 's4', 's5'], byId: Object.fromEntries(['s1', 's2', 's3', 's4', 's5'].map(id => [id, summary(id)])), projectionsBySession: {} }
+const fakeStatuses = new Map([
+  ['s1', { pendingInteraction: { kind: 'approval' } }],
+  ['s2', { completionUnread: true }],
+  ['s3', { running: true }],
+  ['s5', { completionUnread: true, completionFailed: true }],
+])
+const rowState = { archivedSessionIds: ['s5'], pinnedSessionIds: [], archivedFilter: 'default' }
+
+test('deriveGroups counts a folded workspace\'s sessions; archived ones count as nothing', () => {
+  const groups = deriveGroups(fakeList, [{ workspaceId: 'w1', path: '/w', title: 'W', createdAt: 1, sessionIds: ['s1', 's2', 's3', 's4', 's5'] }], rowState, fakeStatuses, { expandedGroups: [], ungroupedOrder: [] })
+  const w1 = groups.find(group => group.key === 'w1')
+  assert.equal(w1.expanded, false)
+  assert.deepEqual(w1.sessions, [])
+  assert.deepEqual(w1.attention, { warning: 1, error: 0, done: 1, ongoing: 1 })
+  assert.deepEqual(attentionOfList(fakeList, fakeStatuses, ['s5']), { warning: 1, error: 0, done: 1, ongoing: 1 })
+  assert.deepEqual(attentionOfList(fakeList, fakeStatuses, []), { warning: 1, error: 1, done: 1, ongoing: 1 })
 })

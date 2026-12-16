@@ -15,7 +15,8 @@ import { Component, createElement, type ComponentType, type ReactNode } from 're
 import { WorkspaceBrowser } from '../browser/client/rows/WorkspaceBrowser.tsx'
 import { registerMenus } from '../enhancer/menus.ts'
 import { en, followLocale, NS, runtime, tr, zh } from '../enhancer/runtime.ts'
-import { flushLayout, loadLayout, startPolling } from '../enhancer/stores.ts'
+import { flushLayout, loadLayout, startPluginUpdates, startPolling } from '../enhancer/stores.ts'
+import { PLUGINS_PANEL_ID, PluginsUpdateMark } from '../enhancer/pluginmark.tsx'
 import { EnhancerDialogs } from '../enhancer/ui.tsx'
 import { GitGuideArt, GitPanelBody, PANEL_ID, PANEL_KIND, SessionGitChip } from '../enhancer/panel.tsx'
 import {
@@ -105,6 +106,7 @@ export function apply(ctx: Ctx): void {
   // Folder layout and git status.
   void loadLayout()
   ctx.effect(() => startPolling(), 'b-enhancer: git polling')
+  ctx.effect(() => startPluginUpdates(), 'b-enhancer: plugin update check')
   ctx.effect(() => {
     const onHide = (): void => { flushLayout() }
     window.addEventListener('pagehide', onHide)
@@ -164,6 +166,15 @@ export function apply(ctx: Ctx): void {
     }, WorkspaceOverviewView))
   } catch (error) {
     console.warn('[b-dsh-workspace-enhancer] conversation view seat unavailable', error)
+  }
+
+  // Sidebar: "are the plugins up to date?" at the end of the Plugins row.
+  try {
+    slots.inject('sidebar.panellist.trailing', () => slots.register(
+      { name: 'sidebar.panellist.trailing', id: PLUGINS_PANEL_ID }, PluginsUpdateMark,
+    ))
+  } catch (error) {
+    console.warn('[b-dsh-workspace-enhancer] sidebar row seat unavailable', error)
   }
 
   // Session header: a git chip that opens that page.

@@ -11,12 +11,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, DragEvent, MouseEvent as ReactMouseEvent } from 'react'
 import clsx from 'clsx'
 import {
-  Button, IconFolderCloseRegular, IconFolderOpenRegular, IconTriangleRightFillRegular, Modal,
+  Button, IconFolderCloseRegular, IconFolderOpenRegular, IconTriangleRightFillRegular, Modal, StateDot,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import { api, type ChangedFile, type GitState, type RepoStatus, type WorkspaceGit } from './api.ts'
 import { dialog, folders, git, gitActions, layout, useObservable, worstState } from './stores.ts'
 import { notify, openChangesPage, runtime, tr, useTr } from './runtime.ts'
 import rowCss from '../browser/client/rows/Rows.module.css'
+import { ATTENTION_ORDER, leadingAttention, type Attention } from '../browser/client/tree.ts'
 
 export const GIT_TARGET = 'b-enhancer-git'
 export const FOLDER_TARGET = 'b-enhancer-folder'
@@ -170,6 +171,36 @@ export function GitBadge({ workspaceId, title }: { workspaceId: string | undefin
 }
 
 /* ------------------------------------------------------------------ */
+/* Session roll-up dot                                                 */
+/* ------------------------------------------------------------------ */
+
+/** The words for a roll-up, one line per kind: "2 need your attention · 1 finished". */
+export function attentionText(attention: Attention): string {
+  return ATTENTION_ORDER.filter(kind => attention[kind] > 0)
+    .map(kind => tr(`attention.${kind}`, { n: attention[kind] }))
+    .join(' · ')
+}
+
+/**
+ * The dot of the most urgent state below this row (waiting for you, failed, finished, running), so a folded
+ * folder or workspace shows what its sessions need. `icon` sits on the corner of a row's folder icon;
+ * `inline` follows a section title and also counts the sessions behind the dot.
+ * Renders nothing when no session below needs a look.
+ */
+export function AttentionMark({ attention, variant }: { attention: Attention; variant: 'icon' | 'inline' }) {
+  useTr()
+  const state = leadingAttention(attention)
+  if (state === undefined) return null
+  const text = attentionText(attention)
+  return (
+    <span className={clsx('bwe-attn', `bwe-attn-${variant}`)} role="img" aria-label={text} title={text} data-attention={state}>
+      <StateDot state={state === 'warning' ? 'warning' : state === 'error' ? 'error' : state === 'done' ? 'done' : 'ongoing'} size={variant === 'icon' ? 8 : 10} />
+      {variant === 'inline' && <span className="bwe-attnCount">{attention[state]}</span>}
+    </span>
+  )
+}
+
+/* ------------------------------------------------------------------ */
 /* Folder row                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -180,6 +211,8 @@ export interface FolderRowProps {
   depth: number
   /** Workspaces anywhere below this folder, for the count and the git summary. */
   workspaceIds: readonly string[]
+  /** Sessions anywhere below this folder that need a look. */
+  attention: Attention
   containsCurrent: boolean
   /** True while a Workspace row is being dragged in this tree. */
   acceptsDrop: boolean
@@ -226,11 +259,13 @@ export function FolderRow(props: FolderRowProps) {
       onDrop={onDrop}
       {...props.getTriggerProps(target)}
     >
-      <span className={clsx(rowCss.slot, rowCss.folder, 'bwe-folderIcon', props.containsCurrent && !expanded && rowCss.folderActive)}>
+      <span className={clsx(rowCss.slot, rowCss.folder, 'bwe-folderIcon', 'bwe-slotHost', props.containsCurrent && !expanded && rowCss.folderActive)}>
         {expanded ? <IconFolderOpenRegular /> : <IconFolderCloseRegular />}
+        <AttentionMark attention={props.attention} variant="icon" />
       </span>
-      <span className={clsx(rowCss.slot, rowCss.chevron)}>
+      <span className={clsx(rowCss.slot, rowCss.chevron, 'bwe-slotHost')}>
         <IconTriangleRightFillRegular className={clsx(rowCss.arrow, expanded && rowCss.arrowOpen)} />
+        <AttentionMark attention={props.attention} variant="icon" />
       </span>
       <span className={rowCss.projectText}>
         <span className={clsx(rowCss.title, 'bwe-folderTitle')}>{name}</span>
@@ -252,7 +287,7 @@ export function FolderRow(props: FolderRowProps) {
 /* Section fold                                                        */
 /* ------------------------------------------------------------------ */
 
-export function SectionFoldButton({ label, labelClassName }: { label: string; labelClassName: string }) {
+export function SectionFoldButton({ label, labelClassName, attention }: { label: string; labelClassName: string; attention?: Attention | undefined }) {
   const t = useTr()
   const collapsed = useObservable(layout).sectionCollapsed
   return (
@@ -265,6 +300,7 @@ export function SectionFoldButton({ label, labelClassName }: { label: string; la
     >
       <IconTriangleRightFillRegular className={clsx('bwe-sectionArrow', !collapsed && 'bwe-sectionArrowOpen')} />
       <span>{label}</span>
+      {attention !== undefined && <AttentionMark attention={attention} variant="inline" />}
     </button>
   )
 }

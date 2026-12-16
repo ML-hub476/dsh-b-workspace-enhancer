@@ -65,7 +65,12 @@ export function apply(ctx, config) {
       pluginManager: optional('pluginManager'),
     })
 
-    const enhancer = createEnhancer({ config, listWorkspaces: () => registry.list(), readConnectors })
+    const enhancer = createEnhancer({
+      config,
+      listWorkspaces: () => registry.list(),
+      readConnectors,
+      getPluginManager: () => optional('pluginManager'),
+    })
 
     scope.effect(
       () =>

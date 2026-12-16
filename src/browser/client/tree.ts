@@ -84,6 +84,71 @@ export interface SessionNode {
 export type SessionOrderBy = 'manual' | 'updated'
 
 /** One workspace group section: header row facts + visible top-level session rows. */
+/**
+ * [enhancer] How many sessions need a look, by kind. One session counts once, as
+ * the state its own row shows: waiting for you, failed, finished (not viewed yet) or running.
+ */
+export interface Attention {
+  /** Waiting for the user: an approval, a plan to review, or a question. */
+  readonly warning: number
+  /** The latest run ended in an error and was not viewed yet. */
+  readonly error: number
+  /** A run finished and the result was not viewed yet. */
+  readonly done: number
+  /** Running now, or with running subagents. */
+  readonly ongoing: number
+}
+
+export const NO_ATTENTION: Attention = { warning: 0, error: 0, done: 0, ongoing: 0 }
+
+/** The kinds in the order a roll-up shows them: what needs the user first. */
+export const ATTENTION_ORDER = ['warning', 'error', 'done', 'ongoing'] as const
+export type AttentionKind = typeof ATTENTION_ORDER[number]
+
+/**
+ * The kind one session counts as, matching the dot its own row shows
+ * (pending interaction, then activity, then the unread completion); archived and blank rows count as nothing.
+ */
+export function attentionKindOf(
+  node: Pick<SessionNode, 'pendingInteraction' | 'running' | 'runningSubagentCount' | 'completed' | 'failed' | 'archived' | 'blank'>,
+): AttentionKind | undefined {
+  if (node.archived || node.blank) return undefined
+  if (node.pendingInteraction !== undefined) return 'warning'
+  if (node.running || node.runningSubagentCount > 0) return 'ongoing'
+  if (node.completed) return node.failed ? 'error' : 'done'
+  return undefined
+}
+
+/** Add up roll-ups. */
+export function sumAttention(items: Iterable<Attention>): Attention {
+  let warning = 0
+  let error = 0
+  let done = 0
+  let ongoing = 0
+  for (const item of items) {
+    warning += item.warning
+    error += item.error
+    done += item.done
+    ongoing += item.ongoing
+  }
+  return warning + error + done + ongoing === 0 ? NO_ATTENTION : { warning, error, done, ongoing }
+}
+
+/** The one kind a roll-up leads with, or undefined when nothing needs a look. */
+export function leadingAttention(attention: Attention): AttentionKind | undefined {
+  return ATTENTION_ORDER.find(kind => attention[kind] > 0)
+}
+
+/** Count session nodes into a roll-up. */
+export function attentionOfNodes(nodes: Iterable<Parameters<typeof attentionKindOf>[0]>): Attention {
+  const counts = { warning: 0, error: 0, done: 0, ongoing: 0 }
+  for (const node of nodes) {
+    const kind = attentionKindOf(node)
+    if (kind !== undefined) counts[kind] += 1
+  }
+  return counts.warning + counts.error + counts.done + counts.ongoing === 0 ? NO_ATTENTION : counts
+}
+
 export interface GroupNode {
   /** Group key: the workspace id or {@link UNGROUPED_KEY}. */
   key: string
@@ -95,6 +160,8 @@ export interface GroupNode {
   label: string
   /** Total visible sessions in the group. */
   sessionCount: number
+  /** [enhancer] This group's own sessions that need a look, counted even while the group is folded. */
+  attention: Attention
   expanded: boolean
   /** The group contains the selected session (active folder tint; supplied here so the renderer never scans). */
   containsCurrent: boolean
@@ -472,6 +539,7 @@ export function deriveGroups(
       createdAt: g.createdAt,
       label: g.label,
       sessionCount: g.sessions.length,
+      attention: attentionOfNodes(g.sessions.map(session => sessionNode(session, list, statuses, pinned, archived))),
       expanded,
       containsCurrent: g.key === currentGroup,
       sessions: expanded
@@ -538,6 +606,29 @@ export function deriveFlat(
   })
   return sectionMembers(members, pinned, archived)
     .map(session => sessionNode(session, list, statuses, pinned, archived))
+}
+
+/**
+ * [enhancer] The roll-up of every visible session, for the section header; it ignores the archived-row filter
+ * because archived rows count as nothing anyway.
+ * @param list - sessions list snapshot.
+ * @param statuses - unified UI status by Session.
+ * @param archivedSessionIds - registry-global archive set.
+ * @returns the counts.
+ */
+export function attentionOfList(
+  list: SessionListState,
+  statuses: SessionStatuses,
+  archivedSessionIds: readonly SessionId[],
+): Attention {
+  const archived = new Set(archivedSessionIds)
+  const none = new Set<SessionId>()
+  const nodes: SessionNode[] = []
+  for (const id of list.ids) {
+    const session = list.byId[id]
+    if (session !== undefined) nodes.push(sessionNode(session, list, statuses, none, archived))
+  }
+  return attentionOfNodes(nodes)
 }
 
 /** Display label of each Session's Workspace: its first Workspace's title, else its cwd label. */

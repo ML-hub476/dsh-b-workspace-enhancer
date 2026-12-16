@@ -34,10 +34,10 @@ import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DirectoryFlowOwnerProps, WorkspaceBrowserProps } from '../contract/slots.ts'
-import type { ArchivedFilter, GroupNode, SessionNode, SessionOrderBy, SessionRowState } from '../tree.ts'
+import type { ArchivedFilter, Attention, GroupNode, SessionNode, SessionOrderBy, SessionRowState } from '../tree.ts'
 import {
-  currentRowSessionId, deriveFlat, deriveGroups, deriveSearchResults, orderByRecency, sessionSearchIndex, owningGroupKey,
-  owningParentFolder, pinCurrentBlank, reconcileManualOrder, sessionMemberIds, UNGROUPED_KEY,
+  attentionOfList, currentRowSessionId, deriveFlat, deriveGroups, deriveSearchResults, orderByRecency, sessionSearchIndex, owningGroupKey,
+  owningParentFolder, pinCurrentBlank, reconcileManualOrder, sessionMemberIds, sumAttention, UNGROUPED_KEY,
 } from '../tree.ts'
 import { ProjectRowItem, SearchResultItem, SessionNodeItem } from './Rows.tsx'
 import { FLAT_SESSION_ORDER_KEY, type SessionGroupBy } from '../stores.ts'
@@ -507,6 +507,9 @@ function SessionTree({
     return children
   }, [groups, parents])
   const rootGroups = childrenByParent.get(undefined) ?? []
+  // [enhancer] a Workspace's roll-up covers its own sessions and every Workspace nested under it.
+  const attentionBelow = (group: GroupNode): Attention =>
+    sumAttention([group.attention, ...(childrenByParent.get(group.key) ?? []).map(attentionBelow)])
   const workspaceDropAtListStart = rootGroups[0]?.workspaceId !== undefined
     && workspaceDrag?.over?.id === rootGroups[0].workspaceId
     && workspaceDrag.over.half === 'before'
@@ -598,6 +601,7 @@ function SessionTree({
         <GroupProjectRow
           newShortcut={shortcuts.find(row => row.id === 'session.new')}
           group={group}
+          attention={attentionBelow(group)}
           renderFactorySlot={renderFactorySlot} useContextMenu={useContextMenu} useContextMenuOpener={useContextMenuOpener}
           useWorkspaceAccess={useWorkspaceAccess}
           containsCurrentDescendant={currentAncestors.has(group.key)}
@@ -719,6 +723,11 @@ function SessionTree({
     walk(folderId)
     return ids
   }
+  // [enhancer] a folder's roll-up covers its Workspaces (with their nested ones) and its subfolders.
+  const attentionOfFolder = (folderId: string): Attention => sumAttention([
+    ...(groupsByFolder.get(folderId) ?? []).map(attentionBelow),
+    ...childFolders(enhancer, folderId).map(child => attentionOfFolder(child.id)),
+  ])
   const renderFolder = (folderId: string, name: string, depth: number): ReactNode => {
     const expanded = enhancer.folderExpanded[folderId] ?? true
     rowKeys.push(`folder:${folderId}`)
@@ -736,6 +745,7 @@ function SessionTree({
           expanded={expanded}
           depth={depth}
           workspaceIds={workspacesBelow(folderId)}
+          attention={attentionOfFolder(folderId)}
           containsCurrent={currentFolders.has(folderId)}
           acceptsDrop={workspaceDrag !== null && parents.get(workspaceDrag.workspaceId) === undefined}
           onDropWorkspace={() => {
@@ -1340,6 +1350,12 @@ export function WorkspaceBrowser({
   // [enhancer] section fold state and the enhancer's own copy.
   const sectionCollapsed = useObservable(layout).sectionCollapsed
   const orgT = useTr()
+  // [enhancer] every session that needs a look, shown beside the section title (also while the section is folded).
+  const headerStatuses = useSessionStatus(s => s)
+  const headerAttention = useMemo(
+    () => attentionOfList(list, headerStatuses, archivedSessionIds),
+    [list, headerStatuses, archivedSessionIds],
+  )
   return (
     <div className={clsx(css.root, !wide && css.rail)}>
       <div className={clsx(css.sectionHeader, wide && searchSpacingMotionEnabled && css.searchSpacingMotion)} data-sidebar-workspace-header="">
@@ -1348,6 +1364,7 @@ export function WorkspaceBrowser({
           <SectionFoldButton
             label={groupBy === 'flat' ? t('section.sessions') : t('section.workspaces')}
             labelClassName={clsx(css.sectionLabel, css.wide, searchExpanded && css.sectionLabelHidden)}
+            attention={headerAttention}
           />
         )}
         {wide && (

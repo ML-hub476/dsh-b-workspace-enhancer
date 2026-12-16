@@ -17,6 +17,7 @@
  *   GET  /compare-diff?repo=…&file=…&base=…&view=local|incoming&full=1   one file, old vs new
  *   GET  /file?repo=…&file=…&at=local|online   one file's whole text, from this computer or from GitHub
  *   GET  /tree?repo=…       every file, for the "all files" tree
+ *   GET  /plugin-updates[?refresh=1]  is every installed plugin up to date? (registry, Git and linked plugins)
  *   GET  /apps              which apps can open a folder or file (Finder, VS Code, …)
  *   POST /open              { repo, file?, app, reveal? } open it in that app
  *   GET  /state             saved enhancer layout
@@ -40,6 +41,7 @@ import {
 } from './git.js'
 import { compareDiff, compareWithCounts, listAllFiles, readFileAt } from './compare.js'
 import { listApps, openIn } from './openers.js'
+import { createUpdateChecker } from './updates.js'
 import { createStateStore, resolveStateFile } from './state.js'
 import { emptyConnectorSummary } from './connectors.js'
 
@@ -89,6 +91,8 @@ export function normalizeConfig(config) {
  * @param {number} [options.startupFetchDelayMs] - delay of the first background fetch (tests shorten it).
  * @param {(app: string, path: string, opts: object) => Promise<{ ok: boolean, output: string }>} [options.opener] - starts another app (tests replace it).
  * @param {() => Array<{ id: string, label: string }>} [options.appList] - which apps to offer (tests replace it).
+ * @param {() => any} [options.getPluginManager] - the Host plugin manager, when it runs (for the plugin update check).
+ * @param {{ check: (o?: { force?: boolean }) => Promise<any> }} [options.updateChecker] - tests replace the update check.
  * @param {() => Promise<any>} [options.readConnectors] - reads the DSH Connectors summary (official bundles + custom MCP servers).
  */
 export function createEnhancer(options) {
@@ -99,6 +103,7 @@ export function createEnhancer(options) {
   const opener = options.opener ?? openIn
   const appList = options.appList ?? listApps
   const readConnectors = options.readConnectors ?? (() => Promise.resolve(emptyConnectorSummary()))
+  const updateChecker = options.updateChecker ?? createUpdateChecker({ getPluginManager: options.getPluginManager ?? (() => undefined) })
 
   /** Last discovery result and when it was made. */
   let discovery = { at: 0, value: null, inflight: null }
@@ -581,6 +586,9 @@ export function createEnhancer(options) {
       }
       if (method === 'GET' && route === '/apps') return sendJson(response, 200, { apps: appList() })
       if (method === 'GET' && route === '/connectors') return sendJson(response, 200, await readConnectors())
+      if (method === 'GET' && route === '/plugin-updates') {
+        return sendJson(response, 200, await updateChecker.check({ force: url.searchParams.get('refresh') === '1' }))
+      }
       if (method === 'POST' && route === '/open') {
         const body = await readJsonBody(request)
         const result = await openInApp(body)

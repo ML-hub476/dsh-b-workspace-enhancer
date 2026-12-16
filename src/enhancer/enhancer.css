@@ -607,3 +607,37 @@
 .bwe-ovStateFailed { color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }
 .bwe-ovStateMuted { color: var(--dsw-alias-label-tertiary); background: transparent; border: 1px dashed var(--dsw-alias-border-l2); }
 .bwe-ovStateMuted::before { opacity: 0.55; }
+
+/* ---- Session roll-up dots on folders, workspaces and the section title ----
+   The dot is the same one a session row shows (amber = waiting for you, red = failed,
+   green = finished and not viewed, spinner = running), on the corner of the folder icon. */
+.bwe-slotHost { position: relative; }
+.bwe-attn { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+.bwe-attn-icon {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  line-height: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--dsw-specific-sidebar-fill, var(--dsw-alias-bg-base));
+  background: var(--dsw-specific-sidebar-fill, var(--dsw-alias-bg-base));
+}
+.bwe-attn-inline { margin-inline-start: 6px; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--dsw-alias-label-secondary); }
+.bwe-attn-inline[data-attention='warning'] { color: var(--dsw-alias-state-warn-primary); }
+.bwe-attn-inline[data-attention='error'] { color: var(--dsw-alias-state-error-primary); }
+.bwe-attn-inline[data-attention='done'] { color: var(--dsw-alias-state-success-primary); }
+.bwe-attnCount { line-height: 1; }
+
+/* ---- Plugins row: are the plugins up to date? ---- */
+.bwe-pmark { display: inline-flex; align-items: center; justify-content: center; gap: 2px; flex: none; margin-inline-start: 6px; line-height: 1; }
+.bwe-pmark-ok { color: var(--dsw-alias-state-success-primary); opacity: 0.85; }
+.bwe-pmark-update {
+  height: 16px; min-width: 16px; padding: 0 5px; box-sizing: border-box; border-radius: 8px;
+  font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: #fff; background: var(--dsw-alias-brand-primary);
+}
+.bwe-pmark-unknown {
+  width: 14px; height: 14px; border-radius: 50%; font-size: 10px; font-weight: 700;
+  color: var(--dsw-alias-label-secondary); box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.bwe-pmark-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dsw-alias-brand-primary); margin-inline-start: 0; }

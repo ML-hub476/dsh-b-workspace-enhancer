@@ -181,6 +181,31 @@ export interface ConnectorSummary {
   errors: string[]
 }
 
+/** One installed plugin's answer to "is there a newer version?". */
+export interface PluginUpdateItem {
+  name: string
+  title: string
+  kind: 'registry' | 'git' | 'link'
+  version: string | null
+  state: 'current' | 'update' | 'unknown'
+  /** The newer version, or the short commit a Git copy could move to. */
+  latest: string | null
+  /** For a linked folder: commits GitHub has that it lacks. */
+  behind?: number
+  /** One English sentence; used for the reason a check failed. */
+  detail: string
+}
+
+export interface PluginUpdatesPayload {
+  /** False when the Host's plugin manager is not running: nothing can be said. */
+  available: boolean
+  checkedAt: number
+  tracked: number
+  updates: number
+  unknown: number
+  items: PluginUpdateItem[]
+}
+
 export interface Folder {
   id: string
   name: string
@@ -253,6 +278,8 @@ export const api = {
     request<FilePayload>('GET', `/file?repo=${encodeURIComponent(repo)}&file=${encodeURIComponent(file)}&at=${at}`, undefined, signal),
   tree: (repo: string, signal?: AbortSignal) =>
     request<{ repo: string; paths: string[]; truncated: boolean }>('GET', `/tree?repo=${encodeURIComponent(repo)}`, undefined, signal),
+  pluginUpdates: (refresh = false, signal?: AbortSignal) =>
+    request<PluginUpdatesPayload>('GET', `/plugin-updates${refresh ? '?refresh=1' : ''}`, undefined, signal),
   apps: (signal?: AbortSignal) => request<{ apps: AppInfo[] }>('GET', '/apps', undefined, signal),
   connectors: (signal?: AbortSignal) => request<ConnectorSummary>('GET', '/connectors', undefined, signal),
   open: (repo: string, app: string, file?: string, reveal = false) =>

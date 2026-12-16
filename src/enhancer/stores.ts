@@ -11,7 +11,7 @@
  * `useSyncExternalStore`, so a change re-renders only what reads it.
  */
 import { useSyncExternalStore } from 'react'
-import { api, type Folder, type EnhancerState, type RepoStatus, type StatusPayload, type WorkspaceGit } from './api.ts'
+import { api, type Folder, type PluginUpdatesPayload, type EnhancerState, type RepoStatus, type StatusPayload, type WorkspaceGit } from './api.ts'
 
 /* ------------------------------------------------------------------ */
 /* A minimal observable                                                */
@@ -395,3 +395,53 @@ export interface PanelTarget {
   claimedBy?: string
 }
 export const panelTarget = observable<PanelTarget | null>(null)
+
+/* ------------------------------------------------------------------ */
+/* Are the plugins up to date? (the Plugins row in the sidebar)        */
+/* ------------------------------------------------------------------ */
+
+export interface PluginUpdatesSnapshot {
+  /** `idle` before the first answer; `error` when the Host could not be asked. */
+  phase: 'idle' | 'checking' | 'ready' | 'error'
+  data: PluginUpdatesPayload | null
+}
+export const pluginUpdates = observable<PluginUpdatesSnapshot>({ phase: 'idle', data: null })
+
+let pluginCheck: Promise<void> | null = null
+
+/** Ask the Host whether every installed plugin is up to date; one question at a time. */
+export function checkPluginUpdates(force = false): Promise<void> {
+  if (pluginCheck !== null) return pluginCheck
+  const before = pluginUpdates.get()
+  pluginUpdates.set({ ...before, phase: before.data === null ? 'checking' : 'ready' })
+  pluginCheck = api.pluginUpdates(force).then((data) => {
+    pluginUpdates.set({ phase: 'ready', data })
+  }).catch((error: unknown) => {
+    console.warn('[b-dsh-workspace-enhancer] plugin update check failed', error)
+    pluginUpdates.set({ phase: pluginUpdates.get().data === null ? 'error' : 'ready', data: pluginUpdates.get().data })
+  }).finally(() => { pluginCheck = null })
+  return pluginCheck
+}
+
+/**
+ * Keep the plugin check fresh: shortly after start, every 15 minutes, and when the window
+ * comes back into view after 10 minutes away. The Host reuses an answer for 20 minutes,
+ * so asking often costs nothing.
+ */
+export function startPluginUpdates(): () => void {
+  const START_DELAY_MS = 4_000
+  const EVERY_MS = 15 * 60_000
+  const STALE_MS = 10 * 60_000
+  const first = setTimeout(() => { void checkPluginUpdates() }, START_DELAY_MS)
+  const timer = setInterval(() => { if (document.visibilityState === 'visible') void checkPluginUpdates() }, EVERY_MS)
+  const onVisible = (): void => {
+    const at = pluginUpdates.get().data?.checkedAt
+    if (document.visibilityState === 'visible' && (at === undefined || Date.now() - at > STALE_MS)) void checkPluginUpdates()
+  }
+  document.addEventListener('visibilitychange', onVisible)
+  return () => {
+    clearTimeout(first)
+    clearInterval(timer)
+    document.removeEventListener('visibilitychange', onVisible)
+  }
+}
