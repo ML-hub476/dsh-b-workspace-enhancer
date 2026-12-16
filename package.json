@@ -1,8 +1,8 @@
 {
   "name": "@ml-hub476/b-dsh-workspace-enhancer",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": false,
-  "description": "B-dsh Workspace Enhancer \u2014 git on top of DSH's own Workspaces list: status, Update / Commit / Push per workspace, a Git-changes right-sidebar page comparing this computer with GitHub's main, and a git status chip in the session header.",
+  "description": "B-dsh Workspace Enhancer \u2014 git on top of DSH's own Workspaces list: status, Update / Commit / Push per workspace, a Git-changes right-sidebar page comparing this computer with GitHub's main, and a git status chip in the session header. Adds a Workspace overview in the Conversation View tabs and the right sidebar: the session workspace's git state plus this profile's DSH Connectors (official connectors and custom MCP servers).",
   "type": "module",
   "main": "./index.js",
   "exports": {
@@ -40,7 +40,7 @@
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
-    "test": "node test/host.test.mjs && node test/panel.test.mjs && node test/compare.test.mjs && node test/logic.test.mjs && node test/migrate.test.mjs"
+    "test": "node test/host.test.mjs && node test/panel.test.mjs && node test/compare.test.mjs && node test/logic.test.mjs && node test/migrate.test.mjs && node test/connectors.test.mjs"
   },
   "dsh": {
     "bundle": {

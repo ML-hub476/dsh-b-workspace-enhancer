@@ -30,6 +30,7 @@
  * (see test/host.test.mjs).
  */
 import { createEnhancer, ROUTE_PREFIX } from './host/enhancer.js'
+import { readConnectorSummary } from './host/connectors.js'
 
 export const name = 'b-dsh-workspace-enhancer'
 
@@ -54,7 +55,17 @@ export function apply(ctx, config) {
     const registry = scope.get('workspaceRegistry')
     if (server === undefined || registry === undefined) return
 
-    const enhancer = createEnhancer({ config, listWorkspaces: () => registry.list() })
+    // Optional: the Connectors bundle's Host service (present while that bundle
+    // is enabled) and the plugin manager, for the overview's connector state.
+    const optional = (name) => {
+      try { return scope.get(name) } catch { return undefined }
+    }
+    const readConnectors = () => readConnectorSummary({
+      connectors: optional('connectors'),
+      pluginManager: optional('pluginManager'),
+    })
+
+    const enhancer = createEnhancer({ config, listWorkspaces: () => registry.list(), readConnectors })
 
     scope.effect(
       () =>

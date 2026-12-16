@@ -234,6 +234,44 @@ export const en: Record<string, string> = {
   'time.minutes': '{n} min ago',
   'time.hours': '{n} h ago',
   'time.days': '{n} d ago',
+  'overview.tab': 'Workspace',
+  'overview.eyebrow': 'Workspace overview',
+  'overview.refresh': 'Refresh',
+  'overview.openSide': 'Open in right sidebar',
+  'overview.cantOpen': 'Could not open the Workspace overview in the right sidebar.',
+  'overview.guide': 'This session\'s workspace — its git state — and the Connectors in this profile, in one place.',
+  'overview.git.title': 'Git',
+  'overview.git.open': 'Git changes',
+  'overview.git.repoCount': '{n} repos',
+  'overview.git.repoCountOne': '{n} repo',
+  'overview.repo.changes': 'View changes',
+  'overview.connectors.title': 'Connectors',
+  'overview.connectors.hint': 'DSH Connectors for this profile — not tied to one workspace.',
+  'overview.connectors.open': 'Open Connectors',
+  'overview.connectors.official': 'Official connectors',
+  'overview.connectors.officialUnavailable': 'Official connector status is not available right now.',
+  'overview.connectors.custom': 'Custom MCP servers',
+  'overview.connectors.customUnavailable': 'Custom MCP servers are not available in this profile.',
+  'overview.connectors.disabled': 'The Connectors bundle is off. Turn it on in Plugins → Connectors to see and manage MCP servers.',
+  'overview.connectors.none': 'No custom MCP servers yet.',
+  'overview.connectors.loading': 'Reading connectors…',
+  'overview.connectors.error': 'Could not read the connectors.',
+  'overview.connectors.retry': 'Try again',
+  'overview.connectors.on': 'On',
+  'overview.connectors.off': 'Off',
+  'overview.connectors.missing': 'Not installed',
+  'overview.connectors.failed': 'Failed',
+  'overview.connectors.unknown': 'Unknown',
+  'overview.connectors.transport.http': 'Remote (HTTP)',
+  'overview.connectors.transport.stdio': 'Local command',
+  'overview.connectors.openFailed': 'Could not open the Connectors page.',
+  'connector.feishu': 'Feishu',
+  'connector.wecom': 'WeCom',
+  'connector.dingtalk': 'DingTalk',
+  'connector.tencent-meeting': 'Tencent Meeting',
+  'connector.notion': 'Notion',
+  'connector.tencent-docs': 'Tencent Docs',
+  'connector.linear': 'Linear',
 }
 
 export const zh: Record<string, string> = {
@@ -428,6 +466,44 @@ export const zh: Record<string, string> = {
   'time.minutes': '{n} 分钟前',
   'time.hours': '{n} 小时前',
   'time.days': '{n} 天前',
+  'overview.tab': '工作区',
+  'overview.eyebrow': '工作区概览',
+  'overview.refresh': '刷新',
+  'overview.openSide': '在右侧栏打开',
+  'overview.cantOpen': '无法在右侧栏打开工作区概览。',
+  'overview.guide': '在一个页面里查看当前会话工作区的 Git 状态，以及此配置文件的连接器。',
+  'overview.git.title': 'Git',
+  'overview.git.open': 'Git 改动',
+  'overview.git.repoCount': '{n} 个仓库',
+  'overview.git.repoCountOne': '{n} 个仓库',
+  'overview.repo.changes': '查看改动',
+  'overview.connectors.title': '连接器',
+  'overview.connectors.hint': '当前配置文件的 DSH 连接器——属于整个配置文件，不属于某个工作区。',
+  'overview.connectors.open': '打开连接器',
+  'overview.connectors.official': '官方连接器',
+  'overview.connectors.officialUnavailable': '暂时读不到官方连接器的状态。',
+  'overview.connectors.custom': '自定义 MCP 服务器',
+  'overview.connectors.customUnavailable': '此配置文件中无法使用自定义 MCP 服务器。',
+  'overview.connectors.disabled': '连接器功能未开启。请在“插件 → 连接器”中开启，以查看和管理 MCP 服务器。',
+  'overview.connectors.none': '还没有自定义 MCP 服务器。',
+  'overview.connectors.loading': '正在读取连接器…',
+  'overview.connectors.error': '读取连接器失败。',
+  'overview.connectors.retry': '重试',
+  'overview.connectors.on': '已开启',
+  'overview.connectors.off': '已关闭',
+  'overview.connectors.missing': '未安装',
+  'overview.connectors.failed': '启动失败',
+  'overview.connectors.unknown': '未知',
+  'overview.connectors.transport.http': '远程（HTTP）',
+  'overview.connectors.transport.stdio': '本地命令',
+  'overview.connectors.openFailed': '无法打开连接器页面。',
+  'connector.feishu': '飞书',
+  'connector.wecom': '企业微信',
+  'connector.dingtalk': '钉钉',
+  'connector.tencent-meeting': '腾讯会议',
+  'connector.notion': 'Notion',
+  'connector.tencent-docs': '腾讯文档',
+  'connector.linear': 'Linear',
 }
 
 function format(template: string, params?: Params): string {
@@ -557,4 +633,50 @@ export function openChangesPage(target?: { path: string; label: string; repoId?:
     if (/no session surface/i.test(message)) notify(tr('panel.needSession'), false)
     else notify(tr('panel.cantOpen'), false, message)
   }
+}
+
+/**
+ * Open DSH's Connectors page (Plugins → Connectors). `pluginNavigation` only
+ * opens the Plugins list on its Installed tab, so after that we select the
+ * contributed Connectors tab (whose SegmentedTabs id ends in `-connectors`)
+ * once the page has rendered. When it cannot be found the Plugins page stays
+ * open; the user can pick Connectors there.
+ */
+export function openConnectorsPage(): void {
+  const nav = runtime.get('pluginNavigation') as { openList?: () => void } | undefined
+  const layout = runtime.get('layout') as { selectPanel?: (id: string) => void } | undefined
+  let opened = false
+  try {
+    if (typeof nav?.openList === 'function') {
+      nav.openList()
+      opened = true
+    }
+  } catch { /* fall through to the layout service */ }
+  if (!opened) {
+    try {
+      layout?.selectPanel?.('plugins')
+      opened = layout !== undefined && typeof layout.selectPanel === 'function'
+    } catch { /* reported below */ }
+  }
+  if (!opened) {
+    notify(tr('overview.connectors.openFailed'), false, 'The Plugins page is not available (pluginNavigation / layout).')
+    return
+  }
+  let tries = 0
+  const pickConnectorsTab = (): void => {
+    tries += 1
+    const byId = document.querySelector<HTMLElement>('[role="tab"][id$="-connectors"]')
+    let tab = byId
+    if (tab === null) {
+      const labels = ['Connectors', '连接器']
+      tab = [...document.querySelectorAll<HTMLElement>('[role="tab"]')]
+        .find(node => labels.includes((node.textContent ?? '').trim())) ?? null
+    }
+    if (tab !== null) {
+      tab.click()
+      return
+    }
+    if (tries < 25) setTimeout(pickConnectorsTab, 100)
+  }
+  setTimeout(pickConnectorsTab, 60)
 }

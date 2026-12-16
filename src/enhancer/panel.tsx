@@ -29,13 +29,13 @@ export const PANEL_ID = '@ml-hub476/b-dsh-workspace-enhancer/git'
 /* Data: one session's repos, refreshed while visible                  */
 /* ------------------------------------------------------------------ */
 
-interface PanelData {
+export interface PanelData {
   phase: 'loading' | 'ready' | 'error'
   payload: ForPathPayload | null
   error: string | null
 }
 
-function useSessionGit(cwd: string | undefined, active: boolean): { data: PanelData; reload: () => void } {
+export function useSessionGit(cwd: string | undefined, active: boolean): { data: PanelData; reload: () => void } {
   const [data, setData] = useState<PanelData>({ phase: 'loading', payload: null, error: null })
   const [tick, setTick] = useState(0)
   // The sidebar chips refresh too: when they change, reload this page.

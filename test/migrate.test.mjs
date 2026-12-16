@@ -11,9 +11,14 @@ import { join } from 'node:path'
 
 const home = realpathSync(mkdtempSync(join(tmpdir(), 'bwe-migrate-')))
 process.env.HOME = home
+// Windows' os.homedir() reads USERPROFILE, not HOME. Without this the state
+// paths below point at the real profile and the test writes into Bing's layout.
+process.env.USERPROFILE = home
 const { createStateStore, DEFAULT_STATE_FILE, LEGACY_STATE_FILE } = await import('../host/state.js')
 
 test('paths are under the temporary home', () => {
+  assert.equal(DEFAULT_STATE_FILE.startsWith(home), true)
+  assert.equal(LEGACY_STATE_FILE.startsWith(home), true)
   assert.equal(DEFAULT_STATE_FILE, join(home, '.dsh', 'b-workspace-enhancer', 'state.json'))
   assert.equal(LEGACY_STATE_FILE, join(home, '.dsh', 'b-workspace-organizer', 'state.json'))
 })

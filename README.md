@@ -6,8 +6,9 @@ A DeepSeek Harness (DSH) plugin that adds git on top of DSH's own Workspaces lis
 2. gives you **Update (pull), Commit and Push** from a Git submenu on every workspace's right-click menu. Pulls are fast-forward only, and pushes are never forced;
 3. adds a **Git changes** page to the right sidebar that compares **this computer with GitHub's main**: a folder tree of what differs, old-vs-new code with the changed words highlighted, a clear blue (GitHub) / amber (this computer) label on every view, and **Open in** Finder, VS Code, Cursor or Terminal;
 4. shows a **git status chip in the session header** that opens that page for the open session.
+5. adds a **Workspace overview** in the **Conversation View tabs** (Workspace, beside Chat / Trajectory / Context / Fleet) and as a **right-sidebar page**: the open session's workspace and its git state (with Update / Commit / Push and a link to the full Git changes page), plus this profile's **DSH Connectors** — official connectors and custom MCP servers, with their on/off state and an **Open Connectors** action.
 
-DSH 0.3.0 ships its own Workspaces list (grouping, workspace tree, session actions), so this plugin no longer replaces that list. It only adds the git features, through DSH's own extension seats.
+DSH 0.3.0 ships its own Workspaces list (grouping, workspace tree, session actions), so this plugin no longer replaces that list. It adds the git features and the Workspace overview through DSH's own extension seats.
 
 See [docs/DETAIL.md](docs/DETAIL.md) for the user guide.
 
@@ -15,10 +16,10 @@ See [docs/DETAIL.md](docs/DETAIL.md) for the user guide.
 
 | Part | File(s) | Runs in |
 |---|---|---|
-| Host half: git engine, GitHub-vs-local comparison (`host/compare.js`), open-in-app (`host/openers.js`), HTTP routes under `/b-workspace-enhancer` | `index.js`, `host/*.js` | DSH's Node process |
-| Browser half: menus, dialogs, the session header chip, the Git changes page | `client.js` (built), from `src/` | The DSH window |
+| Host half: git engine, GitHub-vs-local comparison (`host/compare.js`), Connectors summary (`host/connectors.js`), open-in-app (`host/openers.js`), HTTP routes under `/b-workspace-enhancer` | `index.js`, `host/*.js` | DSH's Node process |
+| Browser half: menus, dialogs, the session header chip, the Git changes page, the Workspace overview | `client.js` (built), from `src/` | The DSH window |
 
-- `src/enhancer/` is our own code: git stores, menus, dialogs, the panel and the chip.
+- `src/enhancer/` is our own code: git stores, menus, dialogs, the Git changes panel and the chip, and the Workspace overview (`overview.tsx`).
 - `src/client/index.tsx` registers everything through DSH 0.3.0 extension seats (`sidebarRightTabs`, `sidebar.right.pane.tab`, `conversation.session.header.utilities`, `contextMenus`, `shell.overlay`). When a seat is unavailable the feature is skipped with a console warning, never an error.
 - `upstream/dsh-client-ui-workspace@0.3.0-rc.2/` is the untouched copy of DSH's own workspace list that `src/browser/` was ported from, kept so a DSH update can be compared file by file.
 

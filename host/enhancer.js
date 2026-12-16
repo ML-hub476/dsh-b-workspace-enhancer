@@ -21,6 +21,7 @@
  *   POST /open              { repo, file?, app, reveal? } open it in that app
  *   GET  /state             saved enhancer layout
  *   PUT  /state             replace the saved enhancer layout
+ *   GET  /connectors        the profile's DSH Connectors summary for the Workspace overview
  */
 import { isAbsolute, relative as relativePath, resolve as resolvePath, sep } from 'node:path'
 import { realpath, stat } from 'node:fs/promises'
@@ -40,6 +41,7 @@ import {
 import { compareDiff, compareWithCounts, listAllFiles, readFileAt } from './compare.js'
 import { listApps, openIn } from './openers.js'
 import { createStateStore, resolveStateFile } from './state.js'
+import { emptyConnectorSummary } from './connectors.js'
 
 export const ROUTE_PREFIX = '/b-workspace-enhancer'
 export const REQUEST_HEADER = 'x-b-workspace-enhancer'
@@ -87,6 +89,7 @@ export function normalizeConfig(config) {
  * @param {number} [options.startupFetchDelayMs] - delay of the first background fetch (tests shorten it).
  * @param {(app: string, path: string, opts: object) => Promise<{ ok: boolean, output: string }>} [options.opener] - starts another app (tests replace it).
  * @param {() => Array<{ id: string, label: string }>} [options.appList] - which apps to offer (tests replace it).
+ * @param {() => Promise<any>} [options.readConnectors] - reads the DSH Connectors summary (official bundles + custom MCP servers).
  */
 export function createEnhancer(options) {
   const config = normalizeConfig(options.config)
@@ -95,6 +98,7 @@ export function createEnhancer(options) {
   const startupDelay = options.startupFetchDelayMs ?? STARTUP_FETCH_DELAY_MS
   const opener = options.opener ?? openIn
   const appList = options.appList ?? listApps
+  const readConnectors = options.readConnectors ?? (() => Promise.resolve(emptyConnectorSummary()))
 
   /** Last discovery result and when it was made. */
   let discovery = { at: 0, value: null, inflight: null }
@@ -576,6 +580,7 @@ export function createEnhancer(options) {
         return sendJson(response, 200, { repo: ref.path, ...result })
       }
       if (method === 'GET' && route === '/apps') return sendJson(response, 200, { apps: appList() })
+      if (method === 'GET' && route === '/connectors') return sendJson(response, 200, await readConnectors())
       if (method === 'POST' && route === '/open') {
         const body = await readJsonBody(request)
         const result = await openInApp(body)

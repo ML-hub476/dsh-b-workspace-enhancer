@@ -151,6 +151,36 @@ export interface FilePayload {
 
 export interface AppInfo { id: string; label: string }
 
+/** How one official connector bundle is doing in this profile. */
+export type OfficialConnectorState = 'enabled' | 'installed' | 'missing' | 'unknown'
+export type CustomConnectorState = 'on' | 'off' | 'failed'
+
+export interface OfficialConnectorInfo {
+  id: string
+  packageName: string
+  state: OfficialConnectorState
+}
+
+export interface CustomConnectorInfo {
+  id: string
+  name: string
+  state: CustomConnectorState
+  /** Present only when state is 'failed'. */
+  error: string | null
+  inherited: boolean
+  transport: 'stdio' | 'streamable-http' | null
+}
+
+/** DSH Connectors as the Workspace overview shows them. */
+export interface ConnectorSummary {
+  checkedAt: number
+  /** The Connectors bundle's Host service is running. */
+  connectorsAvailable: boolean
+  official: { available: boolean; items: OfficialConnectorInfo[] }
+  custom: { available: boolean; items: CustomConnectorInfo[] }
+  errors: string[]
+}
+
 export interface Folder {
   id: string
   name: string
@@ -224,6 +254,7 @@ export const api = {
   tree: (repo: string, signal?: AbortSignal) =>
     request<{ repo: string; paths: string[]; truncated: boolean }>('GET', `/tree?repo=${encodeURIComponent(repo)}`, undefined, signal),
   apps: (signal?: AbortSignal) => request<{ apps: AppInfo[] }>('GET', '/apps', undefined, signal),
+  connectors: (signal?: AbortSignal) => request<ConnectorSummary>('GET', '/connectors', undefined, signal),
   open: (repo: string, app: string, file?: string, reveal = false) =>
     request<{ ok: boolean }>('POST', '/open', { repo, app, ...(file === undefined ? {} : { file }), reveal }),
   readState: () => request<EnhancerState>('GET', '/state'),

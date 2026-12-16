@@ -28,6 +28,16 @@ Keeps a long workspace list tidy and tells you which projects need a git action.
   - **Click a file** to see *Changes* (old code vs new code, in one column or side by side, with the changed words highlighted, optionally the whole file), or switch to the whole file **on this computer** or **on GitHub** (read-only). A coloured bar always says which one you are reading.
   - **Open in…** (on the page header, each tree row and each file) opens the folder or file in Finder, VS Code, Cursor, Terminal or the default app.
 
+## Workspace overview
+
+Open the **Workspace** tab beside Chat / Trajectory / Context / Fleet (the Conversation View tabs), or open the right sidebar's **+** guide and pick **Workspace**. Both show the same overview for the open session:
+
+- the session's workspace and its git state, per repository: branch, status, Up to date / Update / Commit / Push, and **View changes** opens the full Git changes page in the right sidebar;
+- **Connectors**: DSH's official connectors (on / off / not installed) and the profile's custom MCP servers (on / off / failed, with the failure reason), read from DSH's own Connectors feature;
+- **Open Connectors** takes you to Plugins → Connectors, where connectors are switched on or off and custom MCP servers are edited.
+
+Connectors belong to the whole profile, not to one workspace, and the overview only reads them. From the Conversation View tab, **Open in right sidebar** puts the overview beside your conversation.
+
 ## Settings
 
 Add these under the plugin's `config:` in your profile patch:

@@ -18,6 +18,9 @@ import { en, followLocale, NS, runtime, tr, zh } from '../enhancer/runtime.ts'
 import { flushLayout, loadLayout, startPolling } from '../enhancer/stores.ts'
 import { EnhancerDialogs } from '../enhancer/ui.tsx'
 import { GitGuideArt, GitPanelBody, PANEL_ID, PANEL_KIND, SessionGitChip } from '../enhancer/panel.tsx'
+import {
+  OverviewGuideArt, OverviewPanelBody, WorkspaceOverviewView, OVERVIEW_PANEL_ID, OVERVIEW_PANEL_KIND,
+} from '../enhancer/overview.tsx'
 
 export const name = 'b-dsh-workspace-enhancer'
 // Every service this plugin reads must be declared here, as DeepSeek's own plugins do.
@@ -72,7 +75,12 @@ export function apply(ctx: Ctx): void {
   runtime.locale = ctx.get('locale') as typeof runtime.locale
   runtime.contextMenus = ctx.get('contextMenus') as typeof runtime.contextMenus
   runtime.get = (service: string) => {
-    try { return ctx[service] ?? ctx.get(service) } catch { return undefined }
+    // ctx.get() reads a service without the inject requirement; the property
+    // form only exists for services this plugin declares. Either may throw.
+    let fromGet: unknown
+    try { fromGet = ctx.get(service) } catch { fromGet = undefined }
+    if (fromGet !== undefined) return fromGet
+    try { return ctx[service] } catch { return undefined }
   }
 
   // Styles: our CSS, removed again on unload.
@@ -131,11 +139,31 @@ export function apply(ctx: Ctx): void {
       title: () => tr('panel.title'),
       guide: [{ id: 'changes', order: 35, title: () => tr('panel.title'), description: () => tr('panel.guide'), icon: GitGuideArt }],
     }), 'b-enhancer: git page type')
+    ctx.effect(() => tabs.register({
+      id: OVERVIEW_PANEL_ID,
+      kind: OVERVIEW_PANEL_KIND,
+      priority: 'extension',
+      title: () => tr('overview.tab'),
+      guide: [{ id: 'workspace', order: 30, title: () => tr('overview.tab'), description: () => tr('overview.guide'), icon: OverviewGuideArt }],
+    }), 'b-enhancer: workspace overview type')
     try {
       slots.inject('sidebar.right.pane.tab', () => slots.register({ name: 'sidebar.right.pane.tab', key: PANEL_ID }, GitPanelBody))
+      slots.inject('sidebar.right.pane.tab', () => slots.register({ name: 'sidebar.right.pane.tab', key: OVERVIEW_PANEL_ID }, OverviewPanelBody))
     } catch (error) {
       console.warn('[b-dsh-workspace-enhancer] right sidebar seat unavailable', error)
     }
+  }
+
+  // Conversation View tab: "Workspace", beside Chat / Trajectory / Context / Fleet.
+  try {
+    slots.inject('conversation.view', () => slots.register({
+      name: 'conversation.view',
+      id: 'b-enhancer-workspace',
+      order: 40,
+      label: () => tr('overview.tab'),
+    }, WorkspaceOverviewView))
+  } catch (error) {
+    console.warn('[b-dsh-workspace-enhancer] conversation view seat unavailable', error)
   }
 
   // Session header: a git chip that opens that page.

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "B-dsh Workspace Enhancer",
-    "description": "Adds git to DSH's Workspaces list: a status chip on every workspace, Update / Commit / Push, and a Git changes page in the right sidebar that compares this computer with GitHub's main — a folder tree of what differs, old-vs-new code, and open in Finder or VS Code. Pulls are fast-forward only and pushes are never forced.",
+    "description": "Adds git to DSH's Workspaces list: a status chip on every workspace, Update / Commit / Push, and a Git changes page in the right sidebar that compares this computer with GitHub's main — a folder tree of what differs, old-vs-new code, and open in Finder or VS Code. Pulls are fast-forward only and pushes are never forced. A Workspace overview in the Conversation View tabs and the right sidebar shows the open session's workspace git state and this profile's DSH Connectors (official connectors and custom MCP servers).",
     "detail": "docs/DETAIL.md"
   }
 }

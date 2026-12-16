@@ -58,7 +58,9 @@ async function assemble(result) {
   const js = result.outputFiles.find(file => file.path.endsWith('.js'))
   const css = result.outputFiles.find(file => file.path.endsWith('.css'))
   if (js === undefined) throw new Error('esbuild produced no JavaScript')
-  const ownCss = await readFile(join(root, 'src/enhancer/enhancer.css'), 'utf8')
+  // Git may check the CSS out with CRLF on Windows; emit LF-only CSS so the
+  // committed artifact is the same on every platform.
+  const ownCss = (await readFile(join(root, 'src/enhancer/enhancer.css'), 'utf8')).replace(/\r\n/g, '\n')
   const allCss = `${css?.text ?? ''}\n${ownCss}`
   let code = js.text
   if (!code.includes(PLACEHOLDER)) throw new Error('CSS placeholder missing from the bundle')

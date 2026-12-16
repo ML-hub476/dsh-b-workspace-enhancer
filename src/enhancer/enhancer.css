@@ -484,3 +484,126 @@
 .bwe-bannerOnline .bwe-bannerRef,
 .bwe-viewingOnline span { color: #1f2328; }
 .bwe-bannerOnline .bwe-bannerInfo { color: #57606a; }
+
+/* ---- Workspace overview (Conversation View + right sidebar) -------- */
+.bwe-ovRoot {
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 20px;
+  box-sizing: border-box;
+  min-width: 0;
+}
+.bwe-ovRootView { width: 100%; }
+.bwe-ovRootSidebar { height: 100%; overflow-y: auto; }
+.bwe-ovInner {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 22px 24px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.bwe-ovRootView .bwe-ovInner { max-width: 1120px; }
+.bwe-ovRootSidebar .bwe-ovInner { padding: 10px 12px 20px; gap: 12px; }
+
+.bwe-ovHero { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.bwe-ovHeroMain { min-width: 0; }
+.bwe-ovEyebrow {
+  margin-bottom: 2px;
+  font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--dsw-alias-label-tertiary);
+}
+.bwe-ovTitle {
+  margin: 0;
+  font-size: 22px; line-height: 28px; font-weight: 650; letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.bwe-ovRootSidebar .bwe-ovTitle { font-size: 17px; line-height: 24px; }
+.bwe-ovPath {
+  margin-top: 2px;
+  font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.bwe-ovHeroActions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.bwe-ovGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.bwe-ovRootSidebar .bwe-ovGrid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
+.bwe-ovCard {
+  min-width: 0;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.bwe-ovRootSidebar .bwe-ovCard { padding: 11px 12px 12px; gap: 8px; background: transparent; }
+.bwe-ovCardHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.bwe-ovHeading { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.bwe-ovGlyph { display: inline-flex; min-width: 18px; justify-content: center; color: var(--dsw-alias-label-secondary); }
+.bwe-ovH2 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 650; }
+.bwe-ovH3 {
+  margin: 4px 0 0;
+  font-size: 11px; line-height: 16px; font-weight: 650; letter-spacing: 0.03em; text-transform: uppercase;
+  color: var(--dsw-alias-label-secondary);
+}
+.bwe-ovPill {
+  flex: none; font-size: 11px; line-height: 18px; padding: 0 7px; border-radius: 9px;
+  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); white-space: nowrap;
+}
+.bwe-ovBody { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.bwe-ovHint { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 17px; }
+.bwe-ovQuiet { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
+.bwe-ovNotice {
+  padding: 6px 8px; border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary);
+  font-size: 12px; line-height: 18px;
+}
+.bwe-ovError { color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
+.bwe-ovErrorBlock { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.bwe-ovRepos { display: flex; flex-direction: column; gap: 8px; }
+.bwe-ovRepo {
+  display: flex; flex-direction: column; gap: 5px;
+  padding: 10px 11px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-base);
+}
+.bwe-ovRootSidebar .bwe-ovRepo { padding: 8px 9px; }
+.bwe-ovRepoTop { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.bwe-ovRepoName { flex: 0 1 auto; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bwe-ovRepoTop .bwe-badge { flex: none; }
+.bwe-ovRepoStatus { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 17px; }
+.bwe-ovCounts { color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }
+.bwe-ovRepoActions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+
+.bwe-ovList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.bwe-ovList > li + li { border-top: 1px solid var(--dsw-alias-border-l1); }
+.bwe-ovRow { display: flex; align-items: center; gap: 8px; min-height: 28px; min-width: 0; }
+.bwe-ovList > li.bwe-ovRow { padding: 3px 0; }
+.bwe-ovServer { padding: 4px 0; min-width: 0; }
+.bwe-ovServer .bwe-ovRow { min-height: 24px; }
+.bwe-ovName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bwe-ovTransport {
+  flex: none; font-size: 11px; line-height: 18px; padding: 0 6px; border-radius: 9px;
+  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); white-space: nowrap;
+}
+.bwe-ovState {
+  flex: none; display: inline-flex; align-items: center; gap: 5px;
+  height: 20px; padding: 0 7px; border-radius: 10px;
+  font-size: 11px; line-height: 18px; font-weight: 600; white-space: nowrap;
+  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary);
+}
+.bwe-ovState::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.bwe-ovStateOn { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); }
+.bwe-ovStateOff { color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2); }
+.bwe-ovStateFailed { color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }
+.bwe-ovStateMuted { color: var(--dsw-alias-label-tertiary); background: transparent; border: 1px dashed var(--dsw-alias-border-l2); }
+.bwe-ovStateMuted::before { opacity: 0.55; }
