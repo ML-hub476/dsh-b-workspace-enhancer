@@ -25,9 +25,9 @@ export const DEFAULT_STATE_FILE = join(homedir(), '.dsh', 'b-workspace-enhancer'
  */
 export const LEGACY_STATE_FILE = join(homedir(), '.dsh', 'b-workspace-organizer', 'state.json')
 
-/** @returns {{ version: 1, folders: any[], placement: Record<string,string>, folderExpanded: Record<string,boolean>, sectionCollapsed: boolean }} */
+/** @returns {{ version: 1, folders: any[], placement: Record<string,string>, folderExpanded: Record<string,boolean>, sectionCollapsed: boolean, levelOrder: Record<string,string[]> }} */
 export function defaultState() {
-  return { version: 1, folders: [], placement: {}, folderExpanded: {}, sectionCollapsed: false }
+  return { version: 1, folders: [], placement: {}, folderExpanded: {}, sectionCollapsed: false, levelOrder: {} }
 }
 
 /**
@@ -49,6 +49,7 @@ export function resolveStateFile(path) {
  * - placement: workspace id → folder id (strings only).
  * - folderExpanded: folder id → true/false.
  * - sectionCollapsed: true/false.
+ * - levelOrder: level key → list of row ids (the manual order of that level).
  * @param {unknown} value
  */
 export function sanitizeState(value) {
@@ -100,6 +101,12 @@ export function sanitizeState(value) {
     }
   }
   if (typeof value.sectionCollapsed === 'boolean') state.sectionCollapsed = value.sectionCollapsed
+  if (isObject(value.levelOrder)) {
+    for (const [level, order] of Object.entries(value.levelOrder).slice(0, MAX_MAP_ENTRIES)) {
+      if (level.length > MAX_TEXT || !Array.isArray(order)) continue
+      state.levelOrder[level] = order.filter((id) => typeof id === 'string' && id.length <= MAX_TEXT).slice(0, MAX_MAP_ENTRIES)
+    }
+  }
   return state
 }
 

@@ -48,6 +48,20 @@ Connectors belong to the whole profile, not to one workspace, and the overview o
 
   Plugins installed from npm are checked with DSH's own version check. Plugins installed from GitHub (`github:owner/repo#commit`) are checked against the repository. Plugins linked from a folder on this computer are checked against their GitHub copy, using the folder's git remote. Anything installed another way is left out rather than guessed. The check runs a few seconds after start, every 15 minutes, and when you return to the window after ten minutes; it only ever fetches, it never changes a plugin.
 
+## Order and grouping
+
+The **View options** menu (the sliders button above the list) has two choices, and both reach every level of the list, folders included.
+
+**Order by**
+- **Last updated** (the default): at every level, the row with the newest activity comes first, folders and Workspaces mixed. A Workspace counts as its newest session (or when it was added, if that is newer), a Workspace with nested Workspaces counts their activity too, and a folder counts as its newest Workspace. The list reorders itself as sessions are used.
+- **Manual**: the order you set. Drag any folder or Workspace row to move it: drop it on the top or bottom edge of another row at the same level to place it before or after that row. Dropping a Workspace (or a folder) on the middle of a folder puts it inside. **Move up** and **Move down** in a row's **⋯** menu do the same one step at a time.
+- Dragging or moving a row while Order by is Last updated switches to Manual, starting from the order you saw, exactly as dragging a session does. Switching back to Last updated forgets the manual order.
+
+**Group by**
+- **Workspace**: one row per Workspace (plus your folders), each holding its sessions.
+- **Workspace tree**: the same, with a Workspace nested under another when its folder on disk is inside the other's.
+- **In one list**: just sessions, newest first, with no folders (folders and Workspace rows only make sense when grouped).
+
 ## Settings
 
 Add these under the plugin's `config:` in your profile patch:

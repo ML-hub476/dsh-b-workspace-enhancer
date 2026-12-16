@@ -222,6 +222,11 @@ export interface EnhancerState {
   folderExpanded: Record<string, boolean>
   /** Whether the whole Workspaces section is folded shut. */
   sectionCollapsed: boolean
+  /**
+   * The manual order of the rows at each level (`top`, `f:<folderId>`, `w:<workspaceId>`), each a list of
+   * item ids (`f:<folderId>` / `w:<workspaceId>`). Only used while Order by is Manual.
+   */
+  levelOrder: Record<string, string[]>
 }
 
 /** A failure with the Host's own message. */

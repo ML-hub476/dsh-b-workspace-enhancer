@@ -51,7 +51,7 @@ export function useObservable<T>(source: Observable<T>): T {
 const CACHE_KEY = 'b-dsh-workspace-enhancer.state.v1'
 /** The key used before the plugin was renamed from "Workspace Organizer"; read only when the new one is empty. */
 const LEGACY_CACHE_KEY = 'b-dsh-workspace-organizer.state.v1'
-const EMPTY: EnhancerState = { version: 1, folders: [], placement: {}, folderExpanded: {}, sectionCollapsed: false }
+const EMPTY: EnhancerState = { version: 1, folders: [], placement: {}, folderExpanded: {}, sectionCollapsed: false, levelOrder: {} }
 
 function sanitize(raw: unknown): EnhancerState {
   if (typeof raw !== 'object' || raw === null) return EMPTY
@@ -76,7 +76,13 @@ function sanitize(raw: unknown): EnhancerState {
       if (typeof open === 'boolean' && ids.has(id)) folderExpanded[id] = open
     }
   }
-  return { version: 1, folders: repaired, placement, folderExpanded, sectionCollapsed: input.sectionCollapsed === true }
+  const levelOrder: Record<string, string[]> = {}
+  if (typeof input.levelOrder === 'object' && input.levelOrder !== null) {
+    for (const [level, order] of Object.entries(input.levelOrder)) {
+      if (Array.isArray(order)) levelOrder[level] = order.filter((id): id is string => typeof id === 'string')
+    }
+  }
+  return { version: 1, folders: repaired, placement, folderExpanded, sectionCollapsed: input.sectionCollapsed === true, levelOrder }
 }
 
 function readCache(): EnhancerState {
@@ -206,20 +212,6 @@ export const folders = {
     const order = siblings.length === 0 ? 0 : Math.max(...siblings.map(f => f.order)) + 1
     commit({ ...state, folders: state.folders.map(f => (f.id === id ? { ...f, parentId, order } : f)) })
   },
-  /** Swap a folder with its neighbour among its siblings. */
-  shift(id: string, delta: -1 | 1): void {
-    const state = layout.get()
-    const target = state.folders.find(f => f.id === id)
-    if (target === undefined) return
-    const siblings = childFolders(state, target.parentId)
-    const index = siblings.findIndex(f => f.id === id)
-    const other = siblings[index + delta]
-    if (other === undefined) return
-    const renumbered = new Map(siblings.map((f, i) => [f.id, i]))
-    renumbered.set(id, index + delta)
-    renumbered.set(other.id, index)
-    commit({ ...state, folders: state.folders.map(f => (renumbered.has(f.id) ? { ...f, order: renumbered.get(f.id)! } : f)) })
-  },
   place(workspaceId: string, folderId: string | null): void {
     const state = layout.get()
     const placement = { ...state.placement }
@@ -235,6 +227,56 @@ export const folders = {
   setSectionCollapsed(collapsed: boolean): void {
     commit({ ...layout.get(), sectionCollapsed: collapsed })
   },
+  /** Save the manual order of some levels, leaving the others as they are. */
+  setLevelOrders(orders: Readonly<Record<string, readonly string[]>>): void {
+    const state = layout.get()
+    commit({ ...state, levelOrder: { ...state.levelOrder, ...Object.fromEntries(Object.entries(orders).map(([level, ids]) => [level, [...ids]])) } })
+  },
+  /** Forget every manual order (Order by went back to Last updated). */
+  clearLevelOrders(): void {
+    const state = layout.get()
+    if (Object.keys(state.levelOrder).length > 0) commit({ ...state, levelOrder: {} })
+  },
+}
+
+/* ------------------------------------------------------------------ */
+/* Row order: what the list shows now, for the Move up / Move down menus */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The list reports here, every time it draws, the order of each level and which level each row is in,
+ * so a menu can move a row one place without knowing how the list ordered it.
+ */
+export const levelBridge: {
+  shown: Record<string, string[]>
+  levelOf: Map<string, string>
+  orderBy: 'updated' | 'manual'
+  /** Select Manual order (keeping the session orders on screen). */
+  toManual: () => void
+} = { shown: {}, levelOf: new Map(), orderBy: 'updated', toManual: () => {} }
+
+/** Whether a folder or Workspace row (`f:…` / `w:…`) has a neighbour to swap with in that direction. */
+export function canMoveItem(itemId: string, delta: -1 | 1): boolean {
+  const level = levelBridge.levelOf.get(itemId)
+  const shown = level === undefined ? undefined : levelBridge.shown[level]
+  const at = shown?.indexOf(itemId) ?? -1
+  return shown !== undefined && at !== -1 && shown[at + delta] !== undefined
+}
+
+/** Move a row one place up or down in its level. Moving a row means Manual order, as dragging does. */
+export function moveItem(itemId: string, delta: -1 | 1): void {
+  const level = levelBridge.levelOf.get(itemId)
+  const shown = level === undefined ? undefined : levelBridge.shown[level]
+  if (level === undefined || shown === undefined || !canMoveItem(itemId, delta)) return
+  const at = shown.indexOf(itemId)
+  const next = [...shown]
+  ;[next[at], next[at + delta]] = [next[at + delta]!, next[at]!]
+  if (levelBridge.orderBy === 'updated') {
+    levelBridge.toManual()
+    folders.setLevelOrders({ ...levelBridge.shown, [level]: next })
+  } else {
+    folders.setLevelOrders({ [level]: next })
+  }
 }
 
 /* ------------------------------------------------------------------ */

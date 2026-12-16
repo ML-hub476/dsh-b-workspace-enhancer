@@ -7,8 +7,9 @@
  */
 import type { RepoStatus } from './api.ts'
 import {
-  childFolders, descendantsOf, dialog, folderPath, folders, git, gitActions, layout,
+  canMoveItem, childFolders, descendantsOf, dialog, folderPath, folders, git, gitActions, layout, levelBridge, moveItem,
 } from './stores.ts'
+import { folderItem, workspaceItem } from './levels.ts'
 import { changeCount, FOLDER_TARGET, GIT_TARGET, repoDetailParts } from './ui.tsx'
 import { notify, openChangesPage, relativeTime, tr, uiWorkspace, workspacesService } from './runtime.ts'
 
@@ -195,6 +196,13 @@ export function registerMenus(menus: ContextMenus): () => void {
         id: 'move', label: tr('workspace.moveTo'), icon: { key: 'b-enhancer.folder' },
         children: moveToFolderChildren(workspaceId),
       })
+      const item = workspaceItem(workspaceId)
+      if (levelBridge.levelOf.has(item)) {
+        actions.push(
+          { id: 'rowUp', label: tr('folder.moveUp'), disabled: !canMoveItem(item, -1), run: () => { moveItem(item, -1) } },
+          { id: 'rowDown', label: tr('folder.moveDown'), disabled: !canMoveItem(item, 1), run: () => { moveItem(item, 1) } },
+        )
+      }
       return actions
     },
   }))
@@ -209,14 +217,13 @@ export function registerMenus(menus: ContextMenus): () => void {
       const state = layout.get()
       const folder = state.folders.find(f => f.id === folderId)
       if (folder === undefined) return []
-      const siblings = childFolders(state, folder.parentId)
-      const index = siblings.findIndex(f => f.id === folderId)
+      const item = folderItem(folderId)
       return [
         { id: 'add', label: tr('folder.addWorkspace'), icon: { key: 'b-enhancer.add' }, run: () => addWorkspaceInto(folderId) },
         { id: 'sub', label: tr('folder.newSub'), icon: { key: 'b-enhancer.folder' }, run: () => { dialog.set({ kind: 'folder-new', parentId: folderId }) } },
         { id: 'rename', label: tr('folder.rename'), run: () => { dialog.set({ kind: 'folder-rename', folderId }) } },
-        { id: 'up', label: tr('folder.moveUp'), disabled: index <= 0, separatorBefore: true, run: () => { folders.shift(folderId, -1) } },
-        { id: 'down', label: tr('folder.moveDown'), disabled: index === -1 || index >= siblings.length - 1, run: () => { folders.shift(folderId, 1) } },
+        { id: 'up', label: tr('folder.moveUp'), disabled: !canMoveItem(item, -1), separatorBefore: true, run: () => { moveItem(item, -1) } },
+        { id: 'down', label: tr('folder.moveDown'), disabled: !canMoveItem(item, 1), run: () => { moveItem(item, 1) } },
         { id: 'move', label: tr('folder.moveTo'), children: folderMoveChildren(folderId) },
         { id: 'delete', label: tr('folder.delete'), danger: true, separatorBefore: true, run: () => { dialog.set({ kind: 'folder-delete', folderId }) } },
       ]

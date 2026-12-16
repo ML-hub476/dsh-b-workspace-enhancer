@@ -44,7 +44,10 @@ import { FLAT_SESSION_ORDER_KEY, type SessionGroupBy } from '../stores.ts'
 import { WorkspacePickFlow } from '../WorkspacePicker.tsx'
 import css from './WorkspaceBrowser.module.css'
 // [enhancer] folders, git chips and the section fold live in ../../enhancer.
-import { childFolders, dialog, folders as folderActions, layout, useObservable } from '../../../enhancer/stores.ts'
+import { childFolders, descendantsOf, dialog, folders as folderActions, layout, levelBridge, useObservable } from '../../../enhancer/stores.ts'
+import {
+  folderItem, folderLevel, moveWithin, orderLevel, TOP_LEVEL, workspaceItem, workspaceLevel, type LevelItem,
+} from '../../../enhancer/levels.ts'
 import { FolderRow, SectionFoldButton } from '../../../enhancer/ui.tsx'
 import { useTr } from '../../../enhancer/runtime.ts'
 
@@ -246,10 +249,19 @@ function sessionDragOrder(
   return pinCurrentBlank(next, rows.find(row => row.blank)?.id)
 }
 
-/** In-flight Workspace-row drag: source identity plus the current marker. */
+/**
+ * In-flight drag of a Workspace row or (enhancer) a folder row: the row's item id (`w:…` / `f:…`), the level it
+ * can be reordered in, and the marker where it would land.
+ */
 interface WorkspaceDragState {
-  workspaceId: WorkspaceId
-  over: { id: WorkspaceId; half: 'before' | 'after' } | null
+  item: string
+  level: string
+  over: { id: string; half: 'before' | 'after' } | null
+}
+
+/** One row at a level of the list, with what is needed to order and draw it. */
+interface LevelEntry extends LevelItem {
+  render: (depth: number) => ReactNode
 }
 
 /** Resolve an insertion side across the Workspace header, descendants, and Sessions. */
@@ -290,6 +302,10 @@ type SessionTreeProps = Pick<
   setGroupExpanded: (key: string, expanded: boolean) => void
   /** Save a drag order and select Manual. */
   setSessionOrder: (accountKey: string, order: readonly string[]) => void
+  /** [enhancer] The Order by choice: it also orders folders and Workspaces. */
+  orderBy: SessionOrderBy
+  /** [enhancer] Select Manual (keeping the session orders on screen), because a row was dragged. */
+  onManualOrder: () => void
   /** Registry-global pin and archive sets plus the archived-visibility choice. */
   rowState: SessionRowState
   /** Switch the archived filter back to the default hide-archived view. */
@@ -361,13 +377,18 @@ function SessionTree({
   renderSlot, renderFactorySlot, useContextMenuOpener, useContextMenu,
   insertWorkspaceBefore,
   nestWorkspaces, groupExpansion, setGroupExpanded,
-  setSessionOrder, home, t,
+  setSessionOrder, orderBy, onManualOrder, home, t,
   revealSessionId, onSessionRevealed, shortcuts,
 }: SessionTreeProps) {
   // [enhancer] user folders: a placed Workspace renders inside its folder.
   const enhancer = useObservable(layout)
   const { getTriggerProps } = useContextMenu()
   const folderOf = (key: string): string | null => enhancer.placement[key] ?? null
+  // [enhancer] The order each level was drawn in this render, and the order it had when last drawn: the Order by
+  // choice and a drag both start from what is on screen.
+  const lastShown = useRef<Record<string, string[]>>({})
+  const levelsShown: Record<string, string[]> = {}
+  const levelOf = new Map<string, string>()
   const panelActive = usePanelInfo(info => info.activePanelId !== null)
   const statuses = useSessionStatus(s => s)
   const current = panelActive
@@ -477,20 +498,18 @@ function SessionTree({
     if (workspaceDropCommitted.current) return
     workspaceDropCommitted.current = true
     setWorkspaceDrag(null)
-    const owner = parents.get(activeDrag.workspaceId)
-    const siblings = workspaces.filter(workspace => parents.get(workspace.workspaceId) === owner)
-    const rowIndex = siblings.findIndex(workspace => workspace.workspaceId === over.id)
-    if (rowIndex === -1) return
-    const anchor = over.half === 'before' ? over.id : siblings[rowIndex + 1]?.workspaceId
-    if (anchor === activeDrag.workspaceId) return
-    const sourceIndex = siblings.findIndex(workspace => workspace.workspaceId === activeDrag.workspaceId)
-    const anchorIndex = anchor === undefined
-      ? siblings.length
-      : siblings.findIndex(workspace => workspace.workspaceId === anchor)
-    if (sourceIndex !== -1 && (anchorIndex === sourceIndex || anchorIndex === sourceIndex + 1)) return
-    insertWorkspaceBefore(activeDrag.workspaceId, anchor).catch((reason: unknown) => {
-      console.warn('workspace reorder rejected:', reason)
-    })
+    // [enhancer] Reorder within the level the row sits in; the new order is saved as the manual one.
+    const shown = levelsShown[activeDrag.level]
+    if (shown === undefined) return
+    const next = moveWithin(shown, activeDrag.item, over.id, over.half)
+    if (next === null) return
+    if (orderBy === 'updated') {
+      // Dragging means Manual, starting from what is on screen at every level.
+      onManualOrder()
+      folderActions.setLevelOrders({ ...lastShown.current, ...levelsShown, [activeDrag.level]: next })
+    } else {
+      folderActions.setLevelOrders({ [activeDrag.level]: next })
+    }
   }
   const childrenByParent = useMemo(() => {
     const rendered = new Set(groups.map(group => group.key))
@@ -510,32 +529,42 @@ function SessionTree({
   // [enhancer] a Workspace's roll-up covers its own sessions and every Workspace nested under it.
   const attentionBelow = (group: GroupNode): Attention =>
     sumAttention([group.attention, ...(childrenByParent.get(group.key) ?? []).map(attentionBelow)])
-  const workspaceDropAtListStart = rootGroups[0]?.workspaceId !== undefined
-    && workspaceDrag?.over?.id === rootGroups[0].workspaceId
-    && workspaceDrag.over.half === 'before'
+  // [enhancer] Recency and ordering of a level: a Workspace counts as its newest session or nested Workspace,
+  // a folder as its newest Workspace.
+  const recencyOfGroup = (group: GroupNode): number =>
+    Math.max(group.updatedAt, ...(childrenByParent.get(group.key) ?? []).map(recencyOfGroup))
+  const groupEntry = (group: GroupNode): LevelEntry => ({
+    id: workspaceItem(group.key), updatedAt: recencyOfGroup(group), folder: false, render: depth => renderGroup(group, depth),
+  })
+  const renderLevel = (level: string, entries: readonly LevelEntry[], depth: number): ReactNode[] => {
+    const ordered = orderLevel(entries, orderBy === 'updated' ? 'updated' : 'manual', enhancer.levelOrder[level] ?? lastShown.current[level])
+    levelsShown[level] = ordered.map(entry => entry.id)
+    for (const entry of ordered) levelOf.set(entry.id, level)
+    return ordered.map(entry => entry.render(depth))
+  }
 
   const rowKeys: string[] = groups.length === 0 && enhancer.folders.length === 0 ? ['empty'] : []
   const renderGroup = (group: GroupNode, depth: number): ReactNode => {
     const workspaceId = group.workspaceId
     const children = childrenByParent.get(group.key) ?? []
-    const compatibleDrag = workspaceDrag !== null && parents.get(workspaceDrag.workspaceId) === parents.get(group.key)
-      && folderOf(workspaceDrag.workspaceId) === folderOf(group.key)
+    const itemId = workspaceItem(group.key)
+    const compatibleDrag = workspaceDrag !== null && workspaceDrag.item !== itemId && workspaceDrag.level === levelOf.get(itemId)
     const watermark = sessionWatermarks[group.key] ?? SESSION_WATERMARK_BASE
     const collapsed = watermarkRows(group.sessions, baselines.get(group.key) ?? SESSION_WATERMARK_BASE)
     const visible = watermarkRows(group.sessions, watermark)
     const sessionsExpanded = visible.hiddenCount === 0
     rowKeys.push(`workspace:${group.key}`)
-    const childRows = group.expanded ? children.map(child => renderGroup(child, depth + 1)) : []
+    const childRows = group.expanded ? renderLevel(workspaceLevel(group.key), children.map(groupEntry), depth + 1) : []
     const sessions = visible.rows
     for (const node of sessions) rowKeys.push(`session:${node.id}`)
     if (collapsed.hiddenCount > 0) rowKeys.push(`overflow:${group.key}`)
-    const workspaceMarker = workspaceId !== undefined && workspaceDrag?.over?.id === workspaceId
+    const workspaceMarker = workspaceId !== undefined && workspaceDrag?.over?.id === itemId
       ? workspaceDrag.over.half
       : null
     const workspaceDragProps = workspaceId === undefined ? undefined : {
       start: () => {
         workspaceDropCommitted.current = false
-        setWorkspaceDrag({ workspaceId, over: null })
+        setWorkspaceDrag({ item: itemId, level: levelOf.get(itemId) ?? TOP_LEVEL, over: null })
       },
       end: () => {
         if (workspaceDrag?.over !== null && workspaceDrag?.over !== undefined) {
@@ -551,12 +580,12 @@ function SessionTree({
       : (half: 'before' | 'after') => {
         setWorkspaceDrag(active => active === null
           ? active
-          : { ...active, over: { id: workspaceId, half } })
+          : { ...active, over: { id: itemId, half } })
       }
     const dropWorkspace = workspaceId === undefined || !compatibleDrag
       ? undefined
       : (half: 'before' | 'after') => {
-        commitWorkspaceDrag(workspaceDrag, { id: workspaceId, half })
+        commitWorkspaceDrag(workspaceDrag, { id: itemId, half })
       }
     return (
     // Group section: header, descendant Workspaces, and own Session rows. The
@@ -574,7 +603,7 @@ function SessionTree({
           ? undefined
           : (e) => {
             e.preventDefault()
-            if (hoverWorkspace === undefined && parents.get(group.key) !== undefined) return
+            if (hoverWorkspace === undefined && (parents.get(group.key) !== undefined || folderOf(group.key) !== null)) return
             e.stopPropagation()
             if (hoverWorkspace === undefined) {
               e.dataTransfer.dropEffect = 'none'
@@ -588,7 +617,7 @@ function SessionTree({
           ? undefined
           : (e) => {
             e.preventDefault()
-            if (dropWorkspace === undefined && parents.get(group.key) !== undefined) return
+            if (dropWorkspace === undefined && (parents.get(group.key) !== undefined || folderOf(group.key) !== null)) return
             e.stopPropagation()
             if (dropWorkspace === undefined) {
               workspaceDropCommitted.current = true
@@ -728,17 +757,75 @@ function SessionTree({
     ...(groupsByFolder.get(folderId) ?? []).map(attentionBelow),
     ...childFolders(enhancer, folderId).map(child => attentionOfFolder(child.id)),
   ])
+  const recencyOfFolder = (folderId: string): number => Math.max(
+    0,
+    ...(groupsByFolder.get(folderId) ?? []).map(recencyOfGroup),
+    ...childFolders(enhancer, folderId).map(child => recencyOfFolder(child.id)),
+  )
+  const folderEntries = (parentId: string | null): LevelEntry[] => childFolders(enhancer, parentId).map(folder => ({
+    id: folderItem(folder.id),
+    updatedAt: recencyOfFolder(folder.id),
+    folder: true,
+    render: depth => renderFolder(folder.id, folder.name, depth),
+  }))
+  /** Whether the row being dragged may be dropped into this folder (a root Workspace, or a folder that is not above it). */
+  const canDropInto = (folderId: string): boolean => {
+    if (workspaceDrag === null || workspaceDrag.item === folderItem(folderId)) return false
+    if (workspaceDrag.item.startsWith('w:')) return parents.get(workspaceDrag.item.slice(2)) === undefined
+    const dragged = workspaceDrag.item.slice(2)
+    return dragged !== folderId && !descendantsOf(enhancer, dragged).has(folderId)
+  }
   const renderFolder = (folderId: string, name: string, depth: number): ReactNode => {
     const expanded = enhancer.folderExpanded[folderId] ?? true
     rowKeys.push(`folder:${folderId}`)
+    const itemId = folderItem(folderId)
     const inner = expanded
-      ? [
-          ...childFolders(enhancer, folderId).map(child => renderFolder(child.id, child.name, depth + 1)),
-          ...(groupsByFolder.get(folderId) ?? []).map(group => renderGroup(group, depth + 1)),
-        ]
+      ? renderLevel(folderLevel(folderId), [...folderEntries(folderId), ...(groupsByFolder.get(folderId) ?? []).map(groupEntry)], depth + 1)
       : []
+    const hasOuter = enhancer.folders.find(folder => folder.id === folderId)?.parentId !== null
+    const reorderable = workspaceDrag !== null && workspaceDrag.item !== itemId && workspaceDrag.level === levelOf.get(itemId)
+    const marker = workspaceDrag?.over?.id === itemId ? workspaceDrag.over.half : null
+    const hoverFolder = (half: 'before' | 'after'): void => {
+      setWorkspaceDrag(active => (active === null ? active : { ...active, over: { id: itemId, half } }))
+    }
+    const dropFolder = (half: 'before' | 'after'): void => {
+      if (workspaceDrag !== null) commitWorkspaceDrag(workspaceDrag, { id: itemId, half })
+    }
     return (
-      <div key={`folder:${folderId}`} className={clsx(css.groupSection, 'bwe-folderSection')}>
+      <div
+        key={`folder:${folderId}`}
+        className={clsx(
+          css.groupSection,
+          'bwe-folderSection',
+          marker === 'before' && css.workspaceDropBefore,
+          marker === 'after' && css.workspaceDropAfter,
+        )}
+        onDragOver={workspaceDrag === null
+          ? undefined
+          : (e) => {
+            if (!reorderable) {
+              // Not at this folder's level: let the folder that holds this one (if any) take it.
+              if (hasOuter) return
+              e.preventDefault()
+              return
+            }
+            e.preventDefault()
+            e.stopPropagation()
+            e.dataTransfer.dropEffect = 'move'
+            hoverFolder(workspaceGroupHalf(e))
+          }}
+        onDrop={workspaceDrag === null
+          ? undefined
+          : (e) => {
+            if (!reorderable) {
+              if (!hasOuter) e.preventDefault()
+              return
+            }
+            e.preventDefault()
+            e.stopPropagation()
+            dropFolder(workspaceGroupHalf(e))
+          }}
+      >
         <FolderRow
           folderId={folderId}
           name={name}
@@ -747,12 +834,25 @@ function SessionTree({
           workspaceIds={workspacesBelow(folderId)}
           attention={attentionOfFolder(folderId)}
           containsCurrent={currentFolders.has(folderId)}
-          acceptsDrop={workspaceDrag !== null && parents.get(workspaceDrag.workspaceId) === undefined}
+          acceptsDrop={canDropInto(folderId)}
           onDropWorkspace={() => {
             if (workspaceDrag === null) return
             workspaceDropCommitted.current = true
-            folderActions.place(workspaceDrag.workspaceId, folderId)
+            if (workspaceDrag.item.startsWith('w:')) folderActions.place(workspaceDrag.item.slice(2), folderId)
+            else folderActions.move(workspaceDrag.item.slice(2), folderId)
             setWorkspaceDrag(null)
+          }}
+          reorder={reorderable ? { hover: hoverFolder, drop: dropFolder } : undefined}
+          drag={{
+            start: () => {
+              workspaceDropCommitted.current = false
+              setWorkspaceDrag({ item: itemId, level: levelOf.get(itemId) ?? TOP_LEVEL, over: null })
+            },
+            end: () => {
+              if (workspaceDrag?.over !== null && workspaceDrag?.over !== undefined) commitWorkspaceDrag(workspaceDrag, workspaceDrag.over)
+              else setWorkspaceDrag(null)
+              workspaceDropCommitted.current = false
+            },
           }}
           getTriggerProps={target => getTriggerProps(target as never) as Record<string, unknown>}
           renderMenuButton={(target, label, size) => renderFactorySlot('contextMenu.button', { target: target as never, label, size })}
@@ -761,10 +861,27 @@ function SessionTree({
       </div>
     )
   }
-  const groupRows = [
-    ...childFolders(enhancer, null).map(folder => renderFolder(folder.id, folder.name, 0)),
-    ...looseRoots.map(group => renderGroup(group, 0)),
-  ]
+  // [enhancer] The top level: folders and Workspaces together, ordered by Order by (and draggable in Manual).
+  const groupRows = renderLevel(TOP_LEVEL, [...folderEntries(null), ...looseRoots.map(groupEntry)], 0)
+  const firstTop = levelsShown[TOP_LEVEL]?.[0]
+  const workspaceDropAtListStart = firstTop !== undefined && workspaceDrag?.level === TOP_LEVEL
+    && workspaceDrag.over?.id === firstTop && workspaceDrag.over.half === 'before'
+  // [enhancer] Remember what each level looked like, and keep the saved manual orders in step with Order by:
+  // Last updated forgets them; Manual keeps what is on screen for any level that has none yet.
+  useEffect(() => {
+    lastShown.current = { ...lastShown.current, ...levelsShown }
+    // Tell the Move up / Move down menus what is on screen.
+    levelBridge.shown = lastShown.current
+    for (const [item, level] of levelOf) levelBridge.levelOf.set(item, level)
+    levelBridge.orderBy = orderBy
+    levelBridge.toManual = onManualOrder
+    if (orderBy === 'updated') {
+      folderActions.clearLevelOrders()
+      return
+    }
+    const missing = Object.fromEntries(Object.entries(levelsShown).filter(([level]) => enhancer.levelOrder[level] === undefined))
+    if (Object.keys(missing).length > 0) folderActions.setLevelOrders(missing)
+  })
   return (
     <HoverCardGroup className={clsx(css.treeBody, css.wide)}>
       {workspaceDropAtListStart && <span className={css.listTopDropIndicator} aria-hidden="true" />}
@@ -1188,6 +1305,10 @@ export function WorkspaceBrowser({
   const saveSessionOrder = useCallback((accountKey: string, order: readonly string[]): void => {
     actions.setSessionOrder(accountKey, order, activeSessionOrders)
   }, [actions, activeSessionOrders])
+  // [enhancer] Dragging a folder or Workspace row means Manual order, like dragging a session does.
+  const switchToManual = useCallback((): void => {
+    actions.setOrderBy('manual', activeSessionOrders)
+  }, [actions, activeSessionOrders])
   // The query outlives the tree and the input (both wide-only) so collapsing
   // does not silently drop an in-progress filter.
   const [query, setQuery] = useState('')
@@ -1574,6 +1695,8 @@ export function WorkspaceBrowser({
                 groupExpansion={groupExpansion}
                 setGroupExpanded={actions.setGroupExpanded}
                 setSessionOrder={saveSessionOrder}
+                orderBy={orderBy}
+                onManualOrder={switchToManual}
                 rowState={rowState}
                 onLeaveArchivedOnly={leaveArchivedOnly}
                 startSession={startSession}

@@ -2681,6 +2681,10 @@ function deriveGroups(list, workspaces, rowState, statuses, view) {
       label: g.label,
       sessionCount: g.sessions.length,
       attention: attentionOfNodes(g.sessions.map((session) => sessionNode(session, list, statuses, pinned, archived))),
+      updatedAt: g.sessions.reduce(
+        (latest, session) => session.blank || archived.has(session.id) ? latest : Math.max(latest, session.updatedAt),
+        g.createdAt ?? 0
+      ),
       expanded,
       containsCurrent: g.key === currentGroup,
       sessions: expanded ? sectionMembers(g.sessions, pinned, archived).map((session) => sessionNode(session, list, statuses, pinned, archived)) : []
@@ -2931,7 +2935,7 @@ function useObservable(source) {
 }
 var CACHE_KEY = "b-dsh-workspace-enhancer.state.v1";
 var LEGACY_CACHE_KEY = "b-dsh-workspace-organizer.state.v1";
-var EMPTY = { version: 1, folders: [], placement: {}, folderExpanded: {}, sectionCollapsed: false };
+var EMPTY = { version: 1, folders: [], placement: {}, folderExpanded: {}, sectionCollapsed: false, levelOrder: {} };
 function sanitize(raw) {
   if (typeof raw !== "object" || raw === null) return EMPTY;
   const input = raw;
@@ -2950,7 +2954,13 @@ function sanitize(raw) {
       if (typeof open === "boolean" && ids.has(id)) folderExpanded[id] = open;
     }
   }
-  return { version: 1, folders: repaired, placement, folderExpanded, sectionCollapsed: input.sectionCollapsed === true };
+  const levelOrder = {};
+  if (typeof input.levelOrder === "object" && input.levelOrder !== null) {
+    for (const [level, order] of Object.entries(input.levelOrder)) {
+      if (Array.isArray(order)) levelOrder[level] = order.filter((id) => typeof id === "string");
+    }
+  }
+  return { version: 1, folders: repaired, placement, folderExpanded, sectionCollapsed: input.sectionCollapsed === true, levelOrder };
 }
 function readCache() {
   try {
@@ -3067,20 +3077,6 @@ var folders = {
     const order = siblings.length === 0 ? 0 : Math.max(...siblings.map((f) => f.order)) + 1;
     commit({ ...state, folders: state.folders.map((f) => f.id === id ? { ...f, parentId, order } : f) });
   },
-  /** Swap a folder with its neighbour among its siblings. */
-  shift(id, delta) {
-    const state = layout.get();
-    const target = state.folders.find((f) => f.id === id);
-    if (target === void 0) return;
-    const siblings = childFolders(state, target.parentId);
-    const index = siblings.findIndex((f) => f.id === id);
-    const other = siblings[index + delta];
-    if (other === void 0) return;
-    const renumbered = new Map(siblings.map((f, i) => [f.id, i]));
-    renumbered.set(id, index + delta);
-    renumbered.set(other.id, index);
-    commit({ ...state, folders: state.folders.map((f) => renumbered.has(f.id) ? { ...f, order: renumbered.get(f.id) } : f) });
-  },
   place(workspaceId, folderId) {
     const state = layout.get();
     const placement = { ...state.placement };
@@ -3095,8 +3091,40 @@ var folders = {
   },
   setSectionCollapsed(collapsed) {
     commit({ ...layout.get(), sectionCollapsed: collapsed });
+  },
+  /** Save the manual order of some levels, leaving the others as they are. */
+  setLevelOrders(orders) {
+    const state = layout.get();
+    commit({ ...state, levelOrder: { ...state.levelOrder, ...Object.fromEntries(Object.entries(orders).map(([level, ids]) => [level, [...ids]])) } });
+  },
+  /** Forget every manual order (Order by went back to Last updated). */
+  clearLevelOrders() {
+    const state = layout.get();
+    if (Object.keys(state.levelOrder).length > 0) commit({ ...state, levelOrder: {} });
   }
 };
+var levelBridge = { shown: {}, levelOf: /* @__PURE__ */ new Map(), orderBy: "updated", toManual: () => {
+} };
+function canMoveItem(itemId, delta) {
+  const level = levelBridge.levelOf.get(itemId);
+  const shown = level === void 0 ? void 0 : levelBridge.shown[level];
+  const at = shown?.indexOf(itemId) ?? -1;
+  return shown !== void 0 && at !== -1 && shown[at + delta] !== void 0;
+}
+function moveItem(itemId, delta) {
+  const level = levelBridge.levelOf.get(itemId);
+  const shown = level === void 0 ? void 0 : levelBridge.shown[level];
+  if (level === void 0 || shown === void 0 || !canMoveItem(itemId, delta)) return;
+  const at = shown.indexOf(itemId);
+  const next = [...shown];
+  [next[at], next[at + delta]] = [next[at + delta], next[at]];
+  if (levelBridge.orderBy === "updated") {
+    levelBridge.toManual();
+    folders.setLevelOrders({ ...levelBridge.shown, [level]: next });
+  } else {
+    folders.setLevelOrders({ [level]: next });
+  }
+}
 var git = observable({ phase: "idle", byWorkspace: {}, fetchIntervalMinutes: 10, pending: {} });
 function applyStatus(payload) {
   const current = git.get();
@@ -3860,6 +3888,35 @@ function openConnectorsPage() {
   setTimeout(pickConnectorsTab, 60);
 }
 
+// src/enhancer/levels.ts
+var TOP_LEVEL = "top";
+var folderItem = (folderId) => `f:${folderId}`;
+var workspaceItem = (workspaceId) => `w:${workspaceId}`;
+var folderLevel = (folderId) => `f:${folderId}`;
+var workspaceLevel = (workspaceId) => `w:${workspaceId}`;
+function orderLevel(items, mode, saved) {
+  if (mode === "updated") {
+    return [...items].sort((a, b) => b.updatedAt - a.updatedAt || Number(b.folder) - Number(a.folder));
+  }
+  if (saved === void 0) return [...items];
+  const rank = new Map(saved.map((id, index) => [id, index]));
+  const known = items.filter((item) => rank.has(item.id)).sort((a, b) => rank.get(a.id) - rank.get(b.id));
+  const fresh = items.filter((item) => !rank.has(item.id));
+  return [...fresh, ...known];
+}
+function moveWithin(order, id, over, half) {
+  if (id === over || !order.includes(id) || !order.includes(over)) return null;
+  const rest = order.filter((entry) => entry !== id);
+  const at = rest.indexOf(over) + (half === "after" ? 1 : 0);
+  const next = [...rest.slice(0, at), id, ...rest.slice(at)];
+  return next.every((entry, index) => entry === order[index]) ? null : next;
+}
+function dropZone(offsetY, height) {
+  if (height <= 0) return "into";
+  const ratio = offsetY / height;
+  return ratio < 0.28 ? "before" : ratio > 0.72 ? "after" : "into";
+}
+
 // src/enhancer/ui.tsx
 var import_jsx_runtime2 = require("react/jsx-runtime");
 var GIT_TARGET = "b-enhancer-git";
@@ -4013,7 +4070,20 @@ function FolderRow(props) {
     [snapshot2.byWorkspace, workspaceIds]
   );
   const target = { kind: FOLDER_TARGET, value: { folderId, displayTitle: name2 } };
+  const zoneOf = (event) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return dropZone(event.clientY - rect.top, rect.height);
+  };
   const onDragOver = (event) => {
+    const zone = zoneOf(event);
+    if (zone !== "into" && props.reorder !== void 0) {
+      event.preventDefault();
+      event.stopPropagation();
+      event.dataTransfer.dropEffect = "move";
+      if (dropHover) setDropHover(false);
+      props.reorder.hover(zone);
+      return;
+    }
     if (!props.acceptsDrop) return;
     event.preventDefault();
     event.stopPropagation();
@@ -4021,6 +4091,14 @@ function FolderRow(props) {
     if (!dropHover) setDropHover(true);
   };
   const onDrop = (event) => {
+    const zone = zoneOf(event);
+    if (zone !== "into" && props.reorder !== void 0) {
+      event.preventDefault();
+      event.stopPropagation();
+      setDropHover(false);
+      props.reorder.drop(zone);
+      return;
+    }
     if (!props.acceptsDrop) return;
     event.preventDefault();
     event.stopPropagation();
@@ -4038,6 +4116,15 @@ function FolderRow(props) {
       title: t("folder.count", { n: workspaceIds.length }),
       onClick: () => {
         folders.setExpanded(folderId, !expanded);
+      },
+      draggable: props.drag !== void 0,
+      onDragStart: props.drag === void 0 ? void 0 : (event) => {
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", `folder:${folderId}`);
+        props.drag?.start();
+      },
+      onDragEnd: () => {
+        props.drag?.end();
       },
       onDragOver,
       onDragLeave: () => {
@@ -5124,6 +5211,8 @@ function SessionTree({
   groupExpansion,
   setGroupExpanded,
   setSessionOrder,
+  orderBy,
+  onManualOrder,
   home,
   t,
   revealSessionId,
@@ -5133,6 +5222,9 @@ function SessionTree({
   const enhancer = useObservable(layout);
   const { getTriggerProps } = useContextMenu();
   const folderOf = (key) => enhancer.placement[key] ?? null;
+  const lastShown = (0, import_react7.useRef)({});
+  const levelsShown = {};
+  const levelOf = /* @__PURE__ */ new Map();
   const panelActive = usePanelInfo((info) => info.activePanelId !== null);
   const statuses = useSessionStatus((s) => s);
   const current = panelActive ? void 0 : currentRowSessionId(list);
@@ -5226,18 +5318,16 @@ function SessionTree({
     if (workspaceDropCommitted.current) return;
     workspaceDropCommitted.current = true;
     setWorkspaceDrag(null);
-    const owner = parents.get(activeDrag.workspaceId);
-    const siblings = workspaces.filter((workspace) => parents.get(workspace.workspaceId) === owner);
-    const rowIndex = siblings.findIndex((workspace) => workspace.workspaceId === over.id);
-    if (rowIndex === -1) return;
-    const anchor = over.half === "before" ? over.id : siblings[rowIndex + 1]?.workspaceId;
-    if (anchor === activeDrag.workspaceId) return;
-    const sourceIndex = siblings.findIndex((workspace) => workspace.workspaceId === activeDrag.workspaceId);
-    const anchorIndex = anchor === void 0 ? siblings.length : siblings.findIndex((workspace) => workspace.workspaceId === anchor);
-    if (sourceIndex !== -1 && (anchorIndex === sourceIndex || anchorIndex === sourceIndex + 1)) return;
-    insertWorkspaceBefore(activeDrag.workspaceId, anchor).catch((reason) => {
-      console.warn("workspace reorder rejected:", reason);
-    });
+    const shown = levelsShown[activeDrag.level];
+    if (shown === void 0) return;
+    const next = moveWithin(shown, activeDrag.item, over.id, over.half);
+    if (next === null) return;
+    if (orderBy === "updated") {
+      onManualOrder();
+      folders.setLevelOrders({ ...lastShown.current, ...levelsShown, [activeDrag.level]: next });
+    } else {
+      folders.setLevelOrders({ [activeDrag.level]: next });
+    }
   };
   const childrenByParent = (0, import_react7.useMemo)(() => {
     const rendered = new Set(groups.map((group) => group.key));
@@ -5253,26 +5343,39 @@ function SessionTree({
   }, [groups, parents]);
   const rootGroups = childrenByParent.get(void 0) ?? [];
   const attentionBelow = (group) => sumAttention([group.attention, ...(childrenByParent.get(group.key) ?? []).map(attentionBelow)]);
-  const workspaceDropAtListStart = rootGroups[0]?.workspaceId !== void 0 && workspaceDrag?.over?.id === rootGroups[0].workspaceId && workspaceDrag.over.half === "before";
+  const recencyOfGroup = (group) => Math.max(group.updatedAt, ...(childrenByParent.get(group.key) ?? []).map(recencyOfGroup));
+  const groupEntry = (group) => ({
+    id: workspaceItem(group.key),
+    updatedAt: recencyOfGroup(group),
+    folder: false,
+    render: (depth) => renderGroup(group, depth)
+  });
+  const renderLevel = (level, entries, depth) => {
+    const ordered = orderLevel(entries, orderBy === "updated" ? "updated" : "manual", enhancer.levelOrder[level] ?? lastShown.current[level]);
+    levelsShown[level] = ordered.map((entry) => entry.id);
+    for (const entry of ordered) levelOf.set(entry.id, level);
+    return ordered.map((entry) => entry.render(depth));
+  };
   const rowKeys = groups.length === 0 && enhancer.folders.length === 0 ? ["empty"] : [];
   const renderGroup = (group, depth) => {
     const workspaceId = group.workspaceId;
     const children = childrenByParent.get(group.key) ?? [];
-    const compatibleDrag = workspaceDrag !== null && parents.get(workspaceDrag.workspaceId) === parents.get(group.key) && folderOf(workspaceDrag.workspaceId) === folderOf(group.key);
+    const itemId = workspaceItem(group.key);
+    const compatibleDrag = workspaceDrag !== null && workspaceDrag.item !== itemId && workspaceDrag.level === levelOf.get(itemId);
     const watermark = sessionWatermarks[group.key] ?? SESSION_WATERMARK_BASE;
     const collapsed = watermarkRows(group.sessions, baselines.get(group.key) ?? SESSION_WATERMARK_BASE);
     const visible = watermarkRows(group.sessions, watermark);
     const sessionsExpanded = visible.hiddenCount === 0;
     rowKeys.push(`workspace:${group.key}`);
-    const childRows = group.expanded ? children.map((child) => renderGroup(child, depth + 1)) : [];
+    const childRows = group.expanded ? renderLevel(workspaceLevel(group.key), children.map(groupEntry), depth + 1) : [];
     const sessions = visible.rows;
     for (const node2 of sessions) rowKeys.push(`session:${node2.id}`);
     if (collapsed.hiddenCount > 0) rowKeys.push(`overflow:${group.key}`);
-    const workspaceMarker = workspaceId !== void 0 && workspaceDrag?.over?.id === workspaceId ? workspaceDrag.over.half : null;
+    const workspaceMarker = workspaceId !== void 0 && workspaceDrag?.over?.id === itemId ? workspaceDrag.over.half : null;
     const workspaceDragProps = workspaceId === void 0 ? void 0 : {
       start: () => {
         workspaceDropCommitted.current = false;
-        setWorkspaceDrag({ workspaceId, over: null });
+        setWorkspaceDrag({ item: itemId, level: levelOf.get(itemId) ?? TOP_LEVEL, over: null });
       },
       end: () => {
         if (workspaceDrag?.over !== null && workspaceDrag?.over !== void 0) {
@@ -5284,10 +5387,10 @@ function SessionTree({
       }
     };
     const hoverWorkspace = workspaceId === void 0 || !compatibleDrag ? void 0 : (half) => {
-      setWorkspaceDrag((active) => active === null ? active : { ...active, over: { id: workspaceId, half } });
+      setWorkspaceDrag((active) => active === null ? active : { ...active, over: { id: itemId, half } });
     };
     const dropWorkspace = workspaceId === void 0 || !compatibleDrag ? void 0 : (half) => {
-      commitWorkspaceDrag(workspaceDrag, { id: workspaceId, half });
+      commitWorkspaceDrag(workspaceDrag, { id: itemId, half });
     };
     return (
       // Group section: header, descendant Workspaces, and own Session rows. The
@@ -5304,7 +5407,7 @@ function SessionTree({
           ),
           onDragOver: workspaceDrag === null ? void 0 : (e) => {
             e.preventDefault();
-            if (hoverWorkspace === void 0 && parents.get(group.key) !== void 0) return;
+            if (hoverWorkspace === void 0 && (parents.get(group.key) !== void 0 || folderOf(group.key) !== null)) return;
             e.stopPropagation();
             if (hoverWorkspace === void 0) {
               e.dataTransfer.dropEffect = "none";
@@ -5316,7 +5419,7 @@ function SessionTree({
           },
           onDrop: workspaceDrag === null ? void 0 : (e) => {
             e.preventDefault();
-            if (dropWorkspace === void 0 && parents.get(group.key) !== void 0) return;
+            if (dropWorkspace === void 0 && (parents.get(group.key) !== void 0 || folderOf(group.key) !== null)) return;
             e.stopPropagation();
             if (dropWorkspace === void 0) {
               workspaceDropCommitted.current = true;
@@ -5453,42 +5556,123 @@ function SessionTree({
     ...(groupsByFolder.get(folderId) ?? []).map(attentionBelow),
     ...childFolders(enhancer, folderId).map((child) => attentionOfFolder(child.id))
   ]);
+  const recencyOfFolder = (folderId) => Math.max(
+    0,
+    ...(groupsByFolder.get(folderId) ?? []).map(recencyOfGroup),
+    ...childFolders(enhancer, folderId).map((child) => recencyOfFolder(child.id))
+  );
+  const folderEntries = (parentId) => childFolders(enhancer, parentId).map((folder) => ({
+    id: folderItem(folder.id),
+    updatedAt: recencyOfFolder(folder.id),
+    folder: true,
+    render: (depth) => renderFolder(folder.id, folder.name, depth)
+  }));
+  const canDropInto = (folderId) => {
+    if (workspaceDrag === null || workspaceDrag.item === folderItem(folderId)) return false;
+    if (workspaceDrag.item.startsWith("w:")) return parents.get(workspaceDrag.item.slice(2)) === void 0;
+    const dragged = workspaceDrag.item.slice(2);
+    return dragged !== folderId && !descendantsOf(enhancer, dragged).has(folderId);
+  };
   const renderFolder = (folderId, name2, depth) => {
     const expanded = enhancer.folderExpanded[folderId] ?? true;
     rowKeys.push(`folder:${folderId}`);
-    const inner = expanded ? [
-      ...childFolders(enhancer, folderId).map((child) => renderFolder(child.id, child.name, depth + 1)),
-      ...(groupsByFolder.get(folderId) ?? []).map((group) => renderGroup(group, depth + 1))
-    ] : [];
-    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: clsx_default(WorkspaceBrowser_default.groupSection, "bwe-folderSection"), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-        FolderRow,
-        {
-          folderId,
-          name: name2,
-          expanded,
-          depth,
-          workspaceIds: workspacesBelow(folderId),
-          attention: attentionOfFolder(folderId),
-          containsCurrent: currentFolders.has(folderId),
-          acceptsDrop: workspaceDrag !== null && parents.get(workspaceDrag.workspaceId) === void 0,
-          onDropWorkspace: () => {
-            if (workspaceDrag === null) return;
-            workspaceDropCommitted.current = true;
-            folders.place(workspaceDrag.workspaceId, folderId);
-            setWorkspaceDrag(null);
-          },
-          getTriggerProps: (target) => getTriggerProps(target),
-          renderMenuButton: (target, label, size) => renderFactorySlot("contextMenu.button", { target, label, size })
-        }
-      ),
-      inner.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { role: "group", children: inner })
-    ] }, `folder:${folderId}`);
+    const itemId = folderItem(folderId);
+    const inner = expanded ? renderLevel(folderLevel(folderId), [...folderEntries(folderId), ...(groupsByFolder.get(folderId) ?? []).map(groupEntry)], depth + 1) : [];
+    const hasOuter = enhancer.folders.find((folder) => folder.id === folderId)?.parentId !== null;
+    const reorderable = workspaceDrag !== null && workspaceDrag.item !== itemId && workspaceDrag.level === levelOf.get(itemId);
+    const marker = workspaceDrag?.over?.id === itemId ? workspaceDrag.over.half : null;
+    const hoverFolder = (half) => {
+      setWorkspaceDrag((active) => active === null ? active : { ...active, over: { id: itemId, half } });
+    };
+    const dropFolder = (half) => {
+      if (workspaceDrag !== null) commitWorkspaceDrag(workspaceDrag, { id: itemId, half });
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+      "div",
+      {
+        className: clsx_default(
+          WorkspaceBrowser_default.groupSection,
+          "bwe-folderSection",
+          marker === "before" && WorkspaceBrowser_default.workspaceDropBefore,
+          marker === "after" && WorkspaceBrowser_default.workspaceDropAfter
+        ),
+        onDragOver: workspaceDrag === null ? void 0 : (e) => {
+          if (!reorderable) {
+            if (hasOuter) return;
+            e.preventDefault();
+            return;
+          }
+          e.preventDefault();
+          e.stopPropagation();
+          e.dataTransfer.dropEffect = "move";
+          hoverFolder(workspaceGroupHalf(e));
+        },
+        onDrop: workspaceDrag === null ? void 0 : (e) => {
+          if (!reorderable) {
+            if (!hasOuter) e.preventDefault();
+            return;
+          }
+          e.preventDefault();
+          e.stopPropagation();
+          dropFolder(workspaceGroupHalf(e));
+        },
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            FolderRow,
+            {
+              folderId,
+              name: name2,
+              expanded,
+              depth,
+              workspaceIds: workspacesBelow(folderId),
+              attention: attentionOfFolder(folderId),
+              containsCurrent: currentFolders.has(folderId),
+              acceptsDrop: canDropInto(folderId),
+              onDropWorkspace: () => {
+                if (workspaceDrag === null) return;
+                workspaceDropCommitted.current = true;
+                if (workspaceDrag.item.startsWith("w:")) folders.place(workspaceDrag.item.slice(2), folderId);
+                else folders.move(workspaceDrag.item.slice(2), folderId);
+                setWorkspaceDrag(null);
+              },
+              reorder: reorderable ? { hover: hoverFolder, drop: dropFolder } : void 0,
+              drag: {
+                start: () => {
+                  workspaceDropCommitted.current = false;
+                  setWorkspaceDrag({ item: itemId, level: levelOf.get(itemId) ?? TOP_LEVEL, over: null });
+                },
+                end: () => {
+                  if (workspaceDrag?.over !== null && workspaceDrag?.over !== void 0) commitWorkspaceDrag(workspaceDrag, workspaceDrag.over);
+                  else setWorkspaceDrag(null);
+                  workspaceDropCommitted.current = false;
+                }
+              },
+              getTriggerProps: (target) => getTriggerProps(target),
+              renderMenuButton: (target, label, size) => renderFactorySlot("contextMenu.button", { target, label, size })
+            }
+          ),
+          inner.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { role: "group", children: inner })
+        ]
+      },
+      `folder:${folderId}`
+    );
   };
-  const groupRows = [
-    ...childFolders(enhancer, null).map((folder) => renderFolder(folder.id, folder.name, 0)),
-    ...looseRoots.map((group) => renderGroup(group, 0))
-  ];
+  const groupRows = renderLevel(TOP_LEVEL, [...folderEntries(null), ...looseRoots.map(groupEntry)], 0);
+  const firstTop = levelsShown[TOP_LEVEL]?.[0];
+  const workspaceDropAtListStart = firstTop !== void 0 && workspaceDrag?.level === TOP_LEVEL && workspaceDrag.over?.id === firstTop && workspaceDrag.over.half === "before";
+  (0, import_react7.useEffect)(() => {
+    lastShown.current = { ...lastShown.current, ...levelsShown };
+    levelBridge.shown = lastShown.current;
+    for (const [item, level] of levelOf) levelBridge.levelOf.set(item, level);
+    levelBridge.orderBy = orderBy;
+    levelBridge.toManual = onManualOrder;
+    if (orderBy === "updated") {
+      folders.clearLevelOrders();
+      return;
+    }
+    const missing = Object.fromEntries(Object.entries(levelsShown).filter(([level]) => enhancer.levelOrder[level] === void 0));
+    if (Object.keys(missing).length > 0) folders.setLevelOrders(missing);
+  });
   return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_dsh_client_ui_primitives5.HoverCardGroup, { className: clsx_default(WorkspaceBrowser_default.treeBody, WorkspaceBrowser_default.wide), children: [
     workspaceDropAtListStart && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: WorkspaceBrowser_default.listTopDropIndicator, "aria-hidden": "true" }),
     /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
@@ -5847,6 +6031,9 @@ function WorkspaceBrowser({
   ]);
   const saveSessionOrder = (0, import_react7.useCallback)((accountKey, order) => {
     actions.setSessionOrder(accountKey, order, activeSessionOrders);
+  }, [actions, activeSessionOrders]);
+  const switchToManual = (0, import_react7.useCallback)(() => {
+    actions.setOrderBy("manual", activeSessionOrders);
   }, [actions, activeSessionOrders]);
   const [query, setQuery] = (0, import_react7.useState)("");
   const [searchExpanded, setSearchExpanded] = (0, import_react7.useState)(false);
@@ -6209,6 +6396,8 @@ function WorkspaceBrowser({
         groupExpansion,
         setGroupExpanded: actions.setGroupExpanded,
         setSessionOrder: saveSessionOrder,
+        orderBy,
+        onManualOrder: switchToManual,
         rowState,
         onLeaveArchivedOnly: leaveArchivedOnly,
         startSession,
@@ -6421,6 +6610,17 @@ function registerMenus(menus) {
         icon: { key: "b-enhancer.folder" },
         children: moveToFolderChildren(workspaceId)
       });
+      const item = workspaceItem(workspaceId);
+      if (levelBridge.levelOf.has(item)) {
+        actions.push(
+          { id: "rowUp", label: tr("folder.moveUp"), disabled: !canMoveItem(item, -1), run: () => {
+            moveItem(item, -1);
+          } },
+          { id: "rowDown", label: tr("folder.moveDown"), disabled: !canMoveItem(item, 1), run: () => {
+            moveItem(item, 1);
+          } }
+        );
+      }
       return actions;
     }
   }));
@@ -6439,8 +6639,7 @@ function registerMenus(menus) {
       const state = layout.get();
       const folder = state.folders.find((f) => f.id === folderId);
       if (folder === void 0) return [];
-      const siblings = childFolders(state, folder.parentId);
-      const index = siblings.findIndex((f) => f.id === folderId);
+      const item = folderItem(folderId);
       return [
         { id: "add", label: tr("folder.addWorkspace"), icon: { key: "b-enhancer.add" }, run: () => addWorkspaceInto(folderId) },
         { id: "sub", label: tr("folder.newSub"), icon: { key: "b-enhancer.folder" }, run: () => {
@@ -6449,11 +6648,11 @@ function registerMenus(menus) {
         { id: "rename", label: tr("folder.rename"), run: () => {
           dialog.set({ kind: "folder-rename", folderId });
         } },
-        { id: "up", label: tr("folder.moveUp"), disabled: index <= 0, separatorBefore: true, run: () => {
-          folders.shift(folderId, -1);
+        { id: "up", label: tr("folder.moveUp"), disabled: !canMoveItem(item, -1), separatorBefore: true, run: () => {
+          moveItem(item, -1);
         } },
-        { id: "down", label: tr("folder.moveDown"), disabled: index === -1 || index >= siblings.length - 1, run: () => {
-          folders.shift(folderId, 1);
+        { id: "down", label: tr("folder.moveDown"), disabled: !canMoveItem(item, 1), run: () => {
+          moveItem(item, 1);
         } },
         { id: "move", label: tr("folder.moveTo"), children: folderMoveChildren(folderId) },
         { id: "delete", label: tr("folder.delete"), danger: true, separatorBefore: true, run: () => {

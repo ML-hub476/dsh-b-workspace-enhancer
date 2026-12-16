@@ -18,6 +18,7 @@ import { dialog, folders, git, gitActions, layout, useObservable, worstState } f
 import { notify, openChangesPage, runtime, tr, useTr } from './runtime.ts'
 import rowCss from '../browser/client/rows/Rows.module.css'
 import { ATTENTION_ORDER, leadingAttention, type Attention } from '../browser/client/tree.ts'
+import { dropZone } from './levels.ts'
 
 export const GIT_TARGET = 'b-enhancer-git'
 export const FOLDER_TARGET = 'b-enhancer-folder'
@@ -217,6 +218,10 @@ export interface FolderRowProps {
   /** True while a Workspace row is being dragged in this tree. */
   acceptsDrop: boolean
   onDropWorkspace: () => void
+  /** Present while a row of this folder's own level is being dragged: its edges place that row before or after this folder. */
+  reorder?: { hover: (half: 'before' | 'after') => void; drop: (half: 'before' | 'after') => void } | undefined
+  /** Dragging this folder to a new place in its level. */
+  drag?: { start: () => void; end: () => void } | undefined
   getTriggerProps: (target: unknown) => Record<string, unknown>
   renderMenuButton: (target: unknown, label: string, size: string) => React.ReactNode
 }
@@ -231,7 +236,21 @@ export function FolderRow(props: FolderRowProps) {
     [snapshot.byWorkspace, workspaceIds],
   )
   const target = { kind: FOLDER_TARGET, value: { folderId, displayTitle: name } }
+  // The top and bottom edge of the row place a dragged row before or after this folder; the middle drops it inside.
+  const zoneOf = (event: DragEvent<HTMLDivElement>): 'before' | 'into' | 'after' => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    return dropZone(event.clientY - rect.top, rect.height)
+  }
   const onDragOver = (event: DragEvent<HTMLDivElement>): void => {
+    const zone = zoneOf(event)
+    if (zone !== 'into' && props.reorder !== undefined) {
+      event.preventDefault()
+      event.stopPropagation()
+      event.dataTransfer.dropEffect = 'move'
+      if (dropHover) setDropHover(false)
+      props.reorder.hover(zone)
+      return
+    }
     if (!props.acceptsDrop) return
     event.preventDefault()
     event.stopPropagation()
@@ -239,6 +258,14 @@ export function FolderRow(props: FolderRowProps) {
     if (!dropHover) setDropHover(true)
   }
   const onDrop = (event: DragEvent<HTMLDivElement>): void => {
+    const zone = zoneOf(event)
+    if (zone !== 'into' && props.reorder !== undefined) {
+      event.preventDefault()
+      event.stopPropagation()
+      setDropHover(false)
+      props.reorder.drop(zone)
+      return
+    }
     if (!props.acceptsDrop) return
     event.preventDefault()
     event.stopPropagation()
@@ -254,6 +281,15 @@ export function FolderRow(props: FolderRowProps) {
       aria-expanded={expanded}
       title={t('folder.count', { n: workspaceIds.length })}
       onClick={() => { folders.setExpanded(folderId, !expanded) }}
+      draggable={props.drag !== undefined}
+      onDragStart={props.drag === undefined
+        ? undefined
+        : (event) => {
+          event.dataTransfer.effectAllowed = 'move'
+          event.dataTransfer.setData('text/plain', `folder:${folderId}`)
+          props.drag?.start()
+        }}
+      onDragEnd={() => { props.drag?.end() }}
       onDragOver={onDragOver}
       onDragLeave={() => { setDropHover(false) }}
       onDrop={onDrop}

@@ -158,6 +158,7 @@ test('sanitizeState keeps valid parts only', () => {
     placement: { w1: 'a', w2: 5 },
     folderExpanded: { a: true, b: 'yes' },
     sectionCollapsed: 'no',
+    levelOrder: { top: ['f:a', 'w:w1', 7], 'f:a': 'nope', bad: null },
     extra: 1,
   })
   assert.deepEqual(state.folders.map((f) => [f.id, f.parentId]), [['a', null], ['b', 'a'], ['c', null], ['d', null], ['e', 'd']])
@@ -165,6 +166,7 @@ test('sanitizeState keeps valid parts only', () => {
   assert.deepEqual(state.placement, { w1: 'a' })
   assert.deepEqual(state.folderExpanded, { a: true })
   assert.equal(state.sectionCollapsed, false)
+  assert.deepEqual(state.levelOrder, { top: ['f:a', 'w:w1'] })
   assert.equal(state.version, 1)
   assert.equal('extra' in state, false)
   assert.deepEqual(sanitizeState(null), defaultState())

@@ -11,6 +11,8 @@ A DeepSeek Harness (DSH) plugin that adds git on top of DSH's own Workspaces lis
 6. shows **what needs a look at every level of the sidebar**: the same dot a session row shows (amber = waiting for you, red = failed, green = finished and not viewed, spinner = running) now also sits on every workspace and folder row and beside the **Workspaces** title, as the most urgent state of everything below it, even while the row is folded;
 7. puts an **up-to-date indicator on the Plugins row**: a green check when every plugin that can be checked is current, a blue ↓ number when some have a newer version (hover to see which, and from what to what), a grey ? when some could not be checked. It checks npm plugins with DSH's own version check, GitHub-installed plugins against their repository, and linked local plugins against their GitHub copy.
 
+8. makes **folders and Workspaces follow Order by** like sessions do: Last updated sorts every level by newest activity (folders and Workspaces mixed), and Manual lets you drag folders and Workspaces into any order, or move them with Move up / Move down.
+
 DSH 0.3.0 ships its own Workspaces list (grouping, workspace tree, session actions), so this plugin no longer replaces that list. It adds the git features and the Workspace overview through DSH's own extension seats.
 
 See [docs/DETAIL.md](docs/DETAIL.md) for the user guide.

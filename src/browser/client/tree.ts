@@ -162,6 +162,8 @@ export interface GroupNode {
   sessionCount: number
   /** [enhancer] This group's own sessions that need a look, counted even while the group is folded. */
   attention: Attention
+  /** [enhancer] Epoch ms of the newest activity in this Workspace: its latest session update, or when it was added. */
+  updatedAt: number
   expanded: boolean
   /** The group contains the selected session (active folder tint; supplied here so the renderer never scans). */
   containsCurrent: boolean
@@ -540,6 +542,10 @@ export function deriveGroups(
       label: g.label,
       sessionCount: g.sessions.length,
       attention: attentionOfNodes(g.sessions.map(session => sessionNode(session, list, statuses, pinned, archived))),
+      updatedAt: g.sessions.reduce(
+        (latest, session) => (session.blank || archived.has(session.id) ? latest : Math.max(latest, session.updatedAt)),
+        g.createdAt ?? 0,
+      ),
       expanded,
       containsCurrent: g.key === currentGroup,
       sessions: expanded
