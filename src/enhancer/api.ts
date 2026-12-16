@@ -185,11 +185,16 @@ export interface ConnectorSummary {
 export interface PluginUpdateItem {
   name: string
   title: string
-  kind: 'registry' | 'git' | 'link'
+  /** `other`: installed in a way the check cannot compare. */
+  kind: 'registry' | 'git' | 'link' | 'other'
+  /** The installed version. */
   version: string | null
-  state: 'current' | 'update' | 'unknown'
-  /** The newer version, or the short commit a Git copy could move to. */
+  /** `untracked`: listed with its version, but not compared. */
+  state: 'current' | 'update' | 'unknown' | 'untracked'
+  /** The newest version known: the installed one when current, the newer one when there is one, null when unknown. */
   latest: string | null
+  /** For a GitHub-installed plugin that moved on: the short commit it is now at. */
+  latestCommit?: string
   /** For a linked folder: commits GitHub has that it lacks. */
   behind?: number
   /** One English sentence; used for the reason a check failed. */

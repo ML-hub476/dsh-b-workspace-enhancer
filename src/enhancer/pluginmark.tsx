@@ -20,14 +20,23 @@ export const PLUGINS_PANEL_ID = 'plugins'
 /** At most this many plugins are named in the hover text; the rest are counted. */
 const MAX_LISTED = 8
 
+/** "1 new commit" / "3 new commits". */
+export function commitsText(n: number, t: (key: string, params?: Record<string, string | number>) => string): string {
+  return n === 1 ? t('versions.newCommit.one') : t('versions.newCommits', { n })
+}
+
 /** One plugin's line in the hover text. */
 export function updateLine(item: PluginUpdateItem): string {
   if (item.kind === 'registry') return tr('plugins.line.registry', { title: item.title, from: item.version ?? '?', to: item.latest ?? '?' })
-  if (item.kind === 'git') return tr('plugins.line.git', { title: item.title, to: item.latest ?? '?' })
-  const n = item.behind ?? 1
+  if (item.kind === 'git') {
+    return item.latest === null
+      ? tr('plugins.line.git', { title: item.title, to: item.latestCommit ?? '?' })
+      : tr('plugins.line.registry', { title: item.title, from: item.version ?? '?', to: item.latest })
+  }
+  const commits = commitsText(item.behind ?? 1, tr)
   return item.latest === null
-    ? tr('plugins.line.link', { title: item.title, n })
-    : tr('plugins.line.linkVersion', { title: item.title, n, from: item.version ?? '?', to: item.latest })
+    ? tr('plugins.line.link', { title: item.title, commits })
+    : tr('plugins.line.linkVersion', { title: item.title, commits, from: item.version ?? '?', to: item.latest })
 }
 
 /** The hover text for a whole answer: a headline, then who is outdated or unchecked. */

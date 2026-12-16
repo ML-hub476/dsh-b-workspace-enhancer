@@ -641,3 +641,33 @@
   color: var(--dsw-alias-label-secondary); box-shadow: inset 0 0 0 1.5px currentColor;
 }
 .bwe-pmark-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dsw-alias-brand-primary); margin-inline-start: 0; }
+
+/* ---- Plugins page: Versions tab and version tag ---- */
+.bwe-pv { padding: 4px 2px 16px; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-primary); }
+.bwe-pvHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.bwe-pvHeadline { font-weight: 600; }
+.bwe-pvWhen { font-weight: 400; color: var(--dsw-alias-label-secondary); }
+.bwe-pvTable { width: 100%; border-collapse: collapse; }
+.bwe-pvTable th {
+  text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase;
+  color: var(--dsw-alias-label-secondary); padding: 6px 10px; border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+.bwe-pvTable td { padding: 8px 10px; vertical-align: top; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+.bwe-pvRowUpdate { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, transparent); }
+.bwe-pvName {
+  border: none; background: transparent; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; text-align: left;
+}
+@media (hover: hover) { .bwe-pvName:hover { text-decoration: underline; } }
+.bwe-pvName:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+.bwe-pvPkg { font-size: 11px; color: var(--dsw-alias-label-secondary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.bwe-pvVer { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+.bwe-pvNewer { color: var(--dsw-alias-brand-primary); font-weight: 600; }
+.bwe-pvChip, .bwe-pvBadge { display: inline-block; font-size: 11px; line-height: 18px; padding: 0 8px; border-radius: 9px; white-space: nowrap; }
+.bwe-pvChip-update, .bwe-pvBadge-update { color: #fff; background: var(--dsw-alias-brand-primary); }
+.bwe-pvChip-current, .bwe-pvBadge-ok { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent); }
+.bwe-pvChip-unknown { color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 14%, transparent); }
+.bwe-pvChip-untracked { color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2); }
+.bwe-pvBadge { margin-inline-start: 6px; }
+.bwe-pvHow { margin-top: 16px; padding: 10px 12px; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.bwe-pvHowTitle { font-weight: 600; color: var(--dsw-alias-label-primary); margin-bottom: 2px; }
+.bwe-pvHow ul { margin: 0; padding-inline-start: 18px; }

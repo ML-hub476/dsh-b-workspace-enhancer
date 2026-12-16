@@ -46,6 +46,8 @@ Connectors belong to the whole profile, not to one workspace, and the overview o
   - a **blue ↓ with a number**: that many plugins have a newer version. Hover to see which, for example "Agent Manager: 2 new commits on GitHub (0.2.2 → 0.3.0)";
   - a **grey ?**: some plugins could not be checked (offline, or a private repository).
 
+  **Which plugins, and which versions?** Open the **Plugins** page and choose the **Versions** tab. It lists every installed plugin with the version it has now, the newest version known, a status (Update available, Up to date, Could not check, Not compared) and where it was installed from. Click a plugin's name to open its own page, which also shows a tag: "Newest: 0.96.0" or "Latest version". The number on the Plugins row counts the plugins marked "Update available".
+
   Plugins installed from npm are checked with DSH's own version check. Plugins installed from GitHub (`github:owner/repo#commit`) are checked against the repository. Plugins linked from a folder on this computer are checked against their GitHub copy, using the folder's git remote. Anything installed another way is left out rather than guessed. The check runs a few seconds after start, every 15 minutes, and when you return to the window after ten minutes; it only ever fetches, it never changes a plugin.
 
 ## Order and grouping

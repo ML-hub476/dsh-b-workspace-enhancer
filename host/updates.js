@@ -8,8 +8,8 @@
  *   git       (github:owner/repo#commit)   `git ls-remote`: has the repository moved past the pinned commit?
  *   link      (link:/path/to/folder)       the folder's git repository: does GitHub have commits it lacks?
  *
- * Plugins installed any other way (or shipped with DSH) are not tracked: they never count
- * as "up to date" or "outdated", they are simply left out.
+ * Plugins installed any other way are listed as `untracked`: they never count as "up to date"
+ * or "outdated". Plugins shipped with DSH follow the DSH version and are not listed at all.
  *
  * Nothing here changes a plugin. The only write is `git fetch` in a linked plugin's own
  * repository, which updates its remote-tracking copy and nothing else.
@@ -27,6 +27,7 @@ import { fetchRepo, readRepoStatus } from './git.js'
 export const CACHE_MS = 20 * 60_000
 const LS_REMOTE_TIMEOUT_MS = 20_000
 const SHOW_TIMEOUT_MS = 10_000
+const RAW_TIMEOUT_MS = 8_000
 /** Most bundles checked at the same time. */
 const CONCURRENCY = 3
 
@@ -34,10 +35,11 @@ const CONCURRENCY = 3
  * @typedef {object} UpdateItem
  * @property {string} name - package name.
  * @property {string} title - display name.
- * @property {'registry'|'git'|'link'} kind - how the plugin is installed.
+ * @property {'registry'|'git'|'link'|'other'} kind - how the plugin is installed (`other`: a way this check cannot compare).
  * @property {string | null} version - the installed version.
- * @property {'current'|'update'|'unknown'} state
- * @property {string | null} latest - the newer version or short commit, when known.
+ * @property {'current'|'update'|'unknown'|'untracked'} state
+ * @property {string | null} latest - the newest version known: the installed one when it is current, the newer one when there is one, null when it cannot be told.
+ * @property {string} [latestCommit] - for a GitHub-installed plugin that has moved on: the short commit it is now at.
  * @property {number} [behind] - for a linked plugin: how many commits GitHub has that this folder lacks.
  * @property {string} detail - one plain sentence.
  */
@@ -96,6 +98,19 @@ const realGit = {
     const result = await runGit(['-C', dir, 'rev-parse', '--show-toplevel'], { timeoutMs: SHOW_TIMEOUT_MS })
     return result.code === 0 ? result.stdout.trim() || null : null
   },
+  /** The `version` in a GitHub repository's package.json at a commit, or null. Reads GitHub's raw file service only. */
+  async remoteVersion(url, commit) {
+    const match = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?)(?:\.git)?$/.exec(url)
+    if (match === null) return null
+    try {
+      const response = await fetch(`https://raw.githubusercontent.com/${match[1]}/${commit}/package.json`, { signal: AbortSignal.timeout(RAW_TIMEOUT_MS) })
+      if (!response.ok) return null
+      const version = JSON.parse(await response.text()).version
+      return typeof version === 'string' ? version : null
+    } catch {
+      return null
+    }
+  },
   fetch: fetchRepo,
   status: readRepoStatus,
   /** The text of a file at the upstream commit, or null. */
@@ -123,14 +138,15 @@ export function createUpdateChecker({ getPluginManager, now = Date.now, git = {}
   async function checkLink(bundle, base) {
     const path = bundle.source.slice('link:'.length)
     let dir
-    try { dir = await resolvePath(path) } catch { return null }
+    const untracked = (detail) => ({ ...base, state: 'untracked', latest: null, detail })
+    try { dir = await resolvePath(path) } catch { return untracked('The folder is not there.') }
     const top = await ops.topLevel(dir)
-    if (top === null) return null // not a git folder: nothing to compare with
+    if (top === null) return untracked('A folder that is not a git repository, so there is no GitHub copy to compare with.')
     const before = await ops.status(top)
-    if (before.error || !before.upstream) return null // no GitHub copy to compare with
+    if (before.error || !before.upstream) return untracked('A git folder with no GitHub copy to compare with.')
     const fetched = await ops.fetch(top)
     const status = fetched.ok ? await ops.status(top) : before
-    if (status.error) return null
+    if (status.error) return untracked('Could not read the folder\'s git state.')
     const note = fetched.ok ? '' : ' (could not reach GitHub just now; based on the last check)'
     if (status.behind > 0) {
       let latest = null
@@ -143,7 +159,7 @@ export function createUpdateChecker({ getPluginManager, now = Date.now, git = {}
       const commits = status.behind === 1 ? '1 new commit' : `${status.behind} new commits`
       return { ...base, state: 'update', latest, behind: status.behind, detail: `${commits} on GitHub${latest === null ? '' : ` (version ${latest})`}${note}` }
     }
-    return { ...base, state: fetched.ok ? 'current' : 'unknown', latest: null, detail: fetched.ok ? 'Matches GitHub.' : `Could not reach GitHub${note}` }
+    return { ...base, state: fetched.ok ? 'current' : 'unknown', latest: fetched.ok ? base.version : null, detail: fetched.ok ? 'Matches GitHub.' : `Could not reach GitHub${note}` }
   }
 
   /** One bundle saved as a Git spec. */
@@ -153,9 +169,13 @@ export function createUpdateChecker({ getPluginManager, now = Date.now, git = {}
     const head = await ops.lsRemote(spec.url)
     if (head === null) return { ...base, state: 'unknown', latest: null, detail: 'Could not reach the repository.' }
     if (head.startsWith(spec.commit) || spec.commit.startsWith(head)) {
-      return { ...base, state: 'current', latest: null, detail: 'Matches the repository.' }
+      return { ...base, state: 'current', latest: base.version, detail: 'Matches the repository.' }
     }
-    return { ...base, state: 'update', latest: head.slice(0, 7), detail: `The repository has moved on: now at ${head.slice(0, 7)}, installed ${spec.commit.slice(0, 7)}.` }
+    const version = await ops.remoteVersion(spec.url, head)
+    return {
+      ...base, state: 'update', latest: version, latestCommit: head.slice(0, 7),
+      detail: `The repository has moved on: now at ${head.slice(0, 7)}${version === null ? '' : ` (version ${version})`}, installed ${spec.commit.slice(0, 7)}.`,
+    }
   }
 
   /** One bundle installed from the npm registry. */
@@ -165,12 +185,12 @@ export function createUpdateChecker({ getPluginManager, now = Date.now, git = {}
       return { ...base, state: 'unknown', latest: null, detail: `Could not check: ${error instanceof Error ? error.message : String(error)}` }
     }
     if (list?.status === 'refused') {
-      if (list.problem === 'not-updatable') return null
+      if (list.problem === 'not-updatable') return { ...base, state: 'untracked', latest: null, detail: 'DSH does not offer updates for this plugin on its own.' }
       return { ...base, state: 'unknown', latest: null, detail: `Could not check: ${list.reason ?? list.problem}` }
     }
     const candidate = pickCandidate(list)
     if (candidate !== null) return { ...base, state: 'update', latest: candidate, detail: `Version ${candidate} is available.` }
-    return { ...base, state: 'current', latest: null, detail: 'This is the newest version.' }
+    return { ...base, state: 'current', latest: base.version, detail: 'This is the newest version.' }
   }
 
   async function run() {
@@ -186,12 +206,13 @@ export function createUpdateChecker({ getPluginManager, now = Date.now, git = {}
       while (next < bundles.length) {
         const bundle = bundles[next]
         next += 1
-        const kind = bundle.source.startsWith('link:') ? 'link' : bundle.update === 'git' ? 'git' : bundle.update === 'registry' ? 'registry' : null
-        if (kind === null) continue
+        const kind = bundle.source.startsWith('link:') ? 'link' : bundle.update === 'git' ? 'git' : bundle.update === 'registry' ? 'registry' : 'other'
         const base = { name: bundle.name, title: titleOf(bundle), kind, version: bundle.version ?? null }
         let item = null
         try {
-          item = kind === 'link' ? await checkLink(bundle, base) : kind === 'git' ? await checkGit(bundle, base) : await checkRegistry(pm, bundle, base)
+          item = kind === 'other'
+            ? { ...base, state: 'untracked', latest: null, detail: 'Installed in a way this check cannot compare with a newer version.' }
+            : kind === 'link' ? await checkLink(bundle, base) : kind === 'git' ? await checkGit(bundle, base) : await checkRegistry(pm, bundle, base)
         } catch (error) {
           item = { ...base, state: 'unknown', latest: null, detail: `Could not check: ${error instanceof Error ? error.message : String(error)}` }
         }
@@ -199,12 +220,12 @@ export function createUpdateChecker({ getPluginManager, now = Date.now, git = {}
       }
     }
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, bundles.length) }, worker))
-    const rank = { update: 0, unknown: 1, current: 2 }
+    const rank = { update: 0, unknown: 1, current: 2, untracked: 3 }
     items.sort((a, b) => rank[a.state] - rank[b.state] || a.title.localeCompare(b.title))
     return {
       available: true,
       checkedAt: now(),
-      tracked: items.length,
+      tracked: items.filter((item) => item.state !== 'untracked').length,
       updates: items.filter((item) => item.state === 'update').length,
       unknown: items.filter((item) => item.state === 'unknown').length,
       items,

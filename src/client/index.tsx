@@ -17,6 +17,7 @@ import { registerMenus } from '../enhancer/menus.ts'
 import { en, followLocale, NS, runtime, tr, zh } from '../enhancer/runtime.ts'
 import { flushLayout, loadLayout, startPluginUpdates, startPolling } from '../enhancer/stores.ts'
 import { PLUGINS_PANEL_ID, PluginsUpdateMark } from '../enhancer/pluginmark.tsx'
+import { PluginsVersionsTab, PluginVersionBadge } from '../enhancer/pluginversions.tsx'
 import { EnhancerDialogs } from '../enhancer/ui.tsx'
 import { GitGuideArt, GitPanelBody, PANEL_ID, PANEL_KIND, SessionGitChip } from '../enhancer/panel.tsx'
 import {
@@ -175,6 +176,18 @@ export function apply(ctx: Ctx): void {
     ))
   } catch (error) {
     console.warn('[b-dsh-workspace-enhancer] sidebar row seat unavailable', error)
+  }
+
+  // Plugins page: a Versions tab (installed / newest version of every plugin) and a tag on each plugin's own page.
+  try {
+    slots.inject('plugins.tab', () => slots.register(
+      { name: 'plugins.tab', id: 'b-enhancer-versions', label: () => tr('versions.tab') }, PluginsVersionsTab,
+    ))
+    slots.inject('plugins.detail.badge', () => slots.register(
+      { name: 'plugins.detail.badge', id: 'b-enhancer.version-badge' }, PluginVersionBadge,
+    ))
+  } catch (error) {
+    console.warn('[b-dsh-workspace-enhancer] Plugins page seats unavailable', error)
   }
 
   // Session header: a git chip that opens that page.

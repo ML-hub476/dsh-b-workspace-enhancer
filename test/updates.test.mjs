@@ -86,32 +86,44 @@ let clock = 1_000_000
 const checker = createUpdateChecker({
   getPluginManager: () => pluginManager,
   now: () => clock,
-  git: { lsRemote: async (url) => (url.includes('/moved') ? 'c'.repeat(40) : SHA) },
+  git: {
+    lsRemote: async (url) => (url.includes('/moved') ? 'c'.repeat(40) : SHA),
+    remoteVersion: async (url, commit) => (url.includes('/moved') && commit === 'c'.repeat(40) ? '2.0.0' : null),
+  },
 })
 
 test('every way of installing a plugin is checked its own way', async () => {
   const result = await checker.check({ force: true })
   assert.equal(result.available, true)
   const byName = Object.fromEntries(result.items.map((item) => [item.name, item]))
-  assert.deepEqual(Object.keys(byName).sort(), ['@me/b-git-moved', '@me/b-git-same', '@me/b-link-behind', '@me/b-link-current', 'reg-down', 'reg-new', 'reg-old'])
+  assert.deepEqual(Object.keys(byName).sort(), ['@me/b-git-moved', '@me/b-git-same', '@me/b-link-behind', '@me/b-link-current', '@me/b-link-plain', 'reg-down', 'reg-new', 'reg-official', 'reg-old', 'untracked'])
   assert.equal(byName['@me/b-link-behind'].state, 'update')
   assert.equal(byName['@me/b-link-behind'].latest, '0.2.0')
   assert.match(byName['@me/b-link-behind'].detail, /1 new commit on GitHub \(version 0\.2\.0\)/)
   assert.equal(byName['@me/b-link-behind'].title, 'Behind')
   assert.equal(byName['@me/b-link-behind'].behind, 1)
   assert.equal(byName['@me/b-link-current'].state, 'current')
+  assert.equal(byName['@me/b-link-current'].latest, '0.2.0') // current: the newest version is the installed one
   assert.equal(byName['@me/b-git-moved'].state, 'update')
-  assert.equal(byName['@me/b-git-moved'].latest, 'ccccccc')
+  assert.equal(byName['@me/b-git-moved'].latest, '2.0.0') // the version at the repository's newest commit
+  assert.equal(byName['@me/b-git-moved'].latestCommit, 'ccccccc')
   assert.equal(byName['@me/b-git-same'].state, 'current')
+  assert.equal(byName['@me/b-git-same'].latest, '1.0.0')
   assert.equal(byName['reg-new'].state, 'update')
   assert.equal(byName['reg-new'].latest, '1.1.0')
   assert.equal(byName['reg-old'].state, 'current')
   assert.equal(byName['reg-down'].state, 'unknown')
+  // Plugins that cannot be compared are listed, with their version, but never count as current or outdated.
+  assert.equal(byName['@me/b-link-plain'].state, 'untracked')
+  assert.equal(byName['reg-official'].state, 'untracked')
+  assert.equal(byName.untracked.state, 'untracked')
+  assert.equal(byName.untracked.kind, 'other')
+  assert.equal(byName.untracked.version, '1.0.0')
   assert.equal(result.updates, 3)
   assert.equal(result.unknown, 1)
   assert.equal(result.tracked, 7)
-  // updates first, then unknown, then current
-  assert.deepEqual(result.items.map((item) => item.state).join(','), 'update,update,update,unknown,current,current,current')
+  // updates first, then unknown, then current, then the ones that cannot be compared
+  assert.deepEqual(result.items.map((item) => item.state).join(','), 'update,update,update,unknown,current,current,current,untracked,untracked,untracked')
 })
 
 test('a result is reused for 20 minutes unless a new check is forced', async () => {

@@ -26,7 +26,7 @@ __export(index_exports, {
   name: () => name
 });
 module.exports = __toCommonJS(index_exports);
-var import_react11 = require("react");
+var import_react12 = require("react");
 
 // src/browser/client/rows/WorkspaceBrowser.tsx
 var import_react7 = require("react");
@@ -3239,7 +3239,7 @@ function checkPluginUpdates(force = false) {
 function startPluginUpdates() {
   const START_DELAY_MS = 4e3;
   const EVERY_MS = 15 * 6e4;
-  const STALE_MS = 10 * 6e4;
+  const STALE_MS2 = 10 * 6e4;
   const first = setTimeout(() => {
     void checkPluginUpdates();
   }, START_DELAY_MS);
@@ -3248,7 +3248,7 @@ function startPluginUpdates() {
   }, EVERY_MS);
   const onVisible = () => {
     const at = pluginUpdates.get().data?.checkedAt;
-    if (document.visibilityState === "visible" && (at === void 0 || Date.now() - at > STALE_MS)) void checkPluginUpdates();
+    if (document.visibilityState === "visible" && (at === void 0 || Date.now() - at > STALE_MS2)) void checkPluginUpdates();
   };
   document.addEventListener("visibilitychange", onVisible);
   return () => {
@@ -3430,6 +3430,33 @@ var en = {
   "cmp.unified": "Unified",
   "cmp.split": "Side by side",
   "cmp.fullFile": "Whole file",
+  "versions.tab": "Versions",
+  "versions.checking": "Checking…",
+  "versions.checkAgain": "Check again",
+  "versions.unavailable": "DSH’s plugin manager is not running, so versions cannot be compared.",
+  "versions.empty": "No installed plugins to compare yet.",
+  "versions.col.plugin": "Plugin",
+  "versions.col.installed": "Installed",
+  "versions.col.newest": "Newest",
+  "versions.col.status": "Status",
+  "versions.col.source": "Installed from",
+  "versions.status.update": "Update available",
+  "versions.status.current": "Up to date",
+  "versions.status.unknown": "Could not check",
+  "versions.status.untracked": "Not compared",
+  "versions.source.registry": "npm",
+  "versions.source.git": "GitHub",
+  "versions.source.link": "Local folder",
+  "versions.source.other": "Other",
+  "versions.newCommits": "{n} new commits",
+  "versions.newCommit.one": "1 new commit",
+  "versions.newerCommit": "newer commit {c}",
+  "versions.badge.newest": "Newest: {v}",
+  "versions.badge.latest": "Latest version",
+  "versions.how.title": "How each is compared",
+  "versions.how.registry": "npm: the newest published version that works with this DSH. To update, open the plugin and press Update.",
+  "versions.how.git": "GitHub: the repository’s newest commit and the version it carries. To update, open the plugin and press Update.",
+  "versions.how.link": "Local folder: whether GitHub has commits your folder does not. To update, use Update (pull) in the workspace’s Git menu.",
   "plugins.upToDate": "All {n} plugins are up to date",
   "plugins.updates": "{n} plugins have a newer version",
   "plugins.unknown": "{n} could not be checked",
@@ -3438,8 +3465,8 @@ var en = {
   "plugins.failed": "Could not check whether the plugins are up to date",
   "plugins.line.registry": "{title}: {from} → {to}",
   "plugins.line.git": "{title}: newer commit {to} on GitHub",
-  "plugins.line.link": "{title}: {n} new commits on GitHub",
-  "plugins.line.linkVersion": "{title}: {n} new commits on GitHub ({from} → {to})",
+  "plugins.line.link": "{title}: {commits} on GitHub",
+  "plugins.line.linkVersion": "{title}: {commits} on GitHub ({from} → {to})",
   "attention.warning": "{n} waiting for you",
   "attention.error": "{n} failed",
   "attention.done": "{n} finished, not viewed yet",
@@ -3675,6 +3702,33 @@ var zh = {
   "cmp.unified": "合并",
   "cmp.split": "左右对照",
   "cmp.fullFile": "整个文件",
+  "versions.tab": "版本",
+  "versions.checking": "正在检查…",
+  "versions.checkAgain": "重新检查",
+  "versions.unavailable": "DSH 的插件管理器没有运行，无法比较版本。",
+  "versions.empty": "还没有可比较的已安装插件。",
+  "versions.col.plugin": "插件",
+  "versions.col.installed": "当前版本",
+  "versions.col.newest": "最新版本",
+  "versions.col.status": "状态",
+  "versions.col.source": "安装来源",
+  "versions.status.update": "可更新",
+  "versions.status.current": "已是最新",
+  "versions.status.unknown": "无法检查",
+  "versions.status.untracked": "未比较",
+  "versions.source.registry": "npm",
+  "versions.source.git": "GitHub",
+  "versions.source.link": "本地文件夹",
+  "versions.source.other": "其他",
+  "versions.newCommits": "{n} 个新提交",
+  "versions.newCommit.one": "1 个新提交",
+  "versions.newerCommit": "更新的提交 {c}",
+  "versions.badge.newest": "最新：{v}",
+  "versions.badge.latest": "已是最新版",
+  "versions.how.title": "各自怎么比较",
+  "versions.how.registry": "npm：与当前 DSH 兼容的、最新发布的版本。要更新，打开该插件点“更新”。",
+  "versions.how.git": "GitHub：仓库最新的提交及其版本号。要更新，打开该插件点“更新”。",
+  "versions.how.link": "本地文件夹：GitHub 上是否有你的文件夹没有的提交。要更新，用工作区 Git 菜单里的“更新（pull）”。",
   "plugins.upToDate": "{n} 个插件都是最新版",
   "plugins.updates": "{n} 个插件有新版本",
   "plugins.unknown": "{n} 个无法检查",
@@ -3683,8 +3737,8 @@ var zh = {
   "plugins.failed": "无法检查插件是否为最新版",
   "plugins.line.registry": "{title}：{from} → {to}",
   "plugins.line.git": "{title}：GitHub 上有新提交 {to}",
-  "plugins.line.link": "{title}：GitHub 上有 {n} 个新提交",
-  "plugins.line.linkVersion": "{title}：GitHub 上有 {n} 个新提交（{from} → {to}）",
+  "plugins.line.link": "{title}：GitHub 上有 {commits}",
+  "plugins.line.linkVersion": "{title}：GitHub 上有 {commits}（{from} → {to}）",
   "attention.warning": "{n} 个在等你处理",
   "attention.error": "{n} 个出错了",
   "attention.done": "{n} 个已完成，还没看",
@@ -6670,11 +6724,16 @@ function registerMenus(menus) {
 var import_jsx_runtime6 = require("react/jsx-runtime");
 var PLUGINS_PANEL_ID = "plugins";
 var MAX_LISTED = 8;
+function commitsText(n, t) {
+  return n === 1 ? t("versions.newCommit.one") : t("versions.newCommits", { n });
+}
 function updateLine(item) {
   if (item.kind === "registry") return tr("plugins.line.registry", { title: item.title, from: item.version ?? "?", to: item.latest ?? "?" });
-  if (item.kind === "git") return tr("plugins.line.git", { title: item.title, to: item.latest ?? "?" });
-  const n = item.behind ?? 1;
-  return item.latest === null ? tr("plugins.line.link", { title: item.title, n }) : tr("plugins.line.linkVersion", { title: item.title, n, from: item.version ?? "?", to: item.latest });
+  if (item.kind === "git") {
+    return item.latest === null ? tr("plugins.line.git", { title: item.title, to: item.latestCommit ?? "?" }) : tr("plugins.line.registry", { title: item.title, from: item.version ?? "?", to: item.latest });
+  }
+  const commits = commitsText(item.behind ?? 1, tr);
+  return item.latest === null ? tr("plugins.line.link", { title: item.title, commits }) : tr("plugins.line.linkVersion", { title: item.title, commits, from: item.version ?? "?", to: item.latest });
 }
 function updatesSummary(data) {
   const lines = [];
@@ -6715,11 +6774,99 @@ function PluginsUpdateMark({ wide = true }) {
   ] }) });
 }
 
+// src/enhancer/pluginversions.tsx
+var import_react8 = require("react");
+var import_jsx_runtime7 = require("react/jsx-runtime");
+var STALE_MS = 5 * 6e4;
+function newestText(item, t) {
+  if (item.state === "update") {
+    if (item.latest !== null) return item.latest;
+    if (item.kind === "link") return commitsText(item.behind ?? 1, t);
+    return t("versions.newerCommit", { c: item.latestCommit ?? "?" });
+  }
+  if (item.state === "current") return item.latest ?? item.version ?? "—";
+  return "—";
+}
+var KIND_KEY = {
+  registry: "versions.source.registry",
+  git: "versions.source.git",
+  link: "versions.source.link",
+  other: "versions.source.other"
+};
+function StatusChip({ item }) {
+  const t = useTr();
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: clsx_default("bwe-pvChip", `bwe-pvChip-${item.state}`), title: item.detail, children: t(`versions.status.${item.state}`) });
+}
+function PluginsVersionsTab({ openPackage }) {
+  const t = useTr();
+  const { phase, data } = useObservable(pluginUpdates);
+  (0, import_react8.useEffect)(() => {
+    if (data === null || Date.now() - data.checkedAt > STALE_MS) void checkPluginUpdates();
+  }, []);
+  const checking = phase === "checking";
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwe-pv", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwe-pvHead", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwe-pvHeadline", children: [
+        data === null ? phase === "error" ? t("plugins.failed") : t("versions.checking") : data.available ? updatesSummary(data).split("\n")[0] : t("versions.unavailable"),
+        data !== null && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "bwe-pvWhen", children: [
+          " · ",
+          t("plugins.checked", { when: relativeTime(data.checkedAt) })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "bwe-pBtn", disabled: checking, onClick: () => {
+        void checkPluginUpdates(true);
+      }, children: checking ? t("versions.checking") : t("versions.checkAgain") })
+    ] }),
+    data !== null && data.items.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-pEmpty", children: t("versions.empty") }),
+    data !== null && data.items.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("table", { className: "bwe-pvTable", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("tr", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { scope: "col", children: t("versions.col.plugin") }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { scope: "col", children: t("versions.col.installed") }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { scope: "col", children: t("versions.col.newest") }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { scope: "col", children: t("versions.col.status") }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { scope: "col", children: t("versions.col.source") })
+      ] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("tbody", { children: data.items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("tr", { className: clsx_default(item.state === "update" && "bwe-pvRowUpdate"), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("td", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "bwe-pvName", title: item.name, onClick: () => {
+            openPackage(item.name);
+          }, children: item.title }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-pvPkg", children: item.name })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { className: "bwe-pvVer", children: item.version ?? "—" }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { className: clsx_default("bwe-pvVer", item.state === "update" && "bwe-pvNewer"), children: newestText(item, t) }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(StatusChip, { item }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { children: t(KIND_KEY[item.kind]) })
+      ] }, item.name)) })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwe-pvHow", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-pvHowTitle", children: t("versions.how.title") }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("ul", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("li", { children: t("versions.how.registry") }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("li", { children: t("versions.how.git") }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("li", { children: t("versions.how.link") })
+      ] })
+    ] })
+  ] });
+}
+function PluginVersionBadge({ subject }) {
+  const t = useTr();
+  const { data } = useObservable(pluginUpdates);
+  if (subject.kind !== "bundle" || subject.pkg === void 0 || data === null) return null;
+  const item = data.items.find((candidate) => candidate.name === subject.pkg?.name);
+  if (item === void 0) return null;
+  if (item.state === "update") {
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-pvBadge bwe-pvBadge-update", title: item.detail, children: t("versions.badge.newest", { v: newestText(item, t) }) });
+  }
+  if (item.state === "current") return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-pvBadge bwe-pvBadge-ok", title: item.detail, children: t("versions.badge.latest") });
+  return null;
+}
+
 // src/enhancer/panel.tsx
-var import_react9 = require("react");
+var import_react10 = require("react");
 
 // src/enhancer/compare.tsx
-var import_react8 = require("react");
+var import_react9 = require("react");
 
 // src/enhancer/diff.ts
 function parseUnifiedDiff(diff) {
@@ -6885,17 +7032,17 @@ function firstChanged(root) {
 }
 
 // src/enhancer/compare.tsx
-var import_jsx_runtime7 = require("react/jsx-runtime");
+var import_jsx_runtime8 = require("react/jsx-runtime");
 function useFold(name2) {
   const key = `b-dsh-workspace-enhancer.fold.${name2}`;
-  const [open, setOpen] = (0, import_react8.useState)(() => {
+  const [open, setOpen] = (0, import_react9.useState)(() => {
     try {
       return (window.localStorage.getItem(key) ?? window.localStorage.getItem(key.replace("enhancer", "organizer"))) !== "closed";
     } catch {
       return true;
     }
   });
-  const toggle = (0, import_react8.useCallback)(() => {
+  const toggle = (0, import_react9.useCallback)(() => {
     setOpen((current) => {
       try {
         window.localStorage.setItem(key, current ? "closed" : "open");
@@ -6910,7 +7057,7 @@ function errorText(error) {
   return error instanceof Error ? error.message : String(error);
 }
 function Segmented({ value, options, onChange, label }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-seg", role: "radiogroup", "aria-label": label, children: options.map((option) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-seg", role: "radiogroup", "aria-label": label, children: options.map((option) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
     "button",
     {
       type: "button",
@@ -6928,7 +7075,7 @@ function Segmented({ value, options, onChange, label }) {
 }
 function SideTag({ side, short }) {
   const t = useTr();
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: clsx_default("bwe-sideTag", side === "online" ? "bwe-sideOnline" : "bwe-sideLocal"), children: side === "online" ? t(short ? "cmp.github.short" : "cmp.github") : t(short ? "cmp.local.short" : "cmp.local") });
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: clsx_default("bwe-sideTag", side === "online" ? "bwe-sideOnline" : "bwe-sideLocal"), children: side === "online" ? t(short ? "cmp.github.short" : "cmp.github") : t(short ? "cmp.local.short" : "cmp.local") });
 }
 var appsCache = null;
 function loadApps() {
@@ -6940,11 +7087,11 @@ function loadApps() {
 }
 function OpenInMenu({ repo, file, dir, compact, label }) {
   const t = useTr();
-  const [open, setOpen] = (0, import_react8.useState)(false);
-  const [apps, setApps] = (0, import_react8.useState)([]);
-  const [pos, setPos] = (0, import_react8.useState)(null);
-  const box = (0, import_react8.useRef)(null);
-  (0, import_react8.useEffect)(() => {
+  const [open, setOpen] = (0, import_react9.useState)(false);
+  const [apps, setApps] = (0, import_react9.useState)([]);
+  const [pos, setPos] = (0, import_react9.useState)(null);
+  const box = (0, import_react9.useRef)(null);
+  (0, import_react9.useEffect)(() => {
     if (!open) return;
     void loadApps().then(setApps);
     const onDown = (event) => {
@@ -6967,8 +7114,8 @@ function OpenInMenu({ repo, file, dir, compact, label }) {
     });
   };
   const heading = file === void 0 || dir === true ? t("cmp.openFolder") : t("cmp.openFile");
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "bwe-openIn", ref: box, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "bwe-openIn", ref: box, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
       "button",
       {
         type: "button",
@@ -6983,16 +7130,16 @@ function OpenInMenu({ repo, file, dir, compact, label }) {
           setPos({ top: rect.bottom + 2, right: Math.max(4, window.innerWidth - rect.right) });
           setOpen((value) => !value);
         },
-        children: compact ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("svg", { width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M9 3 H13 V7 M13 3 L7.5 8.5 M11 9.5 V12.5 a.5 .5 0 0 1-.5.5 H3.5 a.5 .5 0 0 1-.5-.5 V5.5 a.5 .5 0 0 1 .5-.5 H6.5", fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+        children: compact ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("svg", { width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M9 3 H13 V7 M13 3 L7.5 8.5 M11 9.5 V12.5 a.5 .5 0 0 1-.5.5 H3.5 a.5 .5 0 0 1-.5-.5 V5.5 a.5 .5 0 0 1 .5-.5 H6.5", fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
           label ?? t("cmp.openIn"),
           " ▾"
         ] })
       }
     ),
-    open && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwe-menu", role: "menu", "aria-label": heading, style: pos === null ? void 0 : { top: pos.top, right: pos.right }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-menuHead", children: heading }),
-      apps.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-menuHead", children: "…" }),
-      apps.map((app) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", role: "menuitem", className: "bwe-menuItem", onClick: (event) => {
+    open && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "bwe-menu", role: "menu", "aria-label": heading, style: pos === null ? void 0 : { top: pos.top, right: pos.right }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-menuHead", children: heading }),
+      apps.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-menuHead", children: "…" }),
+      apps.map((app) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", role: "menuitem", className: "bwe-menuItem", onClick: (event) => {
         event.stopPropagation();
         run(app);
       }, children: app.id === "finder" && file !== void 0 && dir !== true ? t("cmp.reveal", { app: app.label }) : t("cmp.openWith", { app: app.label }) }, app.id))
@@ -7007,29 +7154,29 @@ function commitLine(info) {
 function CompareBanner({ data, uncommitted }) {
   const t = useTr();
   const online = data.base === "online";
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwe-banner", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwe-bannerRow bwe-bannerOnline", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-bannerWho", children: online ? t("cmp.github") : t("cmp.lastCommit") }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-bannerRef", title: data.ref ?? "", children: data.ref }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-bannerInfo", title: commitLine(online ? data.online : data.local), children: commitLine(online ? data.online : data.local) })
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "bwe-banner", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "bwe-bannerRow bwe-bannerOnline", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-bannerWho", children: online ? t("cmp.github") : t("cmp.lastCommit") }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-bannerRef", title: data.ref ?? "", children: data.ref }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-bannerInfo", title: commitLine(online ? data.online : data.local), children: commitLine(online ? data.online : data.local) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwe-bannerRow bwe-bannerLocal", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-bannerWho", children: t("cmp.local") }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-bannerRef", title: data.branch ?? "", children: data.branch ?? t("panel.detached") }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "bwe-bannerInfo", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "bwe-bannerRow bwe-bannerLocal", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-bannerWho", children: t("cmp.local") }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-bannerRef", title: data.branch ?? "", children: data.branch ?? t("panel.detached") }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "bwe-bannerInfo", children: [
         online ? commitLine(data.local) : "",
-        uncommitted > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "bwe-bannerDirty", children: [
+        uncommitted > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "bwe-bannerDirty", children: [
           online ? " · " : "",
           t("cmp.uncommitted", { n: uncommitted })
         ] })
       ] })
     ] }),
-    online && (data.ahead > 0 || data.behind > 0) && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwe-bannerCounts", children: [
-      data.ahead > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "bwe-sideLocalText", children: [
+    online && (data.ahead > 0 || data.behind > 0) && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "bwe-bannerCounts", children: [
+      data.ahead > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "bwe-sideLocalText", children: [
         "↑ ",
         t("cmp.toPush", { n: data.ahead })
       ] }),
-      data.behind > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "bwe-sideOnlineText", children: [
+      data.behind > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "bwe-sideOnlineText", children: [
         "↓ ",
         t("cmp.toUpdate", { n: data.behind })
       ] })
@@ -7037,41 +7184,41 @@ function CompareBanner({ data, uncommitted }) {
   ] });
 }
 function Marked({ row }) {
-  if (row.mark === void 0) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(import_jsx_runtime7.Fragment, { children: row.text === "" ? " " : row.text });
+  if (row.mark === void 0) return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_jsx_runtime8.Fragment, { children: row.text === "" ? " " : row.text });
   const [from, to] = row.mark;
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
     row.text.slice(0, from),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("mark", { className: row.kind === "add" ? "bwe-markAdd" : "bwe-markDel", children: row.text.slice(from, to) }),
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("mark", { className: row.kind === "add" ? "bwe-markAdd" : "bwe-markDel", children: row.text.slice(from, to) }),
     row.text.slice(to)
   ] });
 }
 function DiffTable({ diff, split }) {
   const t = useTr();
-  const rows = (0, import_react8.useMemo)(() => markInline(parseUnifiedDiff(diff)), [diff]);
-  const pairs = (0, import_react8.useMemo)(() => split ? toSplit(rows) : [], [rows, split]);
-  if (rows.length === 0) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-diffNote", children: t("panel.noDiff") });
+  const rows = (0, import_react9.useMemo)(() => markInline(parseUnifiedDiff(diff)), [diff]);
+  const pairs = (0, import_react9.useMemo)(() => split ? toSplit(rows) : [], [rows, split]);
+  if (rows.length === 0) return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-diffNote", children: t("panel.noDiff") });
   if (split) {
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-dTable bwe-dSplit", role: "region", "aria-label": t("cmp.diffAria"), children: pairs.map((pair, index) => pair.kind === "hunk" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-dHunk", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-dTable bwe-dSplit", role: "region", "aria-label": t("cmp.diffAria"), children: pairs.map((pair, index) => pair.kind === "hunk" ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-dHunk", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { children: [
       "⋯ ",
       pair.text
-    ] }) }, index) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-dPair", children: [pair.left, pair.right].map((row, side) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: clsx_default("bwe-dHalf", row === null ? "bwe-dEmpty" : row.kind === "add" ? "bwe-dAdd" : row.kind === "del" ? "bwe-dDel" : void 0), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-dNo", children: row === null ? "" : (side === 0 ? row.oldNo : row.newNo) ?? "" }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-dText", children: row === null ? "" : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Marked, { row }) })
+    ] }) }, index) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-dPair", children: [pair.left, pair.right].map((row, side) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: clsx_default("bwe-dHalf", row === null ? "bwe-dEmpty" : row.kind === "add" ? "bwe-dAdd" : row.kind === "del" ? "bwe-dDel" : void 0), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-dNo", children: row === null ? "" : (side === 0 ? row.oldNo : row.newNo) ?? "" }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-dText", children: row === null ? "" : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Marked, { row }) })
     ] }, side)) }, index)) });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-dTable", role: "region", "aria-label": t("cmp.diffAria"), children: rows.map((row, index) => row.kind === "hunk" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-dHunk", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-dTable", role: "region", "aria-label": t("cmp.diffAria"), children: rows.map((row, index) => row.kind === "hunk" ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-dHunk", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { children: [
     "⋯ ",
     row.text
-  ] }) }, index) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: clsx_default("bwe-dRow", row.kind === "add" && "bwe-dAdd", row.kind === "del" && "bwe-dDel"), children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-dNo", children: row.oldNo ?? "" }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-dNo", children: row.newNo ?? "" }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-dSign", children: row.kind === "add" ? "+" : row.kind === "del" ? "−" : " " }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-dText", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Marked, { row }) })
+  ] }) }, index) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: clsx_default("bwe-dRow", row.kind === "add" && "bwe-dAdd", row.kind === "del" && "bwe-dDel"), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-dNo", children: row.oldNo ?? "" }),
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-dNo", children: row.newNo ?? "" }),
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-dSign", children: row.kind === "add" ? "+" : row.kind === "del" ? "−" : " " }),
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-dText", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Marked, { row }) })
   ] }, index)) });
 }
 function useAsync(load, deps) {
-  const [state, setState] = (0, import_react8.useState)({ value: null, error: null });
-  (0, import_react8.useEffect)(() => {
+  const [state, setState] = (0, import_react9.useState)({ value: null, error: null });
+  (0, import_react9.useEffect)(() => {
     const controller = new AbortController();
     setState({ value: null, error: null });
     load(controller.signal).then((value) => {
@@ -7088,25 +7235,25 @@ function useAsync(load, deps) {
 function FileText({ repo, file, at }) {
   const t = useTr();
   const { value, error } = useAsync((signal) => api.file(repo, file, at, signal), [repo, file, at]);
-  if (error !== null) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-diffNote bwe-error", children: error });
-  if (value === null) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-diffNote", children: t("panel.diffLoading") });
-  if (!value.exists) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-diffNote", children: at === "online" ? t("cmp.notOnGithub") : t("cmp.notHere") });
-  if (value.binary) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-diffNote", children: t("panel.binary") });
-  if (value.truncated) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-diffNote", children: t("panel.tooBig") });
+  if (error !== null) return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-diffNote bwe-error", children: error });
+  if (value === null) return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-diffNote", children: t("panel.diffLoading") });
+  if (!value.exists) return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-diffNote", children: at === "online" ? t("cmp.notOnGithub") : t("cmp.notHere") });
+  if (value.binary) return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-diffNote", children: t("panel.binary") });
+  if (value.truncated) return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-diffNote", children: t("panel.tooBig") });
   const lines = value.content.split("\n");
   if (lines[lines.length - 1] === "") lines.pop();
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-dTable", role: "region", "aria-label": t(at === "online" ? "cmp.githubFileAria" : "cmp.localFileAria", { name: file }), children: lines.map((line, index) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwe-dRow", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-dNo", children: index + 1 }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-dText", children: line === "" ? " " : line })
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-dTable", role: "region", "aria-label": t(at === "online" ? "cmp.githubFileAria" : "cmp.localFileAria", { name: file }), children: lines.map((line, index) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "bwe-dRow", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-dNo", children: index + 1 }),
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-dText", children: line === "" ? " " : line })
   ] }, index)) });
 }
 function FileInspector({ repo, base, path, file, data, onOpenFile, open, onToggle }) {
   const t = useTr();
   const changed = file !== null;
-  const [mode, setMode] = (0, import_react8.useState)(changed ? "changes" : "local");
-  const [split, setSplit] = (0, import_react8.useState)(false);
-  const [full, setFull] = (0, import_react8.useState)(false);
-  (0, import_react8.useEffect)(() => {
+  const [mode, setMode] = (0, import_react9.useState)(changed ? "changes" : "local");
+  const [split, setSplit] = (0, import_react9.useState)(false);
+  const [full, setFull] = (0, import_react9.useState)(false);
+  (0, import_react9.useEffect)(() => {
     setMode(changed ? "changes" : "local");
   }, [path, base, changed]);
   const incoming = file?.side === "online";
@@ -7123,26 +7270,26 @@ function FileInspector({ repo, base, path, file, data, onOpenFile, open, onToggl
   ];
   if (base === "online") modes.push({ id: "online", label: t("cmp.github.short"), title: t("cmp.view.githubTip") });
   const name2 = path.slice(path.lastIndexOf("/") + 1);
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { className: "bwe-inspect", "aria-label": t("panel.diffOf", { name: path }), children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwe-inspectHead", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("button", { type: "button", className: "bwe-inspectToggle", "aria-expanded": open, title: open ? t("cmp.fold.hideViewer") : t("cmp.fold.showViewer"), onClick: onToggle, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Chevron, { open }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-inspectName", title: path, children: name2 }),
-        !changed && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-foldHint", children: t("cmp.unchanged") }),
-        !open && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-foldHint", children: t("cmp.fold.folded") })
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { className: "bwe-inspect", "aria-label": t("panel.diffOf", { name: path }), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "bwe-inspectHead", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("button", { type: "button", className: "bwe-inspectToggle", "aria-expanded": open, title: open ? t("cmp.fold.hideViewer") : t("cmp.fold.showViewer"), onClick: onToggle, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Chevron, { open }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-inspectName", title: path, children: name2 }),
+        !changed && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-foldHint", children: t("cmp.unchanged") }),
+        !open && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-foldHint", children: t("cmp.fold.folded") })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "bwe-inspectBtns", children: [
-        file?.status !== "D" && !incoming && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "bwe-pIcon", title: t("panel.openFile"), "aria-label": t("panel.openFileNamed", { name: name2 }), onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "bwe-inspectBtns", children: [
+        file?.status !== "D" && !incoming && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "bwe-pIcon", title: t("panel.openFile"), "aria-label": t("panel.openFileNamed", { name: name2 }), onClick: () => {
           onOpenFile(path);
-        }, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("svg", { width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M3 2.5 h6 l4 4 V13 a.5 .5 0 0 1-.5.5 h-9.5 a.5 .5 0 0 1-.5-.5 Z M9 2.5 V6.5 H13", fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinejoin: "round" }) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(OpenInMenu, { repo, file: path, compact: true })
+        }, children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("svg", { width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M3 2.5 h6 l4 4 V13 a.5 .5 0 0 1-.5.5 h-9.5 a.5 .5 0 0 1-.5-.5 Z M9 2.5 V6.5 H13", fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinejoin: "round" }) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(OpenInMenu, { repo, file: path, compact: true })
       ] })
     ] }),
-    open && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwe-inspectBar", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Segmented, { value: mode, options: modes, onChange: setMode, label: t("cmp.viewAs") }),
-        mode === "changes" && changed && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+    open && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "bwe-inspectBar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Segmented, { value: mode, options: modes, onChange: setMode, label: t("cmp.viewAs") }),
+        mode === "changes" && changed && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
             Segmented,
             {
               value: split ? "split" : "unified",
@@ -7153,44 +7300,44 @@ function FileInspector({ repo, base, path, file, data, onOpenFile, open, onToggl
               options: [{ id: "unified", label: t("cmp.unified") }, { id: "split", label: t("cmp.split") }]
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "bwe-check", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { type: "checkbox", checked: full, onChange: (event) => {
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "bwe-check", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("input", { type: "checkbox", checked: full, onChange: (event) => {
               setFull(event.target.checked);
             } }),
             t("cmp.fullFile")
           ] })
         ] })
       ] }),
-      mode === "changes" && changed && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwe-legend", "aria-label": t("cmp.legendAria"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "bwe-legendOld", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("b", { children: "−" }),
+      mode === "changes" && changed && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "bwe-legend", "aria-label": t("cmp.legendAria"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "bwe-legendOld", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("b", { children: "−" }),
             " ",
             t("cmp.old"),
             ": ",
             oldLabel
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "bwe-legendNew", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("b", { children: "+" }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "bwe-legendNew", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("b", { children: "+" }),
             " ",
             t("cmp.new"),
             ": ",
             newLabel
           ] })
         ] }),
-        incoming && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-note bwe-noteOnline", children: t("cmp.incomingNote") }),
-        !incoming && file?.side === "both" && base === "online" && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-note", children: t("cmp.bothNote") }),
-        diff.error !== null ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-diffNote bwe-error", children: diff.error }) : diff.value === null ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-diffNote", children: t("panel.diffLoading") }) : diff.value.binary ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-diffNote", children: t("panel.binary") }) : diff.value.diff === "" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-diffNote", children: diff.value.truncated ? t("panel.tooBig") : t("panel.noDiff") }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(DiffTable, { diff: diff.value.diff, split }),
-          diff.value.truncated && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-diffNote", children: t("panel.truncated") })
+        incoming && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-note bwe-noteOnline", children: t("cmp.incomingNote") }),
+        !incoming && file?.side === "both" && base === "online" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-note", children: t("cmp.bothNote") }),
+        diff.error !== null ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-diffNote bwe-error", children: diff.error }) : diff.value === null ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-diffNote", children: t("panel.diffLoading") }) : diff.value.binary ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-diffNote", children: t("panel.binary") }) : diff.value.diff === "" ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-diffNote", children: diff.value.truncated ? t("panel.tooBig") : t("panel.noDiff") }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(DiffTable, { diff: diff.value.diff, split }),
+          diff.value.truncated && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-diffNote", children: t("panel.truncated") })
         ] })
       ] }),
-      mode !== "changes" && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: clsx_default("bwe-viewing", mode === "online" ? "bwe-viewingOnline" : "bwe-viewingLocal"), role: "status", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(SideTag, { side: mode }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: mode === "online" ? t("cmp.viewingGithub", { ref: data.ref ?? "", sha: data.online?.short ?? "" }) : t("cmp.viewingLocal") })
+      mode !== "changes" && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: clsx_default("bwe-viewing", mode === "online" ? "bwe-viewingOnline" : "bwe-viewingLocal"), role: "status", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(SideTag, { side: mode }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: mode === "online" ? t("cmp.viewingGithub", { ref: data.ref ?? "", sha: data.online?.short ?? "" }) : t("cmp.viewingLocal") })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(FileText, { repo, file: path, at: mode })
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(FileText, { repo, file: path, at: mode })
       ] })
     ] })
   ] });
@@ -7201,69 +7348,69 @@ var SIDE_MARK = {
   both: { glyph: "⇅", cls: "bwe-sideBothText", key: "cmp.side.both" }
 };
 function Chevron({ open }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("svg", { className: clsx_default("bwe-chev", open && "bwe-chevOpen"), width: "10", height: "10", viewBox: "0 0 10 10", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M3 1.5 L7 5 L3 8.5", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round", strokeLinejoin: "round" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("svg", { className: clsx_default("bwe-chev", open && "bwe-chevOpen"), width: "10", height: "10", viewBox: "0 0 10 10", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M3 1.5 L7 5 L3 8.5", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round", strokeLinejoin: "round" }) });
 }
 function TreeRow({ node: node2, depth, label, open, selected, showSides, repo, onToggle, onSelect }) {
   const t = useTr();
   const file = node2.file;
   const changed = file !== void 0;
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("li", { role: "treeitem", "aria-expanded": node2.dir ? open : void 0, "aria-selected": selected, className: clsx_default("bwe-tRow", selected && "bwe-tRowOn", !node2.dir && !changed && "bwe-tQuiet"), children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("button", { type: "button", className: "bwe-tMain", style: { paddingInlineStart: 4 + depth * 14 }, onClick: node2.dir ? onToggle : onSelect, title: node2.path, children: [
-      node2.dir ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Chevron, { open }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-chev" }),
-      file !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: clsx_default("bwe-st", `bwe-st-${file.status}`), title: t(`cmp.status.${file.status}`), children: file.status }) : node2.dir ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-folderGlyph", "aria-hidden": "true", children: "▣" }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-st bwe-st-none" }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: clsx_default("bwe-tName", node2.dir && "bwe-tDir"), children: label }),
-      node2.dir && node2.changed > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "bwe-tCounts", title: t("cmp.folderTip", { n: node2.changed }), children: [
-        showSides && node2.local + node2.both > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "bwe-sideLocalText", children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("li", { role: "treeitem", "aria-expanded": node2.dir ? open : void 0, "aria-selected": selected, className: clsx_default("bwe-tRow", selected && "bwe-tRowOn", !node2.dir && !changed && "bwe-tQuiet"), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("button", { type: "button", className: "bwe-tMain", style: { paddingInlineStart: 4 + depth * 14 }, onClick: node2.dir ? onToggle : onSelect, title: node2.path, children: [
+      node2.dir ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Chevron, { open }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-chev" }),
+      file !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: clsx_default("bwe-st", `bwe-st-${file.status}`), title: t(`cmp.status.${file.status}`), children: file.status }) : node2.dir ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-folderGlyph", "aria-hidden": "true", children: "▣" }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-st bwe-st-none" }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: clsx_default("bwe-tName", node2.dir && "bwe-tDir"), children: label }),
+      node2.dir && node2.changed > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "bwe-tCounts", title: t("cmp.folderTip", { n: node2.changed }), children: [
+        showSides && node2.local + node2.both > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "bwe-sideLocalText", children: [
           "↑",
           node2.local + node2.both
         ] }),
-        showSides && node2.online + node2.both > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "bwe-sideOnlineText", children: [
+        showSides && node2.online + node2.both > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "bwe-sideOnlineText", children: [
           "↓",
           node2.online + node2.both
         ] }),
-        !showSides && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: node2.changed })
+        !showSides && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: node2.changed })
       ] }),
-      file !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "bwe-tCounts", children: [
-        file.uncommitted && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-dirtyDot", title: t("cmp.notCommitted"), children: "●" }),
-        showSides && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: SIDE_MARK[file.side].cls, title: t(SIDE_MARK[file.side].key), children: SIDE_MARK[file.side].glyph }),
-        file.binary ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-num", children: "bin" }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-          file.added > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "bwe-numAdd", children: [
+      file !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "bwe-tCounts", children: [
+        file.uncommitted && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-dirtyDot", title: t("cmp.notCommitted"), children: "●" }),
+        showSides && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: SIDE_MARK[file.side].cls, title: t(SIDE_MARK[file.side].key), children: SIDE_MARK[file.side].glyph }),
+        file.binary ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-num", children: "bin" }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+          file.added > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "bwe-numAdd", children: [
             "+",
             file.added
           ] }),
-          file.deleted > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "bwe-numDel", children: [
+          file.deleted > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "bwe-numDel", children: [
             "−",
             file.deleted
           ] })
         ] })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-tOpen", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(OpenInMenu, { repo, file: node2.path, dir: node2.dir, compact: true }) })
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-tOpen", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(OpenInMenu, { repo, file: node2.path, dir: node2.dir, compact: true }) })
   ] });
 }
 function ComparePane({ repo, signature, onOpenFile }) {
   const t = useTr();
-  const [base, setBase] = (0, import_react8.useState)("online");
-  const [tick, setTick] = (0, import_react8.useState)(0);
-  const [selected, setSelected] = (0, import_react8.useState)(null);
-  const [layout2, setLayout] = (0, import_react8.useState)("tree");
-  const [showAll, setShowAll] = (0, import_react8.useState)(false);
-  const [side, setSide] = (0, import_react8.useState)("all");
-  const [query, setQuery] = (0, import_react8.useState)("");
-  const [toggled, setToggled] = (0, import_react8.useState)({});
-  const [noOnline, setNoOnline] = (0, import_react8.useState)(false);
+  const [base, setBase] = (0, import_react9.useState)("online");
+  const [tick, setTick] = (0, import_react9.useState)(0);
+  const [selected, setSelected] = (0, import_react9.useState)(null);
+  const [layout2, setLayout] = (0, import_react9.useState)("tree");
+  const [showAll, setShowAll] = (0, import_react9.useState)(false);
+  const [side, setSide] = (0, import_react9.useState)("all");
+  const [query, setQuery] = (0, import_react9.useState)("");
+  const [toggled, setToggled] = (0, import_react9.useState)({});
+  const [noOnline, setNoOnline] = (0, import_react9.useState)(false);
   const [treeOpen, toggleTree] = useFold("files");
   const [fileOpen, toggleFile] = useFold("viewer");
   const cmp = useAsync((signal) => api.compare(repo, base, signal), [repo, base, signature, tick]);
-  const [data, setData] = (0, import_react8.useState)(null);
-  const [error, setError] = (0, import_react8.useState)(null);
-  (0, import_react8.useEffect)(() => {
+  const [data, setData] = (0, import_react9.useState)(null);
+  const [error, setError] = (0, import_react9.useState)(null);
+  (0, import_react9.useEffect)(() => {
     if (cmp.value !== null) {
       setData(cmp.value);
       setError(null);
     } else if (cmp.error !== null) setError(cmp.error);
   }, [cmp.value, cmp.error]);
-  (0, import_react8.useEffect)(() => {
+  (0, import_react9.useEffect)(() => {
     setData(null);
     setSelected(null);
     setToggled({});
@@ -7272,7 +7419,7 @@ function ComparePane({ repo, signature, onOpenFile }) {
     setNoOnline(false);
     setBase("online");
   }, [repo]);
-  (0, import_react8.useEffect)(() => {
+  (0, import_react9.useEffect)(() => {
     if (data?.reason === "no-online") {
       setNoOnline(true);
       if (base === "online") setBase("head");
@@ -7285,40 +7432,40 @@ function ComparePane({ repo, signature, onOpenFile }) {
   const files = data?.files ?? [];
   const q = query.trim().toLowerCase();
   const treeLayout = layout2 === "tree" || files.length === 0;
-  const shown = (0, import_react8.useMemo)(() => files.filter((file) => (side === "all" || (side === "local" ? file.side !== "online" : file.side !== "local")) && (q === "" || file.path.toLowerCase().includes(q))), [files, side, q]);
-  const tree = (0, import_react8.useMemo)(() => buildTree(shown, showAll && treeLayout ? (allFiles.value?.paths ?? []).filter((p) => q === "" || p.toLowerCase().includes(q)) : void 0), [shown, showAll, treeLayout, allFiles.value, q]);
-  const rows = (0, import_react8.useMemo)(() => {
+  const shown = (0, import_react9.useMemo)(() => files.filter((file) => (side === "all" || (side === "local" ? file.side !== "online" : file.side !== "local")) && (q === "" || file.path.toLowerCase().includes(q))), [files, side, q]);
+  const tree = (0, import_react9.useMemo)(() => buildTree(shown, showAll && treeLayout ? (allFiles.value?.paths ?? []).filter((p) => q === "" || p.toLowerCase().includes(q)) : void 0), [shown, showAll, treeLayout, allFiles.value, q]);
+  const rows = (0, import_react9.useMemo)(() => {
     if (!treeLayout) return shown.map((file) => ({ node: { name: file.path, path: file.path, dir: false, children: [], file, changed: 1, local: 0, online: 0, both: 0, added: file.added, deleted: file.deleted }, depth: 0, label: file.path }));
     const many = shown.length > 60;
     return flatten(tree, (path) => toggled[path] ?? (many ? path.split("/").length <= 1 : true));
   }, [tree, treeLayout, shown, toggled]);
   const chosen = files.find((file) => file.path === selected) ?? null;
   const unchangedOk = chosen === null && selected !== null && showAll && (allFiles.value === null || allFiles.value.paths.includes(selected));
-  (0, import_react8.useEffect)(() => {
+  (0, import_react9.useEffect)(() => {
     if (data === null || selected !== null) return;
     const first = firstChanged(tree);
     if (first !== null) setSelected(first.path);
   }, [data, tree, selected]);
-  (0, import_react8.useEffect)(() => {
+  (0, import_react9.useEffect)(() => {
     if (data !== null && selected !== null && !files.some((file) => file.path === selected) && !(showAll && (allFiles.value === null || allFiles.value.paths.includes(selected)))) setSelected(null);
   }, [data, files, selected, showAll, allFiles.value]);
-  const reload = (0, import_react8.useCallback)(() => {
+  const reload = (0, import_react9.useCallback)(() => {
     setTick((n) => n + 1);
   }, []);
   const online = base === "online" && data?.ref != null;
   const uncommittedCount = files.filter((file) => file.uncommitted).length;
-  const sums = (0, import_react8.useMemo)(() => ({
+  const sums = (0, import_react9.useMemo)(() => ({
     added: files.reduce((n, file) => n + file.added, 0),
     deleted: files.reduce((n, file) => n + file.deleted, 0),
     here: files.filter((file) => file.side !== "online").length,
     github: files.filter((file) => file.side !== "local").length
   }), [files]);
   if (data === null) {
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-pEmpty bwe-cmpLoading", children: error !== null ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-error", children: error }) : t("panel.loading") });
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-pEmpty bwe-cmpLoading", children: error !== null ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-error", children: error }) : t("panel.loading") });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwe-cmp", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwe-cmpTop", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "bwe-cmp", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "bwe-cmpTop", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
         Segmented,
         {
           value: base,
@@ -7334,14 +7481,14 @@ function ComparePane({ repo, signature, onOpenFile }) {
           ]
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "bwe-pBtn bwe-pBtnQuiet", onClick: reload, title: t("cmp.reload"), children: "↻" })
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "bwe-pBtn bwe-pBtnQuiet", onClick: reload, title: t("cmp.reload"), children: "↻" })
     ] }),
-    noOnline && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-note", children: t("cmp.noOnline") }),
-    data.reason === "no-commits" && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-note", children: t("cmp.noCommits") }),
-    data.ref !== null && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(CompareBanner, { data, uncommitted: uncommittedCount }),
-    online && data.behind > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-note bwe-noteOnline", children: t("cmp.staleNote") }),
-    data.ref !== null && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+    noOnline && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-note", children: t("cmp.noOnline") }),
+    data.reason === "no-commits" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-note", children: t("cmp.noCommits") }),
+    data.ref !== null && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(CompareBanner, { data, uncommitted: uncommittedCount }),
+    online && data.behind > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-note bwe-noteOnline", children: t("cmp.staleNote") }),
+    data.ref !== null && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
         "button",
         {
           type: "button",
@@ -7351,51 +7498,51 @@ function ComparePane({ repo, signature, onOpenFile }) {
           onClick: toggleTree,
           disabled: files.length === 0 && !showAll,
           children: [
-            (files.length > 0 || showAll) && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Chevron, { open: treeOpen }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-foldTitle", children: files.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: online ? t("cmp.same") : t("panel.noChanges") }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("b", { children: t("cmp.filesDiffer", { n: files.length }) }),
+            (files.length > 0 || showAll) && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Chevron, { open: treeOpen }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-foldTitle", children: files.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: online ? t("cmp.same") : t("panel.noChanges") }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("b", { children: t("cmp.filesDiffer", { n: files.length }) }),
               " ",
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "bwe-numAdd", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "bwe-numAdd", children: [
                 "+",
                 sums.added
               ] }),
               " ",
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "bwe-numDel", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "bwe-numDel", children: [
                 "−",
                 sums.deleted
               ] })
             ] }) }),
-            (files.length > 0 || showAll) && !treeOpen && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "bwe-foldHint", children: t("cmp.fold.folded") })
+            (files.length > 0 || showAll) && !treeOpen && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-foldHint", children: t("cmp.fold.folded") })
           ]
         }
       ),
-      files.length === 0 && !showAll && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "bwe-check bwe-checkAll", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { type: "checkbox", checked: showAll, onChange: (event) => {
+      files.length === 0 && !showAll && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "bwe-check bwe-checkAll", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("input", { type: "checkbox", checked: showAll, onChange: (event) => {
           setShowAll(event.target.checked);
         } }),
         t("cmp.showAll")
       ] }),
-      (files.length > 0 || showAll) && treeOpen && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-        online && files.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-filters", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Segmented, { value: side, onChange: setSide, label: t("cmp.filter"), options: [
+      (files.length > 0 || showAll) && treeOpen && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+        online && files.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-filters", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Segmented, { value: side, onChange: setSide, label: t("cmp.filter"), options: [
           { id: "all", label: t("cmp.filter.all", { n: files.length }) },
           { id: "local", label: `↑ ${t("cmp.filter.local", { n: sums.here })}`, title: t("cmp.filter.localTip") },
           { id: "online", label: `↓ ${t("cmp.filter.online", { n: sums.github })}`, title: t("cmp.filter.onlineTip") }
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "bwe-treeBar", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { className: "bwe-search", type: "search", value: query, placeholder: t("cmp.search"), "aria-label": t("cmp.search"), onChange: (event) => {
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "bwe-treeBar", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("input", { className: "bwe-search", type: "search", value: query, placeholder: t("cmp.search"), "aria-label": t("cmp.search"), onChange: (event) => {
             setQuery(event.target.value);
           } }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Segmented, { value: treeLayout ? "tree" : "list", onChange: setLayout, label: t("cmp.layoutTree"), options: [{ id: "tree", label: t("cmp.tree") }, { id: "list", label: t("cmp.list") }] })
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Segmented, { value: treeLayout ? "tree" : "list", onChange: setLayout, label: t("cmp.layoutTree"), options: [{ id: "tree", label: t("cmp.tree") }, { id: "list", label: t("cmp.list") }] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "bwe-check bwe-checkAll", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { type: "checkbox", checked: showAll, disabled: !treeLayout, onChange: (event) => {
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "bwe-check bwe-checkAll", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("input", { type: "checkbox", checked: showAll, disabled: !treeLayout, onChange: (event) => {
             setShowAll(event.target.checked);
           } }),
           t("cmp.showAll")
         ] }),
-        online && files.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-keyLine", children: t("cmp.key") })
+        online && files.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-keyLine", children: t("cmp.key") })
       ] }),
-      (files.length > 0 || showAll) && treeOpen && (rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-pEmpty", children: t("cmp.noMatch") }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("ul", { className: "bwe-tree", role: "tree", "aria-label": t("cmp.treeAria"), children: rows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+      (files.length > 0 || showAll) && treeOpen && (rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-pEmpty", children: t("cmp.noMatch") }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("ul", { className: "bwe-tree", role: "tree", "aria-label": t("cmp.treeAria"), children: rows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
         TreeRow,
         {
           node: row.node,
@@ -7414,23 +7561,23 @@ function ComparePane({ repo, signature, onOpenFile }) {
         },
         row.node.path
       )) })),
-      data.truncated && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-diffNote", children: t("cmp.truncatedList") }),
-      chosen !== null || unchangedOk ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(FileInspector, { repo, base, path: selected, file: chosen, data, onOpenFile, open: fileOpen, onToggle: toggleFile }) : (files.length > 0 || showAll) && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "bwe-pEmpty", children: t("cmp.pick") })
+      data.truncated && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-diffNote", children: t("cmp.truncatedList") }),
+      chosen !== null || unchangedOk ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(FileInspector, { repo, base, path: selected, file: chosen, data, onOpenFile, open: fileOpen, onToggle: toggleFile }) : (files.length > 0 || showAll) && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-pEmpty", children: t("cmp.pick") })
     ] })
   ] });
 }
 
 // src/enhancer/panel.tsx
-var import_jsx_runtime8 = require("react/jsx-runtime");
+var import_jsx_runtime9 = require("react/jsx-runtime");
 var PANEL_ID = "@ml-hub476/b-dsh-workspace-enhancer/git";
 function useSessionGit(cwd, active) {
-  const [data, setData] = (0, import_react9.useState)({ phase: "loading", payload: null, error: null });
-  const [tick, setTick] = (0, import_react9.useState)(0);
+  const [data, setData] = (0, import_react10.useState)({ phase: "loading", payload: null, error: null });
+  const [tick, setTick] = (0, import_react10.useState)(0);
   const generation = useObservable(git);
-  const reload = (0, import_react9.useCallback)(() => {
+  const reload = (0, import_react10.useCallback)(() => {
     setTick((n) => n + 1);
   }, []);
-  (0, import_react9.useEffect)(() => {
+  (0, import_react10.useEffect)(() => {
     if (cwd === void 0 || !active) return;
     const controller = new AbortController();
     api.forPath(cwd, controller.signal).then((payload) => {
@@ -7448,7 +7595,7 @@ function useSessionGit(cwd, active) {
 function RepoSection({ repo, workspaceId, onChanged, onOpenFile }) {
   const t = useTr();
   const pending = useObservable(git).pending[repo.id];
-  const [checking, setChecking] = (0, import_react9.useState)(false);
+  const [checking, setChecking] = (0, import_react10.useState)(false);
   const signature = `${repo.checkedAt ?? 0}:${changeCount(repo)}:${repo.ahead}:${repo.behind}:${repo.lastFetchAt ?? 0}`;
   const busy = pending !== void 0 || repo.busy !== null || checking;
   const label = repo.relative === "" ? repo.name : repo.relative;
@@ -7461,19 +7608,19 @@ function RepoSection({ repo, workspaceId, onChanged, onOpenFile }) {
   const canCommit = !busy && changeCount(repo) > 0 && repo.conflicted === 0;
   const canPush = !busy && repo.hasRemote && !repo.detached && (repo.upstream === null || repo.ahead > 0) && repo.state !== "conflict";
   const busyText = pending !== void 0 ? tr(`git.busy.${pending === "refresh" ? "fetch" : pending}`) : repo.busy !== null ? tr(`git.busy.${repo.busy}`) : checking ? tr("git.busy.fetch") : null;
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { className: "bwe-pRepo", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "bwe-pRepoHead", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "bwe-pRepoTitle", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-pRepoName", title: repo.path, children: label }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-pBranch", children: repo.detached ? t("panel.detached") : repo.branch ?? "—" }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: clsx_default("bwe-badge", "bwe-badgeStatic"), children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(BadgeBody, { repos: [repo], busy }) })
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { className: "bwe-pRepo", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-pRepoHead", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-pRepoTitle", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "bwe-pRepoName", title: repo.path, children: label }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "bwe-pBranch", children: repo.detached ? t("panel.detached") : repo.branch ?? "—" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: clsx_default("bwe-badge", "bwe-badgeStatic"), children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(BadgeBody, { repos: [repo], busy }) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-pStatus", children: busyText ?? repoDetailParts(repo).join(" · ") }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "bwe-pActions", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "bwe-pBtn", disabled: !canPull, onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-pStatus", children: busyText ?? repoDetailParts(repo).join(" · ") }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-pActions", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "bwe-pBtn", disabled: !canPull, onClick: () => {
           void run("pull");
         }, children: t("git.update") }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
           "button",
           {
             type: "button",
@@ -7485,10 +7632,10 @@ function RepoSection({ repo, workspaceId, onChanged, onOpenFile }) {
             children: t("git.commit")
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "bwe-pBtn", disabled: !canPush, onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "bwe-pBtn", disabled: !canPush, onClick: () => {
           void run("push");
         }, children: t("git.push") }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
           "button",
           {
             type: "button",
@@ -7504,17 +7651,17 @@ function RepoSection({ repo, workspaceId, onChanged, onOpenFile }) {
             children: t("git.check")
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(OpenInMenu, { repo: repo.id })
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(OpenInMenu, { repo: repo.id })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(ComparePane, { repo: repo.id, signature, onOpenFile: (relative) => {
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ComparePane, { repo: repo.id, signature, onOpenFile: (relative) => {
       onOpenFile(`${repo.path}/${relative}`);
     } }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "bwe-pFoot", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-pFoot", children: [
       repo.lastFetchAt === null ? t("git.neverChecked") : t("git.lastChecked", { when: relativeTime(repo.lastFetchAt) }),
-      repo.remoteUrl !== null && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+      repo.remoteUrl !== null && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
         " · ",
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-pRemote", title: repo.remoteUrl, children: repo.remoteUrl.replace(/^https?:\/\//, "").replace(/\.git$/, "") })
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "bwe-pRemote", title: repo.remoteUrl, children: repo.remoteUrl.replace(/^https?:\/\//, "").replace(/\.git$/, "") })
       ] })
     ] })
   ] });
@@ -7524,22 +7671,22 @@ function GitPanelBody(props) {
   const { tab, panel } = props.useTabInfo();
   const sessionCwd = useSessionCwd(props.sessionId);
   const target = useObservable(panelTarget);
-  (0, import_react9.useEffect)(() => {
+  (0, import_react10.useEffect)(() => {
     if (target !== null && target.claimedBy === void 0 && tab.visible) panelTarget.set({ ...target, claimedBy: props.sessionId });
   }, [target, tab.visible, props.sessionId]);
   const pointed = target !== null && (target.claimedBy === void 0 || target.claimedBy === props.sessionId) ? target : null;
   const cwd = pointed?.path ?? sessionCwd;
   const { data, reload } = useSessionGit(cwd, tab.visible);
-  const [chosen, setChosen] = (0, import_react9.useState)(null);
-  (0, import_react9.useEffect)(() => {
+  const [chosen, setChosen] = (0, import_react10.useState)(null);
+  (0, import_react10.useEffect)(() => {
     if (pointed?.repoId !== void 0) setChosen(pointed.repoId);
   }, [pointed?.repoId, pointed?.path]);
-  const reloadRef = (0, import_react9.useRef)(reload);
+  const reloadRef = (0, import_react10.useRef)(reload);
   reloadRef.current = reload;
-  (0, import_react9.useEffect)(() => tab.actions.bindCommands?.({ refresh: () => {
+  (0, import_react10.useEffect)(() => tab.actions.bindCommands?.({ refresh: () => {
     reloadRef.current();
   } }), [tab.actions]);
-  const onOpenFile = (0, import_react9.useCallback)((absolutePath) => {
+  const onOpenFile = (0, import_react10.useCallback)((absolutePath) => {
     const address = fileAddressFor(props.sessionId, cwd, absolutePath);
     try {
       if (panel.isFloating) tab.actions.openResource(address);
@@ -7548,27 +7695,27 @@ function GitPanelBody(props) {
       notify(tr("panel.openFailed"), false, error instanceof Error ? error.message : String(error));
     }
   }, [props.sessionId, cwd, panel.id, panel.isFloating, tab.actions]);
-  if (cwd === void 0) return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-panel", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-pEmpty", children: t("panel.noSession") }) });
-  if (data.phase === "loading" && data.payload === null) return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-panel", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-pEmpty", children: t("panel.loading") }) });
-  if (data.payload === null) return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-panel", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-pEmpty bwe-error", children: data.error ?? t("git.state.error") }) });
+  if (cwd === void 0) return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-panel", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-pEmpty", children: t("panel.noSession") }) });
+  if (data.phase === "loading" && data.payload === null) return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-panel", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-pEmpty", children: t("panel.loading") }) });
+  if (data.payload === null) return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-panel", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-pEmpty bwe-error", children: data.error ?? t("git.state.error") }) });
   const payload = data.payload;
   if (payload.repos.length === 0) {
-    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "bwe-panel", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-pPath", title: cwd, children: cwd }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-pEmpty", children: payload.workspaceId === null ? t("panel.outside") : t("panel.noRepo") })
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-panel", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-pPath", title: cwd, children: cwd }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-pEmpty", children: payload.workspaceId === null ? t("panel.outside") : t("panel.noRepo") })
     ] });
   }
   const ordered = [...payload.repos].sort((a, b) => Number(b.id === payload.focusRepo) - Number(a.id === payload.focusRepo));
   const selected = ordered.find((repo) => repo.id === chosen) ?? ordered[0];
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "bwe-panel", children: [
-    pointed !== null && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "bwe-pointed", role: "status", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: t("panel.pointed", { name: pointed.label }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "bwe-pBtn bwe-pBtnQuiet", onClick: () => {
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-panel", children: [
+    pointed !== null && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-pointed", role: "status", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: t("panel.pointed", { name: pointed.label }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "bwe-pBtn bwe-pBtnQuiet", onClick: () => {
         panelTarget.set(null);
       }, children: t("panel.backToSession") })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-pPath", title: cwd, children: payload.workspacePath ?? cwd }),
-    ordered.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "bwe-pTabs", role: "tablist", "aria-label": t("panel.repos"), children: ordered.map((repo) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-pPath", title: cwd, children: payload.workspacePath ?? cwd }),
+    ordered.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-pTabs", role: "tablist", "aria-label": t("panel.repos"), children: ordered.map((repo) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
       "button",
       {
         type: "button",
@@ -7580,29 +7727,29 @@ function GitPanelBody(props) {
           setChosen(repo.id);
         },
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: repo.relative === "" ? repo.name : repo.relative }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "bwe-badge bwe-badgeStatic", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(BadgeBody, { repos: [repo], busy: false }) })
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: repo.relative === "" ? repo.name : repo.relative }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "bwe-badge bwe-badgeStatic", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(BadgeBody, { repos: [repo], busy: false }) })
         ]
       },
       repo.id
     )) }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(RepoSection, { repo: selected, workspaceId: payload.workspaceId ?? void 0, onChanged: reload, onOpenFile }, selected.id)
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(RepoSection, { repo: selected, workspaceId: payload.workspaceId ?? void 0, onChanged: reload, onOpenFile }, selected.id)
   ] });
 }
 function GitGuideArt() {
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("svg", { width: "40", height: "40", viewBox: "0 0 40 40", "aria-hidden": "true", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("rect", { x: "4", y: "4", width: "32", height: "32", rx: "8", fill: "var(--dsw-alias-bg-layer-2)" }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("circle", { cx: "14", cy: "13", r: "3", fill: "none", stroke: "var(--dsw-alias-brand-primary)", strokeWidth: "2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("circle", { cx: "14", cy: "27", r: "3", fill: "none", stroke: "var(--dsw-alias-brand-primary)", strokeWidth: "2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("circle", { cx: "26", cy: "17", r: "3", fill: "none", stroke: "var(--dsw-alias-state-warn-primary)", strokeWidth: "2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M14 16 V24 M26 20 C26 24 18 23 15.5 25", fill: "none", stroke: "var(--dsw-alias-label-secondary)", strokeWidth: "2", strokeLinecap: "round" })
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("svg", { width: "40", height: "40", viewBox: "0 0 40 40", "aria-hidden": "true", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("rect", { x: "4", y: "4", width: "32", height: "32", rx: "8", fill: "var(--dsw-alias-bg-layer-2)" }),
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("circle", { cx: "14", cy: "13", r: "3", fill: "none", stroke: "var(--dsw-alias-brand-primary)", strokeWidth: "2" }),
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("circle", { cx: "14", cy: "27", r: "3", fill: "none", stroke: "var(--dsw-alias-brand-primary)", strokeWidth: "2" }),
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("circle", { cx: "26", cy: "17", r: "3", fill: "none", stroke: "var(--dsw-alias-state-warn-primary)", strokeWidth: "2" }),
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("path", { d: "M14 16 V24 M26 20 C26 24 18 23 15.5 25", fill: "none", stroke: "var(--dsw-alias-label-secondary)", strokeWidth: "2", strokeLinecap: "round" })
   ] });
 }
 function SessionGitChip(props) {
   useTr();
   const cwd = useSessionCwd(props.sessionId);
   const snapshot2 = useObservable(git);
-  const repos = (0, import_react9.useMemo)(() => {
+  const repos = (0, import_react10.useMemo)(() => {
     if (cwd === void 0) return [];
     let best;
     for (const workspace of Object.values(snapshot2.byWorkspace)) {
@@ -7613,7 +7760,7 @@ function SessionGitChip(props) {
   }, [cwd, snapshot2.byWorkspace]);
   if (repos.length === 0) return null;
   const status = repos.map((repo) => `${repo.relative || repo.name}: ${repoDetailParts(repo).join(", ")}`).join("\n");
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
     "button",
     {
       type: "button",
@@ -7625,16 +7772,16 @@ ${status}`,
         openChangesPage();
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("svg", { width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M4.5 3 V13 M4.5 5.5 A1.5 1.5 0 1 0 4.5 2.5 M11.5 6 A1.5 1.5 0 1 0 11.5 3 M11.5 6 C11.5 9 4.5 8 4.5 11", fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(BadgeBody, { repos, busy: false })
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("svg", { width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("path", { d: "M4.5 3 V13 M4.5 5.5 A1.5 1.5 0 1 0 4.5 2.5 M11.5 6 A1.5 1.5 0 1 0 11.5 3 M11.5 6 C11.5 9 4.5 8 4.5 11", fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(BadgeBody, { repos, busy: false })
       ]
     }
   );
 }
 
 // src/enhancer/overview.tsx
-var import_react10 = require("react");
-var import_jsx_runtime9 = require("react/jsx-runtime");
+var import_react11 = require("react");
+var import_jsx_runtime10 = require("react/jsx-runtime");
 var OVERVIEW_PANEL_ID = "@ml-hub476/b-dsh-workspace-enhancer/workspace";
 var OVERVIEW_PANEL_KIND = "b-enhancer-workspace";
 function baseName(path) {
@@ -7643,8 +7790,8 @@ function baseName(path) {
   return cut === -1 ? trimmed : trimmed.slice(cut + 1);
 }
 function useConnectorSummary(active, tick) {
-  const [state, setState] = (0, import_react10.useState)({ phase: "idle", summary: null, error: null });
-  (0, import_react10.useEffect)(() => {
+  const [state, setState] = (0, import_react11.useState)({ phase: "idle", summary: null, error: null });
+  (0, import_react11.useEffect)(() => {
     if (!active) return;
     const controller = new AbortController();
     setState((prev) => ({ ...prev, phase: prev.summary === null ? "loading" : prev.phase }));
@@ -7697,13 +7844,13 @@ function stateTone(state) {
 }
 function ConnectorStateChip({ state }) {
   const t = useTr();
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: clsx_default("bwe-ovState", stateTone(state)), children: stateText(state, t) });
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: clsx_default("bwe-ovState", stateTone(state)), children: stateText(state, t) });
 }
 function GitGlyph() {
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("path", { d: "M4.5 3 V13 M4.5 5.5 A1.5 1.5 0 1 0 4.5 2.5 M11.5 6 A1.5 1.5 0 1 0 11.5 3 M11.5 6 C11.5 9 4.5 8 4.5 11", fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("path", { d: "M4.5 3 V13 M4.5 5.5 A1.5 1.5 0 1 0 4.5 2.5 M11.5 6 A1.5 1.5 0 1 0 11.5 3 M11.5 6 C11.5 9 4.5 8 4.5 11", fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) });
 }
 function LinkGlyph() {
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("path", { d: "M6.8 9.2 L9.2 6.8 M5.6 11.3 l-1 1 a1.9 1.9 0 0 1 -2.7 -2.7 l2.1 -2.1 a1.9 1.9 0 0 1 2.7 0 M10.4 4.7 l1 -1 a1.9 1.9 0 0 1 2.7 2.7 l-2.1 2.1 a1.9 1.9 0 0 1 -2.7 0", fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("path", { d: "M6.8 9.2 L9.2 6.8 M5.6 11.3 l-1 1 a1.9 1.9 0 0 1 -2.7 -2.7 l2.1 -2.1 a1.9 1.9 0 0 1 2.7 0 M10.4 4.7 l1 -1 a1.9 1.9 0 0 1 2.7 2.7 l-2.1 2.1 a1.9 1.9 0 0 1 -2.7 0", fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) });
 }
 function OverviewRepo({ repo, workspacePath, workspaceName, onChanged }) {
   const t = useTr();
@@ -7724,27 +7871,27 @@ function OverviewRepo({ repo, workspacePath, workspaceName, onChanged }) {
     );
     onChanged();
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("article", { className: "bwe-ovRepo", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-ovRepoTop", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "bwe-ovRepoName", title: repo.path, children: label }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "bwe-pBranch", children: repo.detached ? t("panel.detached") : repo.branch ?? "—" }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "bwe-badge bwe-badgeStatic", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(BadgeBody, { repos: [repo], busy }) })
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("article", { className: "bwe-ovRepo", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "bwe-ovRepoTop", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "bwe-ovRepoName", title: repo.path, children: label }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "bwe-pBranch", children: repo.detached ? t("panel.detached") : repo.branch ?? "—" }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "bwe-badge bwe-badgeStatic", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(BadgeBody, { repos: [repo], busy }) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: clsx_default("bwe-ovRepoStatus", repo.state === "error" && "bwe-error"), title: repo.error ?? void 0, children: busyText ?? repoDetailParts(repo).join(" · ") }),
-    changeCount(repo) > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-ovCounts", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: clsx_default("bwe-ovRepoStatus", repo.state === "error" && "bwe-error"), title: repo.error ?? void 0, children: busyText ?? repoDetailParts(repo).join(" · ") }),
+    changeCount(repo) > 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "bwe-ovCounts", children: [
       t("git.changesSummary", { staged: repo.staged, unstaged: repo.unstaged, untracked: repo.untracked }),
-      repo.conflicted > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
+      repo.conflicted > 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
         " · ",
         t("panel.group.conflict"),
         ": ",
         repo.conflicted
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-ovRepoActions", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "bwe-pBtn", disabled: !canPull, onClick: () => {
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "bwe-ovRepoActions", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "bwe-pBtn", disabled: !canPull, onClick: () => {
         void run("pull");
       }, children: t("git.update") }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
         "button",
         {
           type: "button",
@@ -7756,10 +7903,10 @@ function OverviewRepo({ repo, workspacePath, workspaceName, onChanged }) {
           children: t("git.commit")
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "bwe-pBtn", disabled: !canPush, onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "bwe-pBtn", disabled: !canPush, onClick: () => {
         void run("push");
       }, children: t("git.push") }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
         "button",
         {
           type: "button",
@@ -7778,21 +7925,21 @@ function OverviewRepo({ repo, workspacePath, workspaceName, onChanged }) {
 }
 function OfficialConnectorRow({ item }) {
   const t = useTr();
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("li", { className: "bwe-ovRow", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "bwe-ovName", children: t(`connector.${item.id}`) }),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ConnectorStateChip, { state: item.state })
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("li", { className: "bwe-ovRow", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "bwe-ovName", children: t(`connector.${item.id}`) }),
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ConnectorStateChip, { state: item.state })
   ] });
 }
 function CustomConnectorRow({ server }) {
   const t = useTr();
   const transport = server.transport === null ? null : t(server.transport === "stdio" ? "overview.connectors.transport.stdio" : "overview.connectors.transport.http");
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("li", { className: "bwe-ovServer", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-ovRow", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "bwe-ovName", title: server.name, children: server.name }),
-      transport !== null && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "bwe-ovTransport", children: transport }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ConnectorStateChip, { state: server.state })
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("li", { className: "bwe-ovServer", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "bwe-ovRow", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "bwe-ovName", title: server.name, children: server.name }),
+      transport !== null && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "bwe-ovTransport", children: transport }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ConnectorStateChip, { state: server.state })
     ] }),
-    server.state === "failed" && server.error !== null && server.error !== "" && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-ovError", children: server.error })
+    server.state === "failed" && server.error !== null && server.error !== "" && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "bwe-ovError", children: server.error })
   ] });
 }
 function ConnectorsCard({ state, onRetry }) {
@@ -7802,40 +7949,40 @@ function ConnectorsCard({ state, onRetry }) {
   const custom = summary?.custom;
   let body;
   if (state.phase === "idle" || state.phase === "loading" && summary === null) {
-    body = /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "bwe-pEmpty", children: t("overview.connectors.loading") });
+    body = /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "bwe-pEmpty", children: t("overview.connectors.loading") });
   } else if (summary === null) {
-    body = /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-ovErrorBlock", role: "alert", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-error", children: state.error ?? t("overview.connectors.error") }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "bwe-pBtn", onClick: onRetry, children: t("overview.connectors.retry") })
+    body = /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "bwe-ovErrorBlock", role: "alert", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "bwe-error", children: state.error ?? t("overview.connectors.error") }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "bwe-pBtn", onClick: onRetry, children: t("overview.connectors.retry") })
     ] });
   } else {
-    body = /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
-      !summary.connectorsAvailable && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-ovNotice", role: "status", children: t("overview.connectors.disabled") }),
-      state.error !== null && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-ovError", children: state.error }),
-      summary.errors.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-ovError", title: summary.errors.join("\n"), children: summary.errors[0] }),
-      official !== void 0 && official.available ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h3", { className: "bwe-ovH3", children: t("overview.connectors.official") }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("ul", { className: "bwe-ovList", children: official.items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(OfficialConnectorRow, { item }, item.id)) })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "bwe-note", children: t("overview.connectors.officialUnavailable") }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h3", { className: "bwe-ovH3", children: t("overview.connectors.custom") }),
-      custom !== void 0 && custom.available ? custom.items.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "bwe-ovQuiet", children: t("overview.connectors.none") }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("ul", { className: "bwe-ovList", children: custom.items.map((server) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(CustomConnectorRow, { server }, server.id)) }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "bwe-note", children: t("overview.connectors.customUnavailable") })
+    body = /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
+      !summary.connectorsAvailable && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "bwe-ovNotice", role: "status", children: t("overview.connectors.disabled") }),
+      state.error !== null && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "bwe-ovError", children: state.error }),
+      summary.errors.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "bwe-ovError", title: summary.errors.join("\n"), children: summary.errors[0] }),
+      official !== void 0 && official.available ? /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h3", { className: "bwe-ovH3", children: t("overview.connectors.official") }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("ul", { className: "bwe-ovList", children: official.items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(OfficialConnectorRow, { item }, item.id)) })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "bwe-note", children: t("overview.connectors.officialUnavailable") }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h3", { className: "bwe-ovH3", children: t("overview.connectors.custom") }),
+      custom !== void 0 && custom.available ? custom.items.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "bwe-ovQuiet", children: t("overview.connectors.none") }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("ul", { className: "bwe-ovList", children: custom.items.map((server) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(CustomConnectorRow, { server }, server.id)) }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "bwe-note", children: t("overview.connectors.customUnavailable") })
     ] });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { className: "bwe-ovCard", "aria-label": t("overview.connectors.title"), children: [
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-ovCardHead", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-ovHeading", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "bwe-ovGlyph", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(LinkGlyph, {}) }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h2", { className: "bwe-ovH2", children: t("overview.connectors.title") })
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("section", { className: "bwe-ovCard", "aria-label": t("overview.connectors.title"), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "bwe-ovCardHead", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "bwe-ovHeading", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "bwe-ovGlyph", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(LinkGlyph, {}) }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h2", { className: "bwe-ovH2", children: t("overview.connectors.title") })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("button", { type: "button", className: "bwe-pBtn bwe-pBtnQuiet", onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("button", { type: "button", className: "bwe-pBtn bwe-pBtnQuiet", onClick: () => {
         openConnectorsPage();
       }, children: [
         t("overview.connectors.open"),
         " ↗"
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-ovBody", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "bwe-ovHint", children: t("overview.connectors.hint") }),
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "bwe-ovBody", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "bwe-ovHint", children: t("overview.connectors.hint") }),
       body
     ] })
   ] });
@@ -7857,9 +8004,9 @@ function WorkspaceOverview({ sessionId, active, variant }) {
   const t = useTr();
   const cwd = useSessionCwd(sessionId);
   const { data, reload: reloadGit } = useSessionGit(cwd, active);
-  const [tick, setTick] = (0, import_react10.useState)(0);
+  const [tick, setTick] = (0, import_react11.useState)(0);
   const connectors = useConnectorSummary(active, tick);
-  const refresh = (0, import_react10.useCallback)(() => {
+  const refresh = (0, import_react11.useCallback)(() => {
     reloadGit();
     setTick((n) => n + 1);
   }, [reloadGit]);
@@ -7869,15 +8016,15 @@ function WorkspaceOverview({ sessionId, active, variant }) {
   const ordered = payload === null ? [] : [...payload.repos].sort((a, b) => Number(b.id === payload.focusRepo) - Number(a.id === payload.focusRepo));
   let gitBody;
   if (cwd === void 0) {
-    gitBody = /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "bwe-pEmpty", children: t("panel.noSession") });
+    gitBody = /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "bwe-pEmpty", children: t("panel.noSession") });
   } else if (data.phase === "loading" && payload === null) {
-    gitBody = /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "bwe-pEmpty", children: t("panel.loading") });
+    gitBody = /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "bwe-pEmpty", children: t("panel.loading") });
   } else if (payload === null) {
-    gitBody = /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "bwe-pEmpty bwe-error", children: data.error ?? t("git.state.error") });
+    gitBody = /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "bwe-pEmpty bwe-error", children: data.error ?? t("git.state.error") });
   } else if (payload.repos.length === 0) {
-    gitBody = /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "bwe-pEmpty", children: payload.workspaceId === null ? t("panel.outside") : t("panel.noRepo") });
+    gitBody = /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "bwe-pEmpty", children: payload.workspaceId === null ? t("panel.outside") : t("panel.noRepo") });
   } else {
-    gitBody = /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-ovRepos", children: ordered.map((repo) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+    gitBody = /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "bwe-ovRepos", children: ordered.map((repo) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
       OverviewRepo,
       {
         repo,
@@ -7888,66 +8035,66 @@ function WorkspaceOverview({ sessionId, active, variant }) {
       repo.id
     )) });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { "data-bwe-overview": variant, className: clsx_default("bwe-ovRoot", variant === "view" ? "bwe-ovRootView" : "bwe-ovRootSidebar"), children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-ovInner", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("header", { className: "bwe-ovHero", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-ovHeroMain", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-ovEyebrow", children: t("overview.eyebrow") }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h1", { className: "bwe-ovTitle", children: workspaceName }),
-        cwd !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-ovPath", title: cwd, children: cwd })
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { "data-bwe-overview": variant, className: clsx_default("bwe-ovRoot", variant === "view" ? "bwe-ovRootView" : "bwe-ovRootSidebar"), children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "bwe-ovInner", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("header", { className: "bwe-ovHero", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "bwe-ovHeroMain", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "bwe-ovEyebrow", children: t("overview.eyebrow") }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h1", { className: "bwe-ovTitle", children: workspaceName }),
+        cwd !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "bwe-ovPath", title: cwd, children: cwd })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-ovHeroActions", children: [
-        variant === "view" && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "bwe-pBtn", onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "bwe-ovHeroActions", children: [
+        variant === "view" && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "bwe-pBtn", onClick: () => {
           openOverviewSidebar();
         }, children: t("overview.openSide") }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "bwe-pBtn", onClick: refresh, children: t("overview.refresh") })
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "bwe-pBtn", onClick: refresh, children: t("overview.refresh") })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-ovGrid", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { className: "bwe-ovCard", "aria-label": t("overview.git.title"), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-ovCardHead", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "bwe-ovHeading", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "bwe-ovGlyph", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(GitGlyph, {}) }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h2", { className: "bwe-ovH2", children: t("overview.git.title") }),
-            payload !== null && payload.repos.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "bwe-ovPill", children: t(payload.repos.length === 1 ? "overview.git.repoCountOne" : "overview.git.repoCount", { n: payload.repos.length }) })
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "bwe-ovGrid", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("section", { className: "bwe-ovCard", "aria-label": t("overview.git.title"), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "bwe-ovCardHead", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "bwe-ovHeading", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "bwe-ovGlyph", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(GitGlyph, {}) }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h2", { className: "bwe-ovH2", children: t("overview.git.title") }),
+            payload !== null && payload.repos.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "bwe-ovPill", children: t(payload.repos.length === 1 ? "overview.git.repoCountOne" : "overview.git.repoCount", { n: payload.repos.length }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("button", { type: "button", className: "bwe-pBtn bwe-pBtnQuiet", onClick: () => {
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("button", { type: "button", className: "bwe-pBtn bwe-pBtnQuiet", onClick: () => {
             openChangesPage();
           }, children: [
             t("overview.git.open"),
             " ↗"
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "bwe-ovBody", children: gitBody })
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "bwe-ovBody", children: gitBody })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ConnectorsCard, { state: connectors, onRetry: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ConnectorsCard, { state: connectors, onRetry: () => {
         setTick((n) => n + 1);
       } })
     ] })
   ] }) });
 }
 function OverviewGuideArt() {
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("svg", { width: "40", height: "40", viewBox: "0 0 40 40", "aria-hidden": "true", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("rect", { x: "4", y: "4", width: "32", height: "32", rx: "8", fill: "var(--dsw-alias-bg-layer-2)" }),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("rect", { x: "10", y: "11", width: "9", height: "18", rx: "2.5", fill: "none", stroke: "var(--dsw-alias-brand-primary)", strokeWidth: "1.8" }),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("rect", { x: "22", y: "11", width: "9", height: "9", rx: "2.5", fill: "none", stroke: "var(--dsw-alias-state-success-primary)", strokeWidth: "1.8" }),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("path", { d: "M24 25 H28 M26 23 V27", fill: "none", stroke: "var(--dsw-alias-label-secondary)", strokeWidth: "1.6", strokeLinecap: "round" })
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("svg", { width: "40", height: "40", viewBox: "0 0 40 40", "aria-hidden": "true", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("rect", { x: "4", y: "4", width: "32", height: "32", rx: "8", fill: "var(--dsw-alias-bg-layer-2)" }),
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("rect", { x: "10", y: "11", width: "9", height: "18", rx: "2.5", fill: "none", stroke: "var(--dsw-alias-brand-primary)", strokeWidth: "1.8" }),
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("rect", { x: "22", y: "11", width: "9", height: "9", rx: "2.5", fill: "none", stroke: "var(--dsw-alias-state-success-primary)", strokeWidth: "1.8" }),
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("path", { d: "M24 25 H28 M26 23 V27", fill: "none", stroke: "var(--dsw-alias-label-secondary)", strokeWidth: "1.6", strokeLinecap: "round" })
   ] });
 }
 function WorkspaceOverviewView({ sessionId }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(WorkspaceOverview, { sessionId, active: true, variant: "view" });
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(WorkspaceOverview, { sessionId, active: true, variant: "view" });
 }
 function OverviewPanelBody({ sessionId, useTabInfo }) {
   const { tab } = useTabInfo();
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(WorkspaceOverview, { sessionId, active: tab.visible, variant: "sidebar" });
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(WorkspaceOverview, { sessionId, active: tab.visible, variant: "sidebar" });
 }
 
 // src/client/index.tsx
-var import_jsx_runtime10 = require("react/jsx-runtime");
+var import_jsx_runtime11 = require("react/jsx-runtime");
 var name = "b-dsh-workspace-enhancer";
 var inject = ["slots", "contextMenus", "locale", "sessions", "workspaces", "uiWorkspace", "sidebarRight", "sidebarRightTabs"];
 var PACKAGE = "@ml-hub476/b-dsh-workspace-enhancer";
 var SLOT = "sidebar.workspaces";
-var SeatBoundary = class extends import_react11.Component {
+var SeatBoundary = class extends import_react12.Component {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
@@ -7960,7 +8107,7 @@ var SeatBoundary = class extends import_react11.Component {
   }
 };
 var glyph = (d) => function Glyph() {
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "bwe-menuIcon", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("path", { d, fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "bwe-menuIcon", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("path", { d, fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinecap: "round", strokeLinejoin: "round" }) }) });
 };
 var ICONS = {
   "b-enhancer.pull": glyph("M8 2.5 V11 M4.5 7.5 L8 11 L11.5 7.5 M3 13.5 H13"),
@@ -7992,7 +8139,7 @@ function apply(ctx) {
   ctx.effect(() => {
     const tag = document.createElement("style");
     tag.dataset.plugin = PACKAGE;
-    tag.textContent = "/* src/browser/client/rows/WorkspaceBrowser.module.css */\n.WorkspaceBrowser_root {\n  --workspace-toolbar-height: 36px;\n  --workspace-toolbar-gap: 0px;\n  position: relative;\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  box-sizing: border-box;\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) {\n  flex: none;\n  max-height: 100cqh;\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail):has(.WorkspaceBrowser_searchExpanded) {\n  height: 100cqh;\n}\n.WorkspaceBrowser_iconButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: var(--dsw-alias-label-secondary);\n}\n.WorkspaceBrowser_iconButton:focus-visible,\n.WorkspaceBrowser_searchButton:focus-visible,\n.WorkspaceBrowser_clearButton:focus-visible {\n  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));\n  outline-offset: -2px;\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_iconButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.WorkspaceBrowser_viewOptionsMenu {\n  min-width: 200px;\n}\n.WorkspaceBrowser_sectionHeader {\n  flex: none;\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 4px;\n  height: var(--workspace-toolbar-height);\n  padding-left: var(--dsh-sidebar-row-padding);\n  margin-bottom: var(--workspace-toolbar-gap);\n  box-sizing: border-box;\n  border-radius: var(--dsw-radius-md);\n  overflow: hidden;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader.WorkspaceBrowser_searchSpacingMotion {\n  transition:\n    margin-right 180ms var(--ds-ease-in-out),\n    padding-inline 180ms var(--ds-ease-in-out),\n    gap 180ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader:not(:has(.WorkspaceBrowser_searchExpanded)) {\n  margin-right: -4px;\n  padding-right: 1px;\n}\n.WorkspaceBrowser_sectionLabel {\n  position: relative;\n  left: -1px;\n  flex: none;\n  max-width: 45%;\n  min-width: 0;\n  overflow: hidden;\n  white-space: nowrap;\n  line-height: 20px;\n  opacity: 1;\n  visibility: visible;\n  transition:\n    max-width 180ms var(--ds-ease-in-out),\n    margin-right 180ms var(--ds-ease-in-out),\n    opacity 120ms var(--ds-ease-in-out),\n    transform 180ms var(--ds-ease-in-out),\n    visibility 0s linear;\n}\n.WorkspaceBrowser_sectionLabelHidden {\n  max-width: 0;\n  margin-right: -4px;\n  opacity: 0;\n  transform: translateX(-4px);\n  visibility: hidden;\n  transition-delay:\n    0s,\n    0s,\n    0s,\n    0s,\n    180ms;\n}\n.WorkspaceBrowser_searchSlot {\n  flex: 1;\n  max-width: 28px;\n  min-width: 0;\n  display: flex;\n  align-items: center;\n  margin-left: auto;\n  padding-left: 0;\n  box-sizing: border-box;\n  transition: max-width 180ms var(--ds-ease-in-out), padding-left 180ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_searchSlotExpanded {\n  max-width: 100%;\n  padding-left: 0;\n}\n.WorkspaceBrowser_headerActions {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  max-width: 60px;\n  opacity: 1;\n  overflow: hidden;\n  visibility: visible;\n  transition:\n    max-width 180ms var(--ds-ease-in-out),\n    opacity 120ms var(--ds-ease-in-out),\n    transform 180ms var(--ds-ease-in-out),\n    visibility 0s linear;\n}\n.WorkspaceBrowser_headerActionsHidden {\n  max-width: 0;\n  opacity: 0;\n  transform: translateX(4px);\n  visibility: hidden;\n  pointer-events: none;\n  transition-delay:\n    0s,\n    0s,\n    0s,\n    180ms;\n}\n.WorkspaceBrowser_search {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 0;\n  width: 100%;\n  height: 28px;\n  margin: 0;\n  padding: 0;\n  box-sizing: border-box;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  background: transparent;\n  cursor: text;\n  color: var(--dsw-alias-label-secondary);\n  overflow: hidden;\n  transition:\n    width 180ms var(--ds-ease-in-out),\n    padding 180ms var(--ds-ease-in-out),\n    border-color 180ms var(--ds-ease-in-out),\n    background-color 180ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader:has(.WorkspaceBrowser_searchExpanded) {\n  margin-right: 0;\n  padding-inline: calc(var(--dsh-sidebar-paint-inset) + 1px);\n  gap: 0;\n}\n.WorkspaceBrowser_sectionHeader .WorkspaceBrowser_wide.WorkspaceBrowser_sectionLabelHidden {\n  margin-right: 0;\n}\n.WorkspaceBrowser_searchExpanded {\n  width: 100%;\n  height: 32px;\n  margin-inline: 0;\n  padding: 0 4px 0 0;\n  border: 0.5px solid var(--dsw-alias-border-l4);\n  border-radius: var(--dsw-radius-md);\n  background: transparent;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_searchButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: inherit;\n}\n.WorkspaceBrowser_searchExpanded .WorkspaceBrowser_searchButton {\n  width: 28px;\n  height: 32px;\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_searchButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n  .WorkspaceBrowser_searchExpanded .WorkspaceBrowser_searchButton:hover {\n    background: transparent;\n  }\n}\n.WorkspaceBrowser_searchInput {\n  flex: 1;\n  width: 0;\n  min-width: 0;\n  border: none;\n  outline: none;\n  background: transparent;\n  opacity: 0;\n  pointer-events: none;\n  font-size: 13px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-primary);\n  transition: opacity 120ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_searchExpanded .WorkspaceBrowser_searchInput {\n  margin-left: -2px;\n  opacity: 1;\n  pointer-events: auto;\n}\n.WorkspaceBrowser_searchInput::placeholder {\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_clearButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: var(--dsw-alias-label-secondary);\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_clearButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_sectionHeader {\n  gap: 0;\n  padding-left: 0;\n  margin-bottom: 12px;\n  justify-content: flex-start;\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_headerActions {\n  max-width: none;\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_iconButton {\n  width: 36px;\n  height: 36px;\n  border-radius: var(--dsw-radius-md);\n  color: var(--dsw-alias-label-primary);\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_search {\n  width: 36px;\n  height: 36px;\n  padding: 0;\n  margin: 0 0 12px;\n  gap: 0;\n  border-radius: var(--dsw-radius-md);\n  border-color: transparent;\n  background: transparent;\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_searchButton {\n  width: 36px;\n  height: 36px;\n  border-radius: var(--dsw-radius-md);\n  color: var(--dsw-alias-label-primary);\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_rail .WorkspaceBrowser_searchButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.WorkspaceBrowser_listArea {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  overflow: visible;\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_listArea {\n  display: block;\n  margin-left: -4px;\n  margin-right: calc(2px - var(--dsh-sidebar-inline-padding));\n  padding-left: 4px;\n  padding-right: calc(var(--dsh-sidebar-inline-padding) - var(--dsh-scrollbar-width) - 2px);\n  overflow-x: hidden;\n  overflow-y: auto;\n  scrollbar-gutter: stable;\n}\n@container scroll-state(scrollable: bottom) {\n  .WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_listArea {\n    overflow-y: hidden;\n  }\n}\n.WorkspaceBrowser_treeBody {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  position: relative;\n}\n.WorkspaceBrowser_wide {\n  animation: WorkspaceBrowser_wide-in 200ms var(--ds-ease-in-out);\n}\n@keyframes WorkspaceBrowser_wide-in {\n  from {\n    opacity: 0;\n  }\n}\n.WorkspaceBrowser_list {\n  flex: 1;\n  min-height: 0;\n  overflow: visible;\n  padding-bottom: 16px;\n}\n.WorkspaceBrowser_flatList > * + *,\n.WorkspaceBrowser_searchTree > [role=treeitem] + [role=treeitem],\n.WorkspaceBrowser_groupSection > * + * {\n  margin-top: 2px;\n}\n.WorkspaceBrowser_searchStatus {\n  padding: 10px 12px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_skeletonRow {\n  display: flex;\n  align-items: flex-start;\n  gap: var(--dsh-sidebar-label-gap);\n  box-sizing: border-box;\n  min-height: 48px;\n  padding: 6px var(--dsh-sidebar-row-padding) 7px;\n}\n.WorkspaceBrowser_skeletonDot {\n  flex: none;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  corner-shape: round;\n}\n.WorkspaceBrowser_skeletonBars {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n.WorkspaceBrowser_skeletonDot,\n.WorkspaceBrowser_skeletonBar {\n  background: var(--dsw-alias-bg-skeleton);\n  animation: WorkspaceBrowser_search-skeleton 2s cubic-bezier(0.36, 0, 0.64, 1) infinite;\n}\n.WorkspaceBrowser_skeletonBar {\n  width: 65%;\n  height: 16px;\n  border-radius: var(--dsw-radius-xs);\n}\n.WorkspaceBrowser_skeletonBarWide {\n  width: 90%;\n  height: 13px;\n}\n@keyframes WorkspaceBrowser_search-skeleton {\n  0% {\n    opacity: 1;\n  }\n  40% {\n    opacity: 0.6;\n  }\n  80%, 100% {\n    opacity: 1;\n  }\n}\n.WorkspaceBrowser_groupSection {\n  position: relative;\n}\n.WorkspaceBrowser_groupSection + .WorkspaceBrowser_groupSection {\n  margin-top: 4px;\n}\n.WorkspaceBrowser_listTopDropIndicator,\n.WorkspaceBrowser_workspaceDropBefore::before,\n.WorkspaceBrowser_workspaceDropAfter::after {\n  content: \"\";\n  position: absolute;\n  z-index: 1;\n  left: 0;\n  right: 0;\n  height: 12px;\n  background:\n    linear-gradient(\n      55deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 0 / 5px 7px no-repeat,\n    linear-gradient(\n      125deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 5px / 5px 7px no-repeat,\n    linear-gradient(var(--dsw-alias-state-business-primary) 0 0) 4px 5px / calc(100% - 4px) 2px no-repeat;\n  pointer-events: none;\n}\n.WorkspaceBrowser_listTopDropIndicator {\n  top: -8px;\n}\n.WorkspaceBrowser_listTopDropActive > .WorkspaceBrowser_workspaceDropBefore:first-child::before {\n  display: none;\n}\n.WorkspaceBrowser_workspaceDropBefore::before {\n  top: -8px;\n}\n.WorkspaceBrowser_workspaceDropAfter::after {\n  bottom: -8px;\n}\n.WorkspaceBrowser_sessionOverflowButton {\n  width: 100%;\n  height: 28px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0 var(--dsh-sidebar-row-padding) 0 calc(var(--dsh-sidebar-row-padding) + 16px + var(--dsh-sidebar-label-gap) + var(--dsh-workspace-indent, 0px));\n  background: transparent;\n  cursor: pointer;\n  text-align: left;\n  font-size: 12px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_groupSection > .WorkspaceBrowser_sessionOverflowButton {\n  margin-top: 0;\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_sessionOverflowButton:hover {\n    background: transparent;\n    color: var(--dsw-alias-label-secondary);\n  }\n}\n.WorkspaceBrowser_empty {\n  padding: 16px 12px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 13px;\n}\n.WorkspaceBrowser_emptyState {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 8px;\n  margin-top: 80px;\n  padding: 0 12px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 13px;\n  line-height: 20px;\n}\n.WorkspaceBrowser_emptyState > svg {\n  margin-bottom: 4px;\n  color: var(--dsw-alias-label-caption);\n}\n.WorkspaceBrowser_emptyAction {\n  padding: 0;\n  border: none;\n  background: none;\n  cursor: pointer;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-link);\n}\n.WorkspaceBrowser_renameInput {\n  box-sizing: border-box;\n  width: 100%;\n  height: 44px;\n  padding: 7px 14px;\n  border: 0.5px solid var(--dsw-alias-border-l4);\n  border-radius: var(--dsw-radius-lg);\n  outline: none;\n  background: transparent;\n  font-size: 14px;\n  font-weight: 400;\n  line-height: 22px;\n  color: var(--dsw-alias-label-primary);\n}\n.WorkspaceBrowser_renameInput:disabled {\n  color: var(--dsw-alias-label-dimmed);\n}\n.WorkspaceBrowser_renameError {\n  margin-top: 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-state-error-primary);\n}\n.WorkspaceBrowser_deleteAction:not(:disabled) {\n  color: var(--dsw-alias-state-error-primary);\n}\n.WorkspaceBrowser_deleteStatus {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.WorkspaceBrowser_archiveActivity {\n  margin: 0 0 8px;\n  padding-left: 18px;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n}\n.WorkspaceBrowser_archiveActivity li {\n  overflow-wrap: anywhere;\n}\n@media (pointer: coarse) {\n  .WorkspaceBrowser_searchInput,\n  .WorkspaceBrowser_renameInput {\n    font-size: 16px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .WorkspaceBrowser_wide {\n    animation: none;\n  }\n  .WorkspaceBrowser_skeletonDot,\n  .WorkspaceBrowser_skeletonBar {\n    animation: none;\n  }\n  .WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader.WorkspaceBrowser_searchSpacingMotion,\n  .WorkspaceBrowser_search,\n  .WorkspaceBrowser_sectionLabel,\n  .WorkspaceBrowser_searchSlot,\n  .WorkspaceBrowser_searchInput,\n  .WorkspaceBrowser_headerActions {\n    transition: none;\n  }\n}\n\n/* src/browser/client/rows/Rows.module.css */\n.Rows_projectRow,\n.Rows_sessionRow {\n  display: flex;\n  align-items: center;\n  gap: var(--dsh-sidebar-label-gap);\n  border-radius: var(--dsw-radius-md);\n  border-inline: var(--dsh-sidebar-paint-inset) solid transparent;\n  background-clip: padding-box;\n  box-sizing: border-box;\n  padding: 0 8px;\n  padding-inline-start: calc(var(--dsh-sidebar-row-padding) - var(--dsh-sidebar-paint-inset) + var(--dsh-workspace-indent, 0px));\n  cursor: pointer;\n  -webkit-user-select: none;\n  user-select: none;\n  color: var(--dsw-alias-label-primary);\n}\n@media (hover: hover) {\n  .Rows_projectRow:hover {\n    background-color: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.Rows_sessionRow.Rows_selected {\n  background-color: var(--dsw-alias-interactive-bg-hover);\n}\n.Rows_dragPreview {\n  background: var(--dsw-specific-sidebar-fill);\n}\n.Rows_searchResultRow {\n  display: flex;\n  flex-direction: column;\n  align-items: stretch;\n  width: 100%;\n  min-height: 48px;\n  box-sizing: border-box;\n  border: none;\n  border-radius: var(--dsw-radius-lg);\n  padding: 4px calc(var(--dsh-sidebar-row-padding) - var(--dsh-sidebar-paint-inset));\n  border-inline: var(--dsh-sidebar-paint-inset) solid transparent;\n  background: transparent;\n  background-clip: padding-box;\n  cursor: pointer;\n  text-align: left;\n  color: var(--dsw-alias-label-primary);\n}\n@media (hover: hover) {\n  .Rows_searchResultRow:hover {\n    background-color: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.Rows_searchResultRow.Rows_selected {\n  background-color: var(--dsw-alias-interactive-bg-hover);\n}\n.Rows_searchResultHeading {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n}\n.Rows_searchResultTitle {\n  flex: 0 1 auto;\n  min-width: 0;\n  margin: 0 var(--dsh-sidebar-label-gap);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 14px;\n  line-height: 20px;\n}\n.Rows_searchResultMeta {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n  margin-left: calc(16px + var(--dsh-sidebar-label-gap));\n}\n.Rows_searchResultWorkspace,\n.Rows_searchResultSnippet {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 17px;\n}\n.Rows_searchResultWorkspace {\n  flex: none;\n  max-width: 40%;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_searchResultWorkspace:only-child {\n  max-width: 100%;\n}\n.Rows_searchResultSnippet {\n  flex: 1;\n  min-width: 0;\n  color: var(--dsw-alias-label-secondary);\n}\n.Rows_projectRow {\n  height: 32px;\n  align-items: center;\n  box-sizing: border-box;\n}\n.Rows_projectRow .Rows_rowActions {\n  height: 20px;\n}\n.Rows_sessionRow {\n  height: 32px;\n  gap: 0;\n}\n.Rows_sessionRow .Rows_title {\n  margin: 0 12px 0 var(--dsh-sidebar-label-gap);\n}\n.Rows_slot {\n  flex: none;\n  width: 16px;\n  height: 20px;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_visuallyHidden {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  overflow: hidden;\n  clip: rect(0 0 0 0);\n  white-space: nowrap;\n}\n.Rows_folderActive {\n  color: var(--dsw-alias-state-business-primary);\n}\n.Rows_projectRow .Rows_chevron {\n  display: none;\n}\n@media (hover: hover) {\n  .Rows_projectRow:hover .Rows_chevron {\n    display: inline-flex;\n  }\n  .Rows_projectRow:hover .Rows_folder {\n    display: none;\n  }\n}\n.Rows_arrow {\n  transition: transform 150ms var(--ds-ease-in-out);\n}\n.Rows_arrowOpen {\n  transform: rotate(90deg);\n}\n.Rows_projectText {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n.Rows_title {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 14px;\n  line-height: 20px;\n}\n.Rows_renameInput {\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  padding: 0 2px;\n  border: 0.5px solid var(--dsw-alias-border-l4);\n  border-radius: var(--dsw-radius-sm);\n  background: var(--dsw-alias-button-elevated-fill);\n  color: inherit;\n  outline: none;\n}\n.Rows_sessionRow .Rows_title {\n  flex: 1;\n}\n.Rows_meta {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_time {\n  flex: none;\n  font-size: 10px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n  margin-inline-end: -1px;\n}\n.Rows_pinIndicator {\n  display: inline-flex;\n  flex: none;\n  width: 16px;\n  height: 20px;\n  align-items: center;\n  justify-content: center;\n  margin-left: 6px;\n  color: var(--dsw-alias-label-caption);\n}\n.Rows_sessionRow.Rows_archived .Rows_title,\n.Rows_searchResultRow.Rows_archived .Rows_searchResultTitle,\n.Rows_searchResultRow.Rows_archived .Rows_searchResultWorkspace,\n.Rows_searchResultRow.Rows_archived .Rows_searchResultSnippet {\n  color: var(--dsw-alias-label-caption);\n}\n.Rows_dot {\n  flex: none;\n}\n.Rows_rowActions {\n  flex: none;\n  display: none;\n  align-items: center;\n  gap: 12px;\n}\n.Rows_sessionRow .Rows_rowActions {\n  margin-left: 1px;\n}\n@media (hover: hover) {\n  .Rows_projectRow:hover .Rows_rowActions,\n  .Rows_searchResultRow:hover .Rows_rowActions {\n    display: inline-flex;\n  }\n}\n.Rows_projectRow.Rows_menuOpen .Rows_rowActions {\n  display: inline-flex;\n}\n.Rows_rowQuickActions {\n  display: contents;\n}\n.Rows_searchResultHeading .Rows_rowActions {\n  margin-left: auto;\n}\n.Rows_rowResting {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_rowResting .Rows_pinIndicator {\n  margin-left: 0;\n}\n@media (hover: hover) {\n  .Rows_sessionRow:hover {\n    background-color: var(--dsw-alias-interactive-bg-hover);\n  }\n  .Rows_sessionRow:hover .Rows_rowActions,\n  .Rows_sessionRow.Rows_menuOpen .Rows_rowActions,\n  html[data-input-modality=keyboard] .Rows_sessionRow:focus-within .Rows_rowActions {\n    display: inline-flex;\n  }\n  .Rows_sessionRow:hover .Rows_rowResting,\n  .Rows_sessionRow.Rows_menuOpen .Rows_rowResting,\n  html[data-input-modality=keyboard] .Rows_sessionRow:focus-within .Rows_rowResting {\n    display: none;\n  }\n  .Rows_sessionRow:hover .Rows_title,\n  .Rows_sessionRow.Rows_menuOpen .Rows_title {\n    text-overflow: clip;\n  }\n}\n@media (hover: none) {\n  .Rows_projectRow .Rows_rowActions,\n  .Rows_searchResultRow .Rows_rowActions,\n  .Rows_sessionRow .Rows_rowActions {\n    display: inline-flex;\n  }\n  .Rows_sessionRow .Rows_timestamp,\n  .Rows_sessionRow:has(.Rows_pinnedAction) .Rows_pinIndicator,\n  .Rows_projectRow[aria-expanded=false] .Rows_rowActions {\n    display: none;\n  }\n  .Rows_sessionRow .Rows_rowQuickActions > [data-slot] > *,\n  .Rows_sessionRow .Rows_rowQuickActions > [data-slot] > [data-slot-item] > * {\n    display: var(--workspace-touch-action-display, none);\n  }\n  .Rows_sessionRow .Rows_pinnedAction {\n    --workspace-touch-action-display: inline-flex;\n    order: -1;\n  }\n}\n.Rows_projectRow.Rows_menuOpen,\n.Rows_sessionRow.Rows_menuOpen {\n  background-color: var(--dsw-alias-interactive-bg-hover);\n}\n.Rows_sessionRow.Rows_dropBefore,\n.Rows_sessionRow.Rows_dropAfter {\n  position: relative;\n}\n.Rows_sessionRow.Rows_dropBefore::before,\n.Rows_sessionRow.Rows_dropAfter::after {\n  content: \"\";\n  position: absolute;\n  z-index: 1;\n  left: calc(-1 * var(--dsh-sidebar-paint-inset));\n  right: calc(4px - var(--dsh-sidebar-paint-inset));\n  height: 12px;\n  background:\n    linear-gradient(\n      55deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 0 / 5px 7px no-repeat,\n    linear-gradient(\n      125deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 5px / 5px 7px no-repeat,\n    linear-gradient(var(--dsw-alias-state-business-primary) 0 0) 4px 5px / calc(100% - 4px) 2px no-repeat;\n  pointer-events: none;\n}\n.Rows_sessionRow.Rows_dropBefore::before {\n  top: -7px;\n}\n.Rows_sessionRow.Rows_dropAfter::after {\n  bottom: -7px;\n}\n.Rows_hoverContent {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.Rows_hoverTitle {\n  font-size: 14px;\n  line-height: 20px;\n  color: var(--dsw-alias-hovercard-label-primary);\n  overflow-wrap: break-word;\n}\n.Rows_hoverPath {\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-hovercard-label-secondary);\n  word-break: break-all;\n}\n.Rows_hoverTime {\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-hovercard-label-secondary);\n}\n.Rows_hoverStatus {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 12px;\n  line-height: 20px;\n  color: var(--dsw-alias-hovercard-label-tertiary);\n}\n.Rows_hoverArchived svg {\n  flex-shrink: 0;\n  margin: 0 -4px;\n}\n.Rows_iconButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  margin: -4px;\n  border: none;\n  border-radius: var(--dsw-radius-xs);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_iconButton > svg {\n  width: 14px;\n  height: 14px;\n}\n.Rows_iconButton:focus-visible {\n  outline-offset: -2px;\n}\n@media (hover: hover) {\n  .Rows_iconButton:hover {\n    color: var(--dsw-alias-label-primary);\n  }\n}\n.Rows_chevron {\n  color: var(--dsw-alias-label-caption);\n}\n@media (prefers-reduced-motion: reduce) {\n  .Rows_arrow {\n    animation: none;\n    transition: none;\n  }\n}\n\n/* src/browser/client/WorkspacePicker.module.css */\n.WorkspacePicker_modalAction {\n  min-width: 72px;\n}\n.WorkspacePicker_modalError,\n.WorkspacePicker_menuStatus {\n  margin-top: 8px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.WorkspacePicker_modalError {\n  color: var(--dsw-alias-state-error-primary);\n}\n.WorkspacePicker_menuStatus,\n.WorkspacePicker_pathSuffix {\n  color: var(--dsw-alias-label-secondary);\n}\n.WorkspacePicker_disambiguated {\n  display: flex;\n  gap: 4px;\n  min-width: 0;\n}\n.WorkspacePicker_title,\n.WorkspacePicker_pathSuffix {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.WorkspacePicker_pathSuffix {\n  flex: none;\n  max-width: 75%;\n}\n\n/* B-dsh Workspace Enhancer — styles for the pieces it adds.\n   Every class starts with `bwe-`; colours come only from DSH theme tokens. */\n\n/* ---- Section fold ------------------------------------------------- */\n.bwe-sectionFold {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  border: none;\n  background: transparent;\n  padding: 0 4px 0 0;\n  margin: 0;\n  font: inherit;\n  color: inherit;\n  cursor: pointer;\n  border-radius: var(--dsw-radius-sm);\n}\n.bwe-sectionFold > span {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.bwe-sectionFold:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n@media (hover: hover) {\n  .bwe-sectionFold:hover { color: var(--dsw-alias-label-secondary); }\n}\n.bwe-sectionArrow {\n  flex: none;\n  width: 10px;\n  height: 10px;\n  transition: transform 150ms ease-in-out;\n}\n.bwe-sectionArrowOpen { transform: rotate(90deg); }\n\n/* ---- Git chip ----------------------------------------------------- */\n.bwe-badge {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 18px;\n  padding: 0 5px;\n  margin-inline-start: 2px;\n  border: none;\n  border-radius: 9px;\n  background: transparent;\n  font: inherit;\n  font-size: 11px;\n  line-height: 18px;\n  font-variant-numeric: tabular-nums;\n  cursor: pointer;\n  color: var(--dsw-alias-label-secondary);\n}\n.bwe-badgeStatic { cursor: default; }\n.bwe-badge:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 0; }\n@media (hover: hover) {\n  .bwe-badge:not(.bwe-badgeStatic):hover {\n    background: var(--dsw-alias-bg-layer-2);\n  }\n}\n.bwe-token { display: inline-flex; align-items: center; gap: 1px; }\n.bwe-count { opacity: 0.7; }\n\n.bwe-tone-ok { color: var(--dsw-alias-state-success-primary); }\n.bwe-tone-info { color: var(--dsw-alias-brand-primary); }\n.bwe-tone-warn { color: var(--dsw-alias-state-warn-primary); }\n.bwe-tone-bad { color: var(--dsw-alias-state-error-primary); }\n.bwe-tone-quiet { color: var(--dsw-alias-label-secondary); }\n/* An all-clear chip stays quiet until you look for it. */\n.bwe-tone-ok.bwe-badge { opacity: 0.75; }\n\n.bwe-spin { animation: bwe-spin 0.9s linear infinite; }\n@keyframes bwe-spin { to { transform: rotate(360deg); } }\n@media (prefers-reduced-motion: reduce) { .bwe-spin { animation: none; } }\n\n/* ---- Folder rows -------------------------------------------------- */\n.bwe-folderIcon { color: var(--dsw-alias-label-secondary); }\n.bwe-folderTitle { font-weight: 500; }\n.bwe-folderCount {\n  flex: none;\n  font-size: 11px;\n  color: var(--dsw-alias-label-secondary);\n  font-variant-numeric: tabular-nums;\n}\n.bwe-dropTarget {\n  background-color: var(--dsw-alias-bg-layer-2);\n  box-shadow: inset 0 0 0 1px var(--dsw-alias-brand-primary);\n}\n\n/* ---- Dialogs ------------------------------------------------------ */\n.bwe-input {\n  width: 100%;\n  box-sizing: border-box;\n  padding: 8px 10px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-base);\n  color: var(--dsw-alias-label-primary);\n  font: inherit;\n  font-size: 14px;\n  line-height: 20px;\n}\n.bwe-input:focus { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -1px; }\n.bwe-textarea { resize: vertical; min-height: 64px; }\n.bwe-commit { display: flex; flex-direction: column; gap: 10px; }\n.bwe-files {\n  list-style: none;\n  margin: 0;\n  padding: 6px 8px;\n  max-height: 180px;\n  overflow: auto;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-layer-1);\n  font-size: 12px;\n  line-height: 20px;\n}\n.bwe-file { display: flex; gap: 8px; min-width: 0; }\n.bwe-fileKind {\n  flex: none;\n  width: 14px;\n  text-align: center;\n  font-weight: 600;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwe-kind-modified, .bwe-kind-renamed { color: var(--dsw-alias-state-warn-primary); }\n.bwe-kind-added, .bwe-kind-untracked { color: var(--dsw-alias-state-success-primary); }\n.bwe-kind-deleted, .bwe-kind-conflict { color: var(--dsw-alias-state-error-primary); }\n.bwe-filePath {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwe-muted { color: var(--dsw-alias-label-secondary); font-size: 13px; }\n.bwe-error { color: var(--dsw-alias-state-error-primary); font-size: 13px; }\n.bwe-output {\n  margin: 0;\n  max-height: 320px;\n  overflow: auto;\n  white-space: pre-wrap;\n  word-break: break-word;\n  font-size: 12px;\n  line-height: 18px;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n  color: var(--dsw-alias-label-primary);\n}\n.bwe-danger { color: var(--dsw-alias-state-error-primary); }\n\n/* ---- Menu glyphs -------------------------------------------------- */\n.bwe-menuIcon { display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; }\n\n/* ---- Session header chip ----------------------------------------- */\n.bwe-headerChip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 24px;\n  padding: 0 7px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font: inherit;\n  font-size: 12px;\n  font-variant-numeric: tabular-nums;\n  cursor: pointer;\n}\n.bwe-headerChip .bwe-token { gap: 2px; }\n@media (hover: hover) { .bwe-headerChip:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); } }\n.bwe-headerChip:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n\n/* ---- Right-sidebar Git page -------------------------------------- */\n.bwe-panel {\n  height: 100%;\n  overflow: auto;\n  box-sizing: border-box;\n  padding: 10px 12px 16px;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n}\n.bwe-pPath {\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  direction: rtl;\n  text-align: left;\n  margin-bottom: 8px;\n}\n.bwe-pTabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }\n.bwe-pTab {\n  display: inline-flex; align-items: center; gap: 4px;\n  height: 26px; padding: 0 8px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font: inherit; font-size: 12px; cursor: pointer;\n}\n.bwe-pTabOn { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-1); }\n.bwe-pTab .bwe-badge { padding: 0; height: auto; }\n.bwe-pRepo { display: flex; flex-direction: column; gap: 8px; }\n.bwe-pRepoHead {\n  display: flex; flex-direction: column; gap: 6px;\n  padding: 10px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-layer-1);\n}\n.bwe-pRepoTitle { display: flex; align-items: center; gap: 8px; min-width: 0; }\n.bwe-pRepoName { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwe-pBranch {\n  flex: none;\n  font-size: 11px; line-height: 18px; padding: 0 6px;\n  border-radius: 9px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-secondary);\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwe-pStatus { color: var(--dsw-alias-label-secondary); font-size: 12px; }\n.bwe-pActions { display: flex; flex-wrap: wrap; gap: 6px; }\n.bwe-pBtn {\n  height: 28px; padding: 0 10px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-base);\n  color: var(--dsw-alias-label-primary);\n  font: inherit; font-size: 12px; cursor: pointer;\n}\n.bwe-pBtn:disabled { opacity: 0.45; cursor: default; }\n.bwe-pBtnPrimary:not(:disabled) { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); }\n.bwe-pBtnQuiet { border-color: transparent; background: transparent; color: var(--dsw-alias-label-secondary); }\n@media (hover: hover) { .bwe-pBtn:not(:disabled):hover { background: var(--dsw-alias-bg-layer-2); } }\n.bwe-pBtn:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n.bwe-pEmpty { color: var(--dsw-alias-label-secondary); padding: 8px 2px; }\n.bwe-pGroupHead {\n  font-size: 11px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase;\n  color: var(--dsw-alias-label-secondary);\n  padding: 6px 2px 2px;\n}\n.bwe-pGroupCount { font-weight: 400; margin-left: 4px; }\n.bwe-pFiles { list-style: none; margin: 0; padding: 0; }\n.bwe-pFileRow { display: flex; align-items: center; border-radius: var(--dsw-radius-sm); }\n@media (hover: hover) { .bwe-pFileRow:hover { background: var(--dsw-alias-bg-layer-2); } }\n.bwe-pFileRowOpen { background: var(--dsw-alias-bg-layer-1); }\n.bwe-pFileMain {\n  flex: 1; min-width: 0;\n  display: flex; align-items: baseline; gap: 6px;\n  height: 26px; padding: 0 4px;\n  border: none; background: transparent; color: inherit;\n  font: inherit; font-size: 13px; text-align: left; cursor: pointer;\n}\n.bwe-pFileMain:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n.bwe-pFileName { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwe-pFileDir { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--dsw-alias-label-secondary); }\n.bwe-pIcon {\n  flex: none; width: 24px; height: 24px;\n  display: inline-flex; align-items: center; justify-content: center;\n  border: none; border-radius: var(--dsw-radius-sm); background: transparent;\n  color: var(--dsw-alias-label-secondary); cursor: pointer;\n}\n@media (hover: hover) { .bwe-pIcon:hover { color: var(--dsw-alias-label-primary); } }\n.bwe-diff {\n  margin: 2px 0 8px 22px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-sm);\n  overflow: auto;\n  max-height: 360px;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n  font-size: 11.5px;\n  line-height: 17px;\n}\n.bwe-diffLine { white-space: pre; padding: 0 8px; min-width: max-content; }\n.bwe-diffAdd { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent); }\n.bwe-diffDel { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent); }\n.bwe-diffHunk { color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-1); }\n.bwe-diffNote { margin: 2px 0 8px 22px; font-size: 12px; color: var(--dsw-alias-label-secondary); }\n.bwe-pFoot { font-size: 11px; color: var(--dsw-alias-label-secondary); padding-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n/* ---- \"This computer vs GitHub\" ------------------------------------\n   blue = GitHub (online, read-only here)   amber = this computer (local)\n   green / red = lines added / removed, going from old to new            */\n.bwe-sideOnlineText { color: var(--dsw-alias-brand-primary); }\n.bwe-sideLocalText { color: var(--dsw-alias-state-warn-primary); }\n.bwe-sideBothText { color: var(--dsw-alias-label-primary); }\n.bwe-sideTag {\n  display: inline-block; flex: none;\n  font-size: 11px; line-height: 18px; font-weight: 600; padding: 0 7px; border-radius: 9px;\n}\n.bwe-sideOnline { color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent); }\n.bwe-sideLocal { color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 16%, transparent); }\n\n.bwe-pointed {\n  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;\n  margin-bottom: 8px; padding: 6px 8px; font-size: 12px;\n  border: 1px solid var(--dsw-alias-brand-primary); border-radius: var(--dsw-radius-md);\n  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);\n}\n\n.bwe-cmp { display: flex; flex-direction: column; gap: 8px; min-width: 0; }\n.bwe-cmpTop { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }\n.bwe-seg { display: inline-flex; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); overflow: hidden; max-width: 100%; }\n.bwe-segBtn {\n  height: 26px; padding: 0 9px; border: none; border-inline-start: 1px solid var(--dsw-alias-border-l1);\n  background: transparent; color: var(--dsw-alias-label-secondary);\n  font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap;\n}\n.bwe-segBtn:first-child { border-inline-start: none; }\n.bwe-segOn { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font-weight: 600; }\n@media (hover: hover) { .bwe-segBtn:not(.bwe-segOn):hover { background: var(--dsw-alias-bg-layer-1); } }\n.bwe-segBtn:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n\n.bwe-banner { display: flex; flex-direction: column; gap: 4px; }\n.bwe-bannerRow {\n  display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 6px 8px;\n  border-radius: var(--dsw-radius-md); border-inline-start: 4px solid; font-size: 12px; line-height: 18px;\n}\n.bwe-bannerOnline { border-color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, transparent); }\n.bwe-bannerLocal { border-color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 10%, transparent); }\n.bwe-bannerWho { flex: none; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.03em; min-width: 78px; }\n.bwe-bannerOnline .bwe-bannerWho { color: var(--dsw-alias-brand-primary); }\n.bwe-bannerLocal .bwe-bannerWho { color: var(--dsw-alias-state-warn-primary); }\n.bwe-bannerRef { flex: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwe-bannerInfo { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-secondary); }\n.bwe-bannerDirty { color: var(--dsw-alias-state-warn-primary); font-weight: 600; }\n.bwe-bannerCounts { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; padding: 0 2px; }\n\n.bwe-note {\n  font-size: 12px; padding: 5px 8px; border-radius: var(--dsw-radius-sm);\n  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary);\n}\n.bwe-noteOnline { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, transparent); color: var(--dsw-alias-label-primary); }\n.bwe-sumLine { font-size: 13px; }\n.bwe-numAdd { color: var(--dsw-alias-state-success-primary); font-variant-numeric: tabular-nums; }\n.bwe-numDel { color: var(--dsw-alias-state-error-primary); font-variant-numeric: tabular-nums; }\n.bwe-num { color: var(--dsw-alias-label-secondary); font-size: 11px; }\n.bwe-filters { display: flex; }\n.bwe-treeBar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }\n.bwe-search {\n  flex: 1; min-width: 90px; height: 26px; box-sizing: border-box; padding: 0 8px;\n  border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px;\n}\n.bwe-search:focus { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -1px; }\n.bwe-check { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--dsw-alias-label-secondary); cursor: pointer; }\n.bwe-check input { margin: 0; }\n.bwe-keyLine { font-size: 11px; color: var(--dsw-alias-label-secondary); }\n\n/* tree */\n.bwe-tree {\n  list-style: none; margin: 0; padding: 2px;\n  max-height: 36vh; overflow: auto;\n  border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-md);\n}\n.bwe-tRow { display: flex; align-items: center; border-radius: var(--dsw-radius-sm); }\n@media (hover: hover) { .bwe-tRow:hover { background: var(--dsw-alias-bg-layer-2); } }\n.bwe-tRowOn, .bwe-tRowOn:hover { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent); }\n.bwe-tQuiet .bwe-tName { color: var(--dsw-alias-label-secondary); }\n.bwe-tMain {\n  flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; height: 24px; padding-inline-end: 4px;\n  border: none; background: transparent; color: inherit; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer;\n}\n.bwe-tMain:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n.bwe-chev { flex: none; width: 10px; height: 10px; transition: transform 120ms ease-in-out; color: var(--dsw-alias-label-secondary); }\n.bwe-chevOpen { transform: rotate(90deg); }\n.bwe-folderGlyph { flex: none; width: 14px; text-align: center; font-size: 9px; color: var(--dsw-alias-label-secondary); }\n.bwe-st {\n  flex: none; width: 14px; height: 14px; line-height: 14px; text-align: center; border-radius: 3px;\n  font-size: 10px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwe-st-A { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, transparent); }\n.bwe-st-M { color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 16%, transparent); }\n.bwe-st-D { color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 16%, transparent); }\n.bwe-st-none { background: transparent; }\n.bwe-tName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwe-tDir { font-weight: 500; }\n.bwe-tCounts { margin-inline-start: auto; flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-variant-numeric: tabular-nums; }\n.bwe-dirtyDot { color: var(--dsw-alias-state-warn-primary); font-size: 9px; }\n.bwe-tOpen { flex: none; display: none; }\n@media (hover: hover) { .bwe-tRow:hover .bwe-tOpen { display: inline-flex; } }\n.bwe-tRow:focus-within .bwe-tOpen { display: inline-flex; }\n\n/* open-in menu */\n.bwe-openIn { display: inline-flex; }\n.bwe-menu {\n  position: fixed; z-index: 2000; min-width: 180px; padding: 4px;\n  border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-base); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);\n  display: flex; flex-direction: column;\n}\n.bwe-menuHead { padding: 4px 8px; font-size: 11px; color: var(--dsw-alias-label-secondary); }\n.bwe-menuItem {\n  text-align: left; height: 28px; padding: 0 8px; border: none; border-radius: var(--dsw-radius-sm);\n  background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; cursor: pointer;\n}\n@media (hover: hover) { .bwe-menuItem:hover { background: var(--dsw-alias-bg-layer-2); } }\n.bwe-menuItem:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n\n/* file inspector */\n.bwe-inspect { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-top: 4px; border-top: 2px solid var(--dsw-alias-border-l1); }\n.bwe-inspectHead { display: flex; align-items: center; gap: 6px; }\n.bwe-inspectName { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwe-inspectBtns { flex: none; display: inline-flex; gap: 2px; }\n.bwe-inspectBar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }\n.bwe-legend { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }\n.bwe-legendOld, .bwe-legendNew { padding: 1px 8px; border-radius: var(--dsw-radius-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwe-legendOld { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }\n.bwe-legendNew { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); }\n.bwe-legendOld b { color: var(--dsw-alias-state-error-primary); }\n.bwe-legendNew b { color: var(--dsw-alias-state-success-primary); }\n.bwe-viewing {\n  display: flex; align-items: center; gap: 8px; padding: 5px 8px; font-size: 12px; border-radius: var(--dsw-radius-sm); border-inline-start: 4px solid;\n}\n.bwe-viewingOnline { border-color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent); }\n.bwe-viewingLocal { border-color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 11%, transparent); }\n\n/* diff tables */\n.bwe-dTable {\n  border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-sm);\n  overflow: auto; max-height: 55vh;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; line-height: 17px;\n}\n.bwe-dRow { display: flex; min-width: max-content; }\n.bwe-dNo {\n  flex: none; width: 38px; padding: 0 5px; text-align: right; user-select: none;\n  color: var(--dsw-alias-label-secondary); opacity: 0.8; font-variant-numeric: tabular-nums;\n}\n.bwe-dSign { flex: none; width: 14px; text-align: center; user-select: none; font-weight: 700; }\n.bwe-dText { white-space: pre; padding-inline-end: 8px; }\n.bwe-dAdd { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 15%, transparent); }\n.bwe-dDel { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 15%, transparent); }\n.bwe-dAdd .bwe-dSign { color: var(--dsw-alias-state-success-primary); }\n.bwe-dDel .bwe-dSign { color: var(--dsw-alias-state-error-primary); }\n.bwe-dAdd .bwe-dNo { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); }\n.bwe-dDel .bwe-dNo { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }\n.bwe-markAdd { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 42%, transparent); color: inherit; border-radius: 2px; }\n.bwe-markDel { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 42%, transparent); color: inherit; border-radius: 2px; }\n.bwe-dHunk { min-width: max-content; padding: 1px 8px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-1); }\n.bwe-dSplit .bwe-dPair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }\n.bwe-dSplit .bwe-dHunk { min-width: 0; }\n.bwe-dHalf { display: flex; min-width: 0; border-inline-start: 1px solid var(--dsw-alias-border-l1); }\n.bwe-dHalf:first-child { border-inline-start: none; }\n.bwe-dSplit .bwe-dText { white-space: pre-wrap; word-break: break-all; min-width: 0; flex: 1; }\n.bwe-dEmpty { background: var(--dsw-alias-bg-layer-1); }\n.bwe-cmpLoading { padding: 12px 2px; }\n\n/* foldable sections */\n.bwe-foldHead {\n  display: flex; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; min-height: 28px; padding: 2px 6px;\n  border: none; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1);\n  color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer;\n}\n.bwe-foldHead:disabled { cursor: default; background: transparent; padding-inline-start: 2px; }\n@media (hover: hover) { .bwe-foldHead:not(:disabled):hover { background: var(--dsw-alias-bg-layer-2); } }\n.bwe-foldHead:focus-visible, .bwe-inspectToggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n.bwe-foldTitle { flex: 1; min-width: 0; }\n.bwe-foldHint { flex: none; font-size: 11px; color: var(--dsw-alias-label-secondary); }\n.bwe-inspectToggle {\n  flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 6px;\n  border: none; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1);\n  color: inherit; font: inherit; text-align: left; cursor: pointer;\n}\n@media (hover: hover) { .bwe-inspectToggle:hover { background: var(--dsw-alias-bg-layer-2); } }\n\n/* ---- GitHub = white card, light-grey stripe -------------------------\n   Always a white card with dark text (in every theme), edged by a light-grey\n   stripe. This computer stays amber. */\n.bwe-sideOnlineText { color: var(--dsw-alias-label-primary); font-weight: 600; }\n.bwe-sideOnline { background: #ffffff; color: #1f2328; box-shadow: inset 0 0 0 1px #d0d7de; }\n.bwe-bannerOnline,\n.bwe-viewingOnline,\n.bwe-noteOnline {\n  background: #ffffff;\n  color: #1f2328;\n  border-color: #d0d7de;\n  border-inline-start: 4px solid #d0d7de;\n  box-shadow: inset 0 0 0 1px #eaeef2;\n}\n.bwe-bannerOnline .bwe-bannerWho,\n.bwe-bannerOnline .bwe-bannerRef,\n.bwe-viewingOnline span { color: #1f2328; }\n.bwe-bannerOnline .bwe-bannerInfo { color: #57606a; }\n\n/* ---- Workspace overview (Conversation View + right sidebar) -------- */\n.bwe-ovRoot {\n  color: var(--dsw-alias-label-primary);\n  font-size: 13px;\n  line-height: 20px;\n  box-sizing: border-box;\n  min-width: 0;\n}\n.bwe-ovRootView { width: 100%; }\n.bwe-ovRootSidebar { height: 100%; overflow-y: auto; }\n.bwe-ovInner {\n  width: 100%;\n  box-sizing: border-box;\n  margin: 0 auto;\n  padding: 22px 24px 40px;\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n}\n.bwe-ovRootView .bwe-ovInner { max-width: 1120px; }\n.bwe-ovRootSidebar .bwe-ovInner { padding: 10px 12px 20px; gap: 12px; }\n\n.bwe-ovHero { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }\n.bwe-ovHeroMain { min-width: 0; }\n.bwe-ovEyebrow {\n  margin-bottom: 2px;\n  font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;\n  color: var(--dsw-alias-label-tertiary);\n}\n.bwe-ovTitle {\n  margin: 0;\n  font-size: 22px; line-height: 28px; font-weight: 650; letter-spacing: -0.01em;\n  overflow-wrap: anywhere;\n}\n.bwe-ovRootSidebar .bwe-ovTitle { font-size: 17px; line-height: 24px; }\n.bwe-ovPath {\n  margin-top: 2px;\n  font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary);\n  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;\n}\n.bwe-ovHeroActions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }\n\n.bwe-ovGrid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));\n  gap: 14px;\n  align-items: start;\n}\n.bwe-ovRootSidebar .bwe-ovGrid { grid-template-columns: minmax(0, 1fr); gap: 12px; }\n\n.bwe-ovCard {\n  min-width: 0;\n  display: flex; flex-direction: column; gap: 10px;\n  padding: 14px 16px 16px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-layer-1);\n}\n.bwe-ovRootSidebar .bwe-ovCard { padding: 11px 12px 12px; gap: 8px; background: transparent; }\n.bwe-ovCardHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }\n.bwe-ovHeading { display: flex; align-items: center; gap: 6px; min-width: 0; }\n.bwe-ovGlyph { display: inline-flex; min-width: 18px; justify-content: center; color: var(--dsw-alias-label-secondary); }\n.bwe-ovH2 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 650; }\n.bwe-ovH3 {\n  margin: 4px 0 0;\n  font-size: 11px; line-height: 16px; font-weight: 650; letter-spacing: 0.03em; text-transform: uppercase;\n  color: var(--dsw-alias-label-secondary);\n}\n.bwe-ovPill {\n  flex: none; font-size: 11px; line-height: 18px; padding: 0 7px; border-radius: 9px;\n  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); white-space: nowrap;\n}\n.bwe-ovBody { display: flex; flex-direction: column; gap: 8px; min-width: 0; }\n.bwe-ovHint { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 17px; }\n.bwe-ovQuiet { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.bwe-ovNotice {\n  padding: 6px 8px; border-radius: var(--dsw-radius-sm);\n  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary);\n  font-size: 12px; line-height: 18px;\n}\n.bwe-ovError { color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }\n.bwe-ovErrorBlock { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }\n\n.bwe-ovRepos { display: flex; flex-direction: column; gap: 8px; }\n.bwe-ovRepo {\n  display: flex; flex-direction: column; gap: 5px;\n  padding: 10px 11px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-base);\n}\n.bwe-ovRootSidebar .bwe-ovRepo { padding: 8px 9px; }\n.bwe-ovRepoTop { display: flex; align-items: center; gap: 6px; min-width: 0; }\n.bwe-ovRepoName { flex: 0 1 auto; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwe-ovRepoTop .bwe-badge { flex: none; }\n.bwe-ovRepoStatus { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 17px; }\n.bwe-ovCounts { color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }\n.bwe-ovRepoActions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }\n\n.bwe-ovList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }\n.bwe-ovList > li + li { border-top: 1px solid var(--dsw-alias-border-l1); }\n.bwe-ovRow { display: flex; align-items: center; gap: 8px; min-height: 28px; min-width: 0; }\n.bwe-ovList > li.bwe-ovRow { padding: 3px 0; }\n.bwe-ovServer { padding: 4px 0; min-width: 0; }\n.bwe-ovServer .bwe-ovRow { min-height: 24px; }\n.bwe-ovName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwe-ovTransport {\n  flex: none; font-size: 11px; line-height: 18px; padding: 0 6px; border-radius: 9px;\n  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); white-space: nowrap;\n}\n.bwe-ovState {\n  flex: none; display: inline-flex; align-items: center; gap: 5px;\n  height: 20px; padding: 0 7px; border-radius: 10px;\n  font-size: 11px; line-height: 18px; font-weight: 600; white-space: nowrap;\n  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary);\n}\n.bwe-ovState::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\n.bwe-ovStateOn { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); }\n.bwe-ovStateOff { color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2); }\n.bwe-ovStateFailed { color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }\n.bwe-ovStateMuted { color: var(--dsw-alias-label-tertiary); background: transparent; border: 1px dashed var(--dsw-alias-border-l2); }\n.bwe-ovStateMuted::before { opacity: 0.55; }\n\n/* ---- Session roll-up dots on folders, workspaces and the section title ----\n   The dot is the same one a session row shows (amber = waiting for you, red = failed,\n   green = finished and not viewed, spinner = running), on the corner of the folder icon. */\n.bwe-slotHost { position: relative; }\n.bwe-attn { display: inline-flex; align-items: center; gap: 3px; flex: none; }\n.bwe-attn-icon {\n  position: absolute;\n  top: -2px;\n  right: -4px;\n  line-height: 0;\n  border-radius: 50%;\n  box-shadow: 0 0 0 2px var(--dsw-specific-sidebar-fill, var(--dsw-alias-bg-base));\n  background: var(--dsw-specific-sidebar-fill, var(--dsw-alias-bg-base));\n}\n.bwe-attn-inline { margin-inline-start: 6px; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--dsw-alias-label-secondary); }\n.bwe-attn-inline[data-attention='warning'] { color: var(--dsw-alias-state-warn-primary); }\n.bwe-attn-inline[data-attention='error'] { color: var(--dsw-alias-state-error-primary); }\n.bwe-attn-inline[data-attention='done'] { color: var(--dsw-alias-state-success-primary); }\n.bwe-attnCount { line-height: 1; }\n\n/* ---- Plugins row: are the plugins up to date? ---- */\n.bwe-pmark { display: inline-flex; align-items: center; justify-content: center; gap: 2px; flex: none; margin-inline-start: 6px; line-height: 1; }\n.bwe-pmark-ok { color: var(--dsw-alias-state-success-primary); opacity: 0.85; }\n.bwe-pmark-update {\n  height: 16px; min-width: 16px; padding: 0 5px; box-sizing: border-box; border-radius: 8px;\n  font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;\n  color: #fff; background: var(--dsw-alias-brand-primary);\n}\n.bwe-pmark-unknown {\n  width: 14px; height: 14px; border-radius: 50%; font-size: 10px; font-weight: 700;\n  color: var(--dsw-alias-label-secondary); box-shadow: inset 0 0 0 1.5px currentColor;\n}\n.bwe-pmark-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dsw-alias-brand-primary); margin-inline-start: 0; }\n";
+    tag.textContent = "/* src/browser/client/rows/WorkspaceBrowser.module.css */\n.WorkspaceBrowser_root {\n  --workspace-toolbar-height: 36px;\n  --workspace-toolbar-gap: 0px;\n  position: relative;\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  box-sizing: border-box;\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) {\n  flex: none;\n  max-height: 100cqh;\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail):has(.WorkspaceBrowser_searchExpanded) {\n  height: 100cqh;\n}\n.WorkspaceBrowser_iconButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: var(--dsw-alias-label-secondary);\n}\n.WorkspaceBrowser_iconButton:focus-visible,\n.WorkspaceBrowser_searchButton:focus-visible,\n.WorkspaceBrowser_clearButton:focus-visible {\n  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));\n  outline-offset: -2px;\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_iconButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.WorkspaceBrowser_viewOptionsMenu {\n  min-width: 200px;\n}\n.WorkspaceBrowser_sectionHeader {\n  flex: none;\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 4px;\n  height: var(--workspace-toolbar-height);\n  padding-left: var(--dsh-sidebar-row-padding);\n  margin-bottom: var(--workspace-toolbar-gap);\n  box-sizing: border-box;\n  border-radius: var(--dsw-radius-md);\n  overflow: hidden;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader.WorkspaceBrowser_searchSpacingMotion {\n  transition:\n    margin-right 180ms var(--ds-ease-in-out),\n    padding-inline 180ms var(--ds-ease-in-out),\n    gap 180ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader:not(:has(.WorkspaceBrowser_searchExpanded)) {\n  margin-right: -4px;\n  padding-right: 1px;\n}\n.WorkspaceBrowser_sectionLabel {\n  position: relative;\n  left: -1px;\n  flex: none;\n  max-width: 45%;\n  min-width: 0;\n  overflow: hidden;\n  white-space: nowrap;\n  line-height: 20px;\n  opacity: 1;\n  visibility: visible;\n  transition:\n    max-width 180ms var(--ds-ease-in-out),\n    margin-right 180ms var(--ds-ease-in-out),\n    opacity 120ms var(--ds-ease-in-out),\n    transform 180ms var(--ds-ease-in-out),\n    visibility 0s linear;\n}\n.WorkspaceBrowser_sectionLabelHidden {\n  max-width: 0;\n  margin-right: -4px;\n  opacity: 0;\n  transform: translateX(-4px);\n  visibility: hidden;\n  transition-delay:\n    0s,\n    0s,\n    0s,\n    0s,\n    180ms;\n}\n.WorkspaceBrowser_searchSlot {\n  flex: 1;\n  max-width: 28px;\n  min-width: 0;\n  display: flex;\n  align-items: center;\n  margin-left: auto;\n  padding-left: 0;\n  box-sizing: border-box;\n  transition: max-width 180ms var(--ds-ease-in-out), padding-left 180ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_searchSlotExpanded {\n  max-width: 100%;\n  padding-left: 0;\n}\n.WorkspaceBrowser_headerActions {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  max-width: 60px;\n  opacity: 1;\n  overflow: hidden;\n  visibility: visible;\n  transition:\n    max-width 180ms var(--ds-ease-in-out),\n    opacity 120ms var(--ds-ease-in-out),\n    transform 180ms var(--ds-ease-in-out),\n    visibility 0s linear;\n}\n.WorkspaceBrowser_headerActionsHidden {\n  max-width: 0;\n  opacity: 0;\n  transform: translateX(4px);\n  visibility: hidden;\n  pointer-events: none;\n  transition-delay:\n    0s,\n    0s,\n    0s,\n    180ms;\n}\n.WorkspaceBrowser_search {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 0;\n  width: 100%;\n  height: 28px;\n  margin: 0;\n  padding: 0;\n  box-sizing: border-box;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  background: transparent;\n  cursor: text;\n  color: var(--dsw-alias-label-secondary);\n  overflow: hidden;\n  transition:\n    width 180ms var(--ds-ease-in-out),\n    padding 180ms var(--ds-ease-in-out),\n    border-color 180ms var(--ds-ease-in-out),\n    background-color 180ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader:has(.WorkspaceBrowser_searchExpanded) {\n  margin-right: 0;\n  padding-inline: calc(var(--dsh-sidebar-paint-inset) + 1px);\n  gap: 0;\n}\n.WorkspaceBrowser_sectionHeader .WorkspaceBrowser_wide.WorkspaceBrowser_sectionLabelHidden {\n  margin-right: 0;\n}\n.WorkspaceBrowser_searchExpanded {\n  width: 100%;\n  height: 32px;\n  margin-inline: 0;\n  padding: 0 4px 0 0;\n  border: 0.5px solid var(--dsw-alias-border-l4);\n  border-radius: var(--dsw-radius-md);\n  background: transparent;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_searchButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: inherit;\n}\n.WorkspaceBrowser_searchExpanded .WorkspaceBrowser_searchButton {\n  width: 28px;\n  height: 32px;\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_searchButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n  .WorkspaceBrowser_searchExpanded .WorkspaceBrowser_searchButton:hover {\n    background: transparent;\n  }\n}\n.WorkspaceBrowser_searchInput {\n  flex: 1;\n  width: 0;\n  min-width: 0;\n  border: none;\n  outline: none;\n  background: transparent;\n  opacity: 0;\n  pointer-events: none;\n  font-size: 13px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-primary);\n  transition: opacity 120ms var(--ds-ease-in-out);\n}\n.WorkspaceBrowser_searchExpanded .WorkspaceBrowser_searchInput {\n  margin-left: -2px;\n  opacity: 1;\n  pointer-events: auto;\n}\n.WorkspaceBrowser_searchInput::placeholder {\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_clearButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: var(--dsw-alias-label-secondary);\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_clearButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_sectionHeader {\n  gap: 0;\n  padding-left: 0;\n  margin-bottom: 12px;\n  justify-content: flex-start;\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_headerActions {\n  max-width: none;\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_iconButton {\n  width: 36px;\n  height: 36px;\n  border-radius: var(--dsw-radius-md);\n  color: var(--dsw-alias-label-primary);\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_search {\n  width: 36px;\n  height: 36px;\n  padding: 0;\n  margin: 0 0 12px;\n  gap: 0;\n  border-radius: var(--dsw-radius-md);\n  border-color: transparent;\n  background: transparent;\n}\n.WorkspaceBrowser_rail .WorkspaceBrowser_searchButton {\n  width: 36px;\n  height: 36px;\n  border-radius: var(--dsw-radius-md);\n  color: var(--dsw-alias-label-primary);\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_rail .WorkspaceBrowser_searchButton:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.WorkspaceBrowser_listArea {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  overflow: visible;\n}\n.WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_listArea {\n  display: block;\n  margin-left: -4px;\n  margin-right: calc(2px - var(--dsh-sidebar-inline-padding));\n  padding-left: 4px;\n  padding-right: calc(var(--dsh-sidebar-inline-padding) - var(--dsh-scrollbar-width) - 2px);\n  overflow-x: hidden;\n  overflow-y: auto;\n  scrollbar-gutter: stable;\n}\n@container scroll-state(scrollable: bottom) {\n  .WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_listArea {\n    overflow-y: hidden;\n  }\n}\n.WorkspaceBrowser_treeBody {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  position: relative;\n}\n.WorkspaceBrowser_wide {\n  animation: WorkspaceBrowser_wide-in 200ms var(--ds-ease-in-out);\n}\n@keyframes WorkspaceBrowser_wide-in {\n  from {\n    opacity: 0;\n  }\n}\n.WorkspaceBrowser_list {\n  flex: 1;\n  min-height: 0;\n  overflow: visible;\n  padding-bottom: 16px;\n}\n.WorkspaceBrowser_flatList > * + *,\n.WorkspaceBrowser_searchTree > [role=treeitem] + [role=treeitem],\n.WorkspaceBrowser_groupSection > * + * {\n  margin-top: 2px;\n}\n.WorkspaceBrowser_searchStatus {\n  padding: 10px 12px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_skeletonRow {\n  display: flex;\n  align-items: flex-start;\n  gap: var(--dsh-sidebar-label-gap);\n  box-sizing: border-box;\n  min-height: 48px;\n  padding: 6px var(--dsh-sidebar-row-padding) 7px;\n}\n.WorkspaceBrowser_skeletonDot {\n  flex: none;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  corner-shape: round;\n}\n.WorkspaceBrowser_skeletonBars {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n.WorkspaceBrowser_skeletonDot,\n.WorkspaceBrowser_skeletonBar {\n  background: var(--dsw-alias-bg-skeleton);\n  animation: WorkspaceBrowser_search-skeleton 2s cubic-bezier(0.36, 0, 0.64, 1) infinite;\n}\n.WorkspaceBrowser_skeletonBar {\n  width: 65%;\n  height: 16px;\n  border-radius: var(--dsw-radius-xs);\n}\n.WorkspaceBrowser_skeletonBarWide {\n  width: 90%;\n  height: 13px;\n}\n@keyframes WorkspaceBrowser_search-skeleton {\n  0% {\n    opacity: 1;\n  }\n  40% {\n    opacity: 0.6;\n  }\n  80%, 100% {\n    opacity: 1;\n  }\n}\n.WorkspaceBrowser_groupSection {\n  position: relative;\n}\n.WorkspaceBrowser_groupSection + .WorkspaceBrowser_groupSection {\n  margin-top: 4px;\n}\n.WorkspaceBrowser_listTopDropIndicator,\n.WorkspaceBrowser_workspaceDropBefore::before,\n.WorkspaceBrowser_workspaceDropAfter::after {\n  content: \"\";\n  position: absolute;\n  z-index: 1;\n  left: 0;\n  right: 0;\n  height: 12px;\n  background:\n    linear-gradient(\n      55deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 0 / 5px 7px no-repeat,\n    linear-gradient(\n      125deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 5px / 5px 7px no-repeat,\n    linear-gradient(var(--dsw-alias-state-business-primary) 0 0) 4px 5px / calc(100% - 4px) 2px no-repeat;\n  pointer-events: none;\n}\n.WorkspaceBrowser_listTopDropIndicator {\n  top: -8px;\n}\n.WorkspaceBrowser_listTopDropActive > .WorkspaceBrowser_workspaceDropBefore:first-child::before {\n  display: none;\n}\n.WorkspaceBrowser_workspaceDropBefore::before {\n  top: -8px;\n}\n.WorkspaceBrowser_workspaceDropAfter::after {\n  bottom: -8px;\n}\n.WorkspaceBrowser_sessionOverflowButton {\n  width: 100%;\n  height: 28px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  padding: 0 var(--dsh-sidebar-row-padding) 0 calc(var(--dsh-sidebar-row-padding) + 16px + var(--dsh-sidebar-label-gap) + var(--dsh-workspace-indent, 0px));\n  background: transparent;\n  cursor: pointer;\n  text-align: left;\n  font-size: 12px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.WorkspaceBrowser_groupSection > .WorkspaceBrowser_sessionOverflowButton {\n  margin-top: 0;\n}\n@media (hover: hover) {\n  .WorkspaceBrowser_sessionOverflowButton:hover {\n    background: transparent;\n    color: var(--dsw-alias-label-secondary);\n  }\n}\n.WorkspaceBrowser_empty {\n  padding: 16px 12px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 13px;\n}\n.WorkspaceBrowser_emptyState {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 8px;\n  margin-top: 80px;\n  padding: 0 12px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 13px;\n  line-height: 20px;\n}\n.WorkspaceBrowser_emptyState > svg {\n  margin-bottom: 4px;\n  color: var(--dsw-alias-label-caption);\n}\n.WorkspaceBrowser_emptyAction {\n  padding: 0;\n  border: none;\n  background: none;\n  cursor: pointer;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-link);\n}\n.WorkspaceBrowser_renameInput {\n  box-sizing: border-box;\n  width: 100%;\n  height: 44px;\n  padding: 7px 14px;\n  border: 0.5px solid var(--dsw-alias-border-l4);\n  border-radius: var(--dsw-radius-lg);\n  outline: none;\n  background: transparent;\n  font-size: 14px;\n  font-weight: 400;\n  line-height: 22px;\n  color: var(--dsw-alias-label-primary);\n}\n.WorkspaceBrowser_renameInput:disabled {\n  color: var(--dsw-alias-label-dimmed);\n}\n.WorkspaceBrowser_renameError {\n  margin-top: 8px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-state-error-primary);\n}\n.WorkspaceBrowser_deleteAction:not(:disabled) {\n  color: var(--dsw-alias-state-error-primary);\n}\n.WorkspaceBrowser_deleteStatus {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n.WorkspaceBrowser_archiveActivity {\n  margin: 0 0 8px;\n  padding-left: 18px;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n}\n.WorkspaceBrowser_archiveActivity li {\n  overflow-wrap: anywhere;\n}\n@media (pointer: coarse) {\n  .WorkspaceBrowser_searchInput,\n  .WorkspaceBrowser_renameInput {\n    font-size: 16px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .WorkspaceBrowser_wide {\n    animation: none;\n  }\n  .WorkspaceBrowser_skeletonDot,\n  .WorkspaceBrowser_skeletonBar {\n    animation: none;\n  }\n  .WorkspaceBrowser_root:not(.WorkspaceBrowser_rail) .WorkspaceBrowser_sectionHeader.WorkspaceBrowser_searchSpacingMotion,\n  .WorkspaceBrowser_search,\n  .WorkspaceBrowser_sectionLabel,\n  .WorkspaceBrowser_searchSlot,\n  .WorkspaceBrowser_searchInput,\n  .WorkspaceBrowser_headerActions {\n    transition: none;\n  }\n}\n\n/* src/browser/client/rows/Rows.module.css */\n.Rows_projectRow,\n.Rows_sessionRow {\n  display: flex;\n  align-items: center;\n  gap: var(--dsh-sidebar-label-gap);\n  border-radius: var(--dsw-radius-md);\n  border-inline: var(--dsh-sidebar-paint-inset) solid transparent;\n  background-clip: padding-box;\n  box-sizing: border-box;\n  padding: 0 8px;\n  padding-inline-start: calc(var(--dsh-sidebar-row-padding) - var(--dsh-sidebar-paint-inset) + var(--dsh-workspace-indent, 0px));\n  cursor: pointer;\n  -webkit-user-select: none;\n  user-select: none;\n  color: var(--dsw-alias-label-primary);\n}\n@media (hover: hover) {\n  .Rows_projectRow:hover {\n    background-color: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.Rows_sessionRow.Rows_selected {\n  background-color: var(--dsw-alias-interactive-bg-hover);\n}\n.Rows_dragPreview {\n  background: var(--dsw-specific-sidebar-fill);\n}\n.Rows_searchResultRow {\n  display: flex;\n  flex-direction: column;\n  align-items: stretch;\n  width: 100%;\n  min-height: 48px;\n  box-sizing: border-box;\n  border: none;\n  border-radius: var(--dsw-radius-lg);\n  padding: 4px calc(var(--dsh-sidebar-row-padding) - var(--dsh-sidebar-paint-inset));\n  border-inline: var(--dsh-sidebar-paint-inset) solid transparent;\n  background: transparent;\n  background-clip: padding-box;\n  cursor: pointer;\n  text-align: left;\n  color: var(--dsw-alias-label-primary);\n}\n@media (hover: hover) {\n  .Rows_searchResultRow:hover {\n    background-color: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n.Rows_searchResultRow.Rows_selected {\n  background-color: var(--dsw-alias-interactive-bg-hover);\n}\n.Rows_searchResultHeading {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n}\n.Rows_searchResultTitle {\n  flex: 0 1 auto;\n  min-width: 0;\n  margin: 0 var(--dsh-sidebar-label-gap);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 14px;\n  line-height: 20px;\n}\n.Rows_searchResultMeta {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n  margin-left: calc(16px + var(--dsh-sidebar-label-gap));\n}\n.Rows_searchResultWorkspace,\n.Rows_searchResultSnippet {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 17px;\n}\n.Rows_searchResultWorkspace {\n  flex: none;\n  max-width: 40%;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_searchResultWorkspace:only-child {\n  max-width: 100%;\n}\n.Rows_searchResultSnippet {\n  flex: 1;\n  min-width: 0;\n  color: var(--dsw-alias-label-secondary);\n}\n.Rows_projectRow {\n  height: 32px;\n  align-items: center;\n  box-sizing: border-box;\n}\n.Rows_projectRow .Rows_rowActions {\n  height: 20px;\n}\n.Rows_sessionRow {\n  height: 32px;\n  gap: 0;\n}\n.Rows_sessionRow .Rows_title {\n  margin: 0 12px 0 var(--dsh-sidebar-label-gap);\n}\n.Rows_slot {\n  flex: none;\n  width: 16px;\n  height: 20px;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_visuallyHidden {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  overflow: hidden;\n  clip: rect(0 0 0 0);\n  white-space: nowrap;\n}\n.Rows_folderActive {\n  color: var(--dsw-alias-state-business-primary);\n}\n.Rows_projectRow .Rows_chevron {\n  display: none;\n}\n@media (hover: hover) {\n  .Rows_projectRow:hover .Rows_chevron {\n    display: inline-flex;\n  }\n  .Rows_projectRow:hover .Rows_folder {\n    display: none;\n  }\n}\n.Rows_arrow {\n  transition: transform 150ms var(--ds-ease-in-out);\n}\n.Rows_arrowOpen {\n  transform: rotate(90deg);\n}\n.Rows_projectText {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n.Rows_title {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 14px;\n  line-height: 20px;\n}\n.Rows_renameInput {\n  min-width: 0;\n  font-size: 14px;\n  line-height: 20px;\n  padding: 0 2px;\n  border: 0.5px solid var(--dsw-alias-border-l4);\n  border-radius: var(--dsw-radius-sm);\n  background: var(--dsw-alias-button-elevated-fill);\n  color: inherit;\n  outline: none;\n}\n.Rows_sessionRow .Rows_title {\n  flex: 1;\n}\n.Rows_meta {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_time {\n  flex: none;\n  font-size: 10px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n  margin-inline-end: -1px;\n}\n.Rows_pinIndicator {\n  display: inline-flex;\n  flex: none;\n  width: 16px;\n  height: 20px;\n  align-items: center;\n  justify-content: center;\n  margin-left: 6px;\n  color: var(--dsw-alias-label-caption);\n}\n.Rows_sessionRow.Rows_archived .Rows_title,\n.Rows_searchResultRow.Rows_archived .Rows_searchResultTitle,\n.Rows_searchResultRow.Rows_archived .Rows_searchResultWorkspace,\n.Rows_searchResultRow.Rows_archived .Rows_searchResultSnippet {\n  color: var(--dsw-alias-label-caption);\n}\n.Rows_dot {\n  flex: none;\n}\n.Rows_rowActions {\n  flex: none;\n  display: none;\n  align-items: center;\n  gap: 12px;\n}\n.Rows_sessionRow .Rows_rowActions {\n  margin-left: 1px;\n}\n@media (hover: hover) {\n  .Rows_projectRow:hover .Rows_rowActions,\n  .Rows_searchResultRow:hover .Rows_rowActions {\n    display: inline-flex;\n  }\n}\n.Rows_projectRow.Rows_menuOpen .Rows_rowActions {\n  display: inline-flex;\n}\n.Rows_rowQuickActions {\n  display: contents;\n}\n.Rows_searchResultHeading .Rows_rowActions {\n  margin-left: auto;\n}\n.Rows_rowResting {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_rowResting .Rows_pinIndicator {\n  margin-left: 0;\n}\n@media (hover: hover) {\n  .Rows_sessionRow:hover {\n    background-color: var(--dsw-alias-interactive-bg-hover);\n  }\n  .Rows_sessionRow:hover .Rows_rowActions,\n  .Rows_sessionRow.Rows_menuOpen .Rows_rowActions,\n  html[data-input-modality=keyboard] .Rows_sessionRow:focus-within .Rows_rowActions {\n    display: inline-flex;\n  }\n  .Rows_sessionRow:hover .Rows_rowResting,\n  .Rows_sessionRow.Rows_menuOpen .Rows_rowResting,\n  html[data-input-modality=keyboard] .Rows_sessionRow:focus-within .Rows_rowResting {\n    display: none;\n  }\n  .Rows_sessionRow:hover .Rows_title,\n  .Rows_sessionRow.Rows_menuOpen .Rows_title {\n    text-overflow: clip;\n  }\n}\n@media (hover: none) {\n  .Rows_projectRow .Rows_rowActions,\n  .Rows_searchResultRow .Rows_rowActions,\n  .Rows_sessionRow .Rows_rowActions {\n    display: inline-flex;\n  }\n  .Rows_sessionRow .Rows_timestamp,\n  .Rows_sessionRow:has(.Rows_pinnedAction) .Rows_pinIndicator,\n  .Rows_projectRow[aria-expanded=false] .Rows_rowActions {\n    display: none;\n  }\n  .Rows_sessionRow .Rows_rowQuickActions > [data-slot] > *,\n  .Rows_sessionRow .Rows_rowQuickActions > [data-slot] > [data-slot-item] > * {\n    display: var(--workspace-touch-action-display, none);\n  }\n  .Rows_sessionRow .Rows_pinnedAction {\n    --workspace-touch-action-display: inline-flex;\n    order: -1;\n  }\n}\n.Rows_projectRow.Rows_menuOpen,\n.Rows_sessionRow.Rows_menuOpen {\n  background-color: var(--dsw-alias-interactive-bg-hover);\n}\n.Rows_sessionRow.Rows_dropBefore,\n.Rows_sessionRow.Rows_dropAfter {\n  position: relative;\n}\n.Rows_sessionRow.Rows_dropBefore::before,\n.Rows_sessionRow.Rows_dropAfter::after {\n  content: \"\";\n  position: absolute;\n  z-index: 1;\n  left: calc(-1 * var(--dsh-sidebar-paint-inset));\n  right: calc(4px - var(--dsh-sidebar-paint-inset));\n  height: 12px;\n  background:\n    linear-gradient(\n      55deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 0 / 5px 7px no-repeat,\n    linear-gradient(\n      125deg,\n      transparent calc(50% - 1px),\n      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),\n      transparent calc(50% + 1px)) 0 5px / 5px 7px no-repeat,\n    linear-gradient(var(--dsw-alias-state-business-primary) 0 0) 4px 5px / calc(100% - 4px) 2px no-repeat;\n  pointer-events: none;\n}\n.Rows_sessionRow.Rows_dropBefore::before {\n  top: -7px;\n}\n.Rows_sessionRow.Rows_dropAfter::after {\n  bottom: -7px;\n}\n.Rows_hoverContent {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.Rows_hoverTitle {\n  font-size: 14px;\n  line-height: 20px;\n  color: var(--dsw-alias-hovercard-label-primary);\n  overflow-wrap: break-word;\n}\n.Rows_hoverPath {\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-hovercard-label-secondary);\n  word-break: break-all;\n}\n.Rows_hoverTime {\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-hovercard-label-secondary);\n}\n.Rows_hoverStatus {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 12px;\n  line-height: 20px;\n  color: var(--dsw-alias-hovercard-label-tertiary);\n}\n.Rows_hoverArchived svg {\n  flex-shrink: 0;\n  margin: 0 -4px;\n}\n.Rows_iconButton {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  margin: -4px;\n  border: none;\n  border-radius: var(--dsw-radius-xs);\n  padding: 0;\n  background: transparent;\n  cursor: pointer;\n  color: var(--dsw-alias-label-tertiary);\n}\n.Rows_iconButton > svg {\n  width: 14px;\n  height: 14px;\n}\n.Rows_iconButton:focus-visible {\n  outline-offset: -2px;\n}\n@media (hover: hover) {\n  .Rows_iconButton:hover {\n    color: var(--dsw-alias-label-primary);\n  }\n}\n.Rows_chevron {\n  color: var(--dsw-alias-label-caption);\n}\n@media (prefers-reduced-motion: reduce) {\n  .Rows_arrow {\n    animation: none;\n    transition: none;\n  }\n}\n\n/* src/browser/client/WorkspacePicker.module.css */\n.WorkspacePicker_modalAction {\n  min-width: 72px;\n}\n.WorkspacePicker_modalError,\n.WorkspacePicker_menuStatus {\n  margin-top: 8px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.WorkspacePicker_modalError {\n  color: var(--dsw-alias-state-error-primary);\n}\n.WorkspacePicker_menuStatus,\n.WorkspacePicker_pathSuffix {\n  color: var(--dsw-alias-label-secondary);\n}\n.WorkspacePicker_disambiguated {\n  display: flex;\n  gap: 4px;\n  min-width: 0;\n}\n.WorkspacePicker_title,\n.WorkspacePicker_pathSuffix {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.WorkspacePicker_pathSuffix {\n  flex: none;\n  max-width: 75%;\n}\n\n/* B-dsh Workspace Enhancer — styles for the pieces it adds.\n   Every class starts with `bwe-`; colours come only from DSH theme tokens. */\n\n/* ---- Section fold ------------------------------------------------- */\n.bwe-sectionFold {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  border: none;\n  background: transparent;\n  padding: 0 4px 0 0;\n  margin: 0;\n  font: inherit;\n  color: inherit;\n  cursor: pointer;\n  border-radius: var(--dsw-radius-sm);\n}\n.bwe-sectionFold > span {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.bwe-sectionFold:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n@media (hover: hover) {\n  .bwe-sectionFold:hover { color: var(--dsw-alias-label-secondary); }\n}\n.bwe-sectionArrow {\n  flex: none;\n  width: 10px;\n  height: 10px;\n  transition: transform 150ms ease-in-out;\n}\n.bwe-sectionArrowOpen { transform: rotate(90deg); }\n\n/* ---- Git chip ----------------------------------------------------- */\n.bwe-badge {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 18px;\n  padding: 0 5px;\n  margin-inline-start: 2px;\n  border: none;\n  border-radius: 9px;\n  background: transparent;\n  font: inherit;\n  font-size: 11px;\n  line-height: 18px;\n  font-variant-numeric: tabular-nums;\n  cursor: pointer;\n  color: var(--dsw-alias-label-secondary);\n}\n.bwe-badgeStatic { cursor: default; }\n.bwe-badge:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 0; }\n@media (hover: hover) {\n  .bwe-badge:not(.bwe-badgeStatic):hover {\n    background: var(--dsw-alias-bg-layer-2);\n  }\n}\n.bwe-token { display: inline-flex; align-items: center; gap: 1px; }\n.bwe-count { opacity: 0.7; }\n\n.bwe-tone-ok { color: var(--dsw-alias-state-success-primary); }\n.bwe-tone-info { color: var(--dsw-alias-brand-primary); }\n.bwe-tone-warn { color: var(--dsw-alias-state-warn-primary); }\n.bwe-tone-bad { color: var(--dsw-alias-state-error-primary); }\n.bwe-tone-quiet { color: var(--dsw-alias-label-secondary); }\n/* An all-clear chip stays quiet until you look for it. */\n.bwe-tone-ok.bwe-badge { opacity: 0.75; }\n\n.bwe-spin { animation: bwe-spin 0.9s linear infinite; }\n@keyframes bwe-spin { to { transform: rotate(360deg); } }\n@media (prefers-reduced-motion: reduce) { .bwe-spin { animation: none; } }\n\n/* ---- Folder rows -------------------------------------------------- */\n.bwe-folderIcon { color: var(--dsw-alias-label-secondary); }\n.bwe-folderTitle { font-weight: 500; }\n.bwe-folderCount {\n  flex: none;\n  font-size: 11px;\n  color: var(--dsw-alias-label-secondary);\n  font-variant-numeric: tabular-nums;\n}\n.bwe-dropTarget {\n  background-color: var(--dsw-alias-bg-layer-2);\n  box-shadow: inset 0 0 0 1px var(--dsw-alias-brand-primary);\n}\n\n/* ---- Dialogs ------------------------------------------------------ */\n.bwe-input {\n  width: 100%;\n  box-sizing: border-box;\n  padding: 8px 10px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-base);\n  color: var(--dsw-alias-label-primary);\n  font: inherit;\n  font-size: 14px;\n  line-height: 20px;\n}\n.bwe-input:focus { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -1px; }\n.bwe-textarea { resize: vertical; min-height: 64px; }\n.bwe-commit { display: flex; flex-direction: column; gap: 10px; }\n.bwe-files {\n  list-style: none;\n  margin: 0;\n  padding: 6px 8px;\n  max-height: 180px;\n  overflow: auto;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-layer-1);\n  font-size: 12px;\n  line-height: 20px;\n}\n.bwe-file { display: flex; gap: 8px; min-width: 0; }\n.bwe-fileKind {\n  flex: none;\n  width: 14px;\n  text-align: center;\n  font-weight: 600;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwe-kind-modified, .bwe-kind-renamed { color: var(--dsw-alias-state-warn-primary); }\n.bwe-kind-added, .bwe-kind-untracked { color: var(--dsw-alias-state-success-primary); }\n.bwe-kind-deleted, .bwe-kind-conflict { color: var(--dsw-alias-state-error-primary); }\n.bwe-filePath {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwe-muted { color: var(--dsw-alias-label-secondary); font-size: 13px; }\n.bwe-error { color: var(--dsw-alias-state-error-primary); font-size: 13px; }\n.bwe-output {\n  margin: 0;\n  max-height: 320px;\n  overflow: auto;\n  white-space: pre-wrap;\n  word-break: break-word;\n  font-size: 12px;\n  line-height: 18px;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n  color: var(--dsw-alias-label-primary);\n}\n.bwe-danger { color: var(--dsw-alias-state-error-primary); }\n\n/* ---- Menu glyphs -------------------------------------------------- */\n.bwe-menuIcon { display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; }\n\n/* ---- Session header chip ----------------------------------------- */\n.bwe-headerChip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 24px;\n  padding: 0 7px;\n  border: none;\n  border-radius: var(--dsw-radius-sm);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font: inherit;\n  font-size: 12px;\n  font-variant-numeric: tabular-nums;\n  cursor: pointer;\n}\n.bwe-headerChip .bwe-token { gap: 2px; }\n@media (hover: hover) { .bwe-headerChip:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); } }\n.bwe-headerChip:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n\n/* ---- Right-sidebar Git page -------------------------------------- */\n.bwe-panel {\n  height: 100%;\n  overflow: auto;\n  box-sizing: border-box;\n  padding: 10px 12px 16px;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n}\n.bwe-pPath {\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  direction: rtl;\n  text-align: left;\n  margin-bottom: 8px;\n}\n.bwe-pTabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }\n.bwe-pTab {\n  display: inline-flex; align-items: center; gap: 4px;\n  height: 26px; padding: 0 8px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font: inherit; font-size: 12px; cursor: pointer;\n}\n.bwe-pTabOn { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-1); }\n.bwe-pTab .bwe-badge { padding: 0; height: auto; }\n.bwe-pRepo { display: flex; flex-direction: column; gap: 8px; }\n.bwe-pRepoHead {\n  display: flex; flex-direction: column; gap: 6px;\n  padding: 10px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-layer-1);\n}\n.bwe-pRepoTitle { display: flex; align-items: center; gap: 8px; min-width: 0; }\n.bwe-pRepoName { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwe-pBranch {\n  flex: none;\n  font-size: 11px; line-height: 18px; padding: 0 6px;\n  border-radius: 9px;\n  background: var(--dsw-alias-bg-layer-2);\n  color: var(--dsw-alias-label-secondary);\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwe-pStatus { color: var(--dsw-alias-label-secondary); font-size: 12px; }\n.bwe-pActions { display: flex; flex-wrap: wrap; gap: 6px; }\n.bwe-pBtn {\n  height: 28px; padding: 0 10px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-base);\n  color: var(--dsw-alias-label-primary);\n  font: inherit; font-size: 12px; cursor: pointer;\n}\n.bwe-pBtn:disabled { opacity: 0.45; cursor: default; }\n.bwe-pBtnPrimary:not(:disabled) { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); }\n.bwe-pBtnQuiet { border-color: transparent; background: transparent; color: var(--dsw-alias-label-secondary); }\n@media (hover: hover) { .bwe-pBtn:not(:disabled):hover { background: var(--dsw-alias-bg-layer-2); } }\n.bwe-pBtn:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n.bwe-pEmpty { color: var(--dsw-alias-label-secondary); padding: 8px 2px; }\n.bwe-pGroupHead {\n  font-size: 11px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase;\n  color: var(--dsw-alias-label-secondary);\n  padding: 6px 2px 2px;\n}\n.bwe-pGroupCount { font-weight: 400; margin-left: 4px; }\n.bwe-pFiles { list-style: none; margin: 0; padding: 0; }\n.bwe-pFileRow { display: flex; align-items: center; border-radius: var(--dsw-radius-sm); }\n@media (hover: hover) { .bwe-pFileRow:hover { background: var(--dsw-alias-bg-layer-2); } }\n.bwe-pFileRowOpen { background: var(--dsw-alias-bg-layer-1); }\n.bwe-pFileMain {\n  flex: 1; min-width: 0;\n  display: flex; align-items: baseline; gap: 6px;\n  height: 26px; padding: 0 4px;\n  border: none; background: transparent; color: inherit;\n  font: inherit; font-size: 13px; text-align: left; cursor: pointer;\n}\n.bwe-pFileMain:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n.bwe-pFileName { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwe-pFileDir { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--dsw-alias-label-secondary); }\n.bwe-pIcon {\n  flex: none; width: 24px; height: 24px;\n  display: inline-flex; align-items: center; justify-content: center;\n  border: none; border-radius: var(--dsw-radius-sm); background: transparent;\n  color: var(--dsw-alias-label-secondary); cursor: pointer;\n}\n@media (hover: hover) { .bwe-pIcon:hover { color: var(--dsw-alias-label-primary); } }\n.bwe-diff {\n  margin: 2px 0 8px 22px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-sm);\n  overflow: auto;\n  max-height: 360px;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n  font-size: 11.5px;\n  line-height: 17px;\n}\n.bwe-diffLine { white-space: pre; padding: 0 8px; min-width: max-content; }\n.bwe-diffAdd { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent); }\n.bwe-diffDel { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent); }\n.bwe-diffHunk { color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-1); }\n.bwe-diffNote { margin: 2px 0 8px 22px; font-size: 12px; color: var(--dsw-alias-label-secondary); }\n.bwe-pFoot { font-size: 11px; color: var(--dsw-alias-label-secondary); padding-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n/* ---- \"This computer vs GitHub\" ------------------------------------\n   blue = GitHub (online, read-only here)   amber = this computer (local)\n   green / red = lines added / removed, going from old to new            */\n.bwe-sideOnlineText { color: var(--dsw-alias-brand-primary); }\n.bwe-sideLocalText { color: var(--dsw-alias-state-warn-primary); }\n.bwe-sideBothText { color: var(--dsw-alias-label-primary); }\n.bwe-sideTag {\n  display: inline-block; flex: none;\n  font-size: 11px; line-height: 18px; font-weight: 600; padding: 0 7px; border-radius: 9px;\n}\n.bwe-sideOnline { color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent); }\n.bwe-sideLocal { color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 16%, transparent); }\n\n.bwe-pointed {\n  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;\n  margin-bottom: 8px; padding: 6px 8px; font-size: 12px;\n  border: 1px solid var(--dsw-alias-brand-primary); border-radius: var(--dsw-radius-md);\n  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);\n}\n\n.bwe-cmp { display: flex; flex-direction: column; gap: 8px; min-width: 0; }\n.bwe-cmpTop { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }\n.bwe-seg { display: inline-flex; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); overflow: hidden; max-width: 100%; }\n.bwe-segBtn {\n  height: 26px; padding: 0 9px; border: none; border-inline-start: 1px solid var(--dsw-alias-border-l1);\n  background: transparent; color: var(--dsw-alias-label-secondary);\n  font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap;\n}\n.bwe-segBtn:first-child { border-inline-start: none; }\n.bwe-segOn { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font-weight: 600; }\n@media (hover: hover) { .bwe-segBtn:not(.bwe-segOn):hover { background: var(--dsw-alias-bg-layer-1); } }\n.bwe-segBtn:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n\n.bwe-banner { display: flex; flex-direction: column; gap: 4px; }\n.bwe-bannerRow {\n  display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 6px 8px;\n  border-radius: var(--dsw-radius-md); border-inline-start: 4px solid; font-size: 12px; line-height: 18px;\n}\n.bwe-bannerOnline { border-color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, transparent); }\n.bwe-bannerLocal { border-color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 10%, transparent); }\n.bwe-bannerWho { flex: none; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.03em; min-width: 78px; }\n.bwe-bannerOnline .bwe-bannerWho { color: var(--dsw-alias-brand-primary); }\n.bwe-bannerLocal .bwe-bannerWho { color: var(--dsw-alias-state-warn-primary); }\n.bwe-bannerRef { flex: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwe-bannerInfo { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-secondary); }\n.bwe-bannerDirty { color: var(--dsw-alias-state-warn-primary); font-weight: 600; }\n.bwe-bannerCounts { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; padding: 0 2px; }\n\n.bwe-note {\n  font-size: 12px; padding: 5px 8px; border-radius: var(--dsw-radius-sm);\n  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary);\n}\n.bwe-noteOnline { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, transparent); color: var(--dsw-alias-label-primary); }\n.bwe-sumLine { font-size: 13px; }\n.bwe-numAdd { color: var(--dsw-alias-state-success-primary); font-variant-numeric: tabular-nums; }\n.bwe-numDel { color: var(--dsw-alias-state-error-primary); font-variant-numeric: tabular-nums; }\n.bwe-num { color: var(--dsw-alias-label-secondary); font-size: 11px; }\n.bwe-filters { display: flex; }\n.bwe-treeBar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }\n.bwe-search {\n  flex: 1; min-width: 90px; height: 26px; box-sizing: border-box; padding: 0 8px;\n  border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px;\n}\n.bwe-search:focus { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -1px; }\n.bwe-check { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--dsw-alias-label-secondary); cursor: pointer; }\n.bwe-check input { margin: 0; }\n.bwe-keyLine { font-size: 11px; color: var(--dsw-alias-label-secondary); }\n\n/* tree */\n.bwe-tree {\n  list-style: none; margin: 0; padding: 2px;\n  max-height: 36vh; overflow: auto;\n  border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-md);\n}\n.bwe-tRow { display: flex; align-items: center; border-radius: var(--dsw-radius-sm); }\n@media (hover: hover) { .bwe-tRow:hover { background: var(--dsw-alias-bg-layer-2); } }\n.bwe-tRowOn, .bwe-tRowOn:hover { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent); }\n.bwe-tQuiet .bwe-tName { color: var(--dsw-alias-label-secondary); }\n.bwe-tMain {\n  flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; height: 24px; padding-inline-end: 4px;\n  border: none; background: transparent; color: inherit; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer;\n}\n.bwe-tMain:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n.bwe-chev { flex: none; width: 10px; height: 10px; transition: transform 120ms ease-in-out; color: var(--dsw-alias-label-secondary); }\n.bwe-chevOpen { transform: rotate(90deg); }\n.bwe-folderGlyph { flex: none; width: 14px; text-align: center; font-size: 9px; color: var(--dsw-alias-label-secondary); }\n.bwe-st {\n  flex: none; width: 14px; height: 14px; line-height: 14px; text-align: center; border-radius: 3px;\n  font-size: 10px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n}\n.bwe-st-A { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, transparent); }\n.bwe-st-M { color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 16%, transparent); }\n.bwe-st-D { color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 16%, transparent); }\n.bwe-st-none { background: transparent; }\n.bwe-tName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwe-tDir { font-weight: 500; }\n.bwe-tCounts { margin-inline-start: auto; flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-variant-numeric: tabular-nums; }\n.bwe-dirtyDot { color: var(--dsw-alias-state-warn-primary); font-size: 9px; }\n.bwe-tOpen { flex: none; display: none; }\n@media (hover: hover) { .bwe-tRow:hover .bwe-tOpen { display: inline-flex; } }\n.bwe-tRow:focus-within .bwe-tOpen { display: inline-flex; }\n\n/* open-in menu */\n.bwe-openIn { display: inline-flex; }\n.bwe-menu {\n  position: fixed; z-index: 2000; min-width: 180px; padding: 4px;\n  border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-base); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);\n  display: flex; flex-direction: column;\n}\n.bwe-menuHead { padding: 4px 8px; font-size: 11px; color: var(--dsw-alias-label-secondary); }\n.bwe-menuItem {\n  text-align: left; height: 28px; padding: 0 8px; border: none; border-radius: var(--dsw-radius-sm);\n  background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; cursor: pointer;\n}\n@media (hover: hover) { .bwe-menuItem:hover { background: var(--dsw-alias-bg-layer-2); } }\n.bwe-menuItem:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n\n/* file inspector */\n.bwe-inspect { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-top: 4px; border-top: 2px solid var(--dsw-alias-border-l1); }\n.bwe-inspectHead { display: flex; align-items: center; gap: 6px; }\n.bwe-inspectName { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwe-inspectBtns { flex: none; display: inline-flex; gap: 2px; }\n.bwe-inspectBar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }\n.bwe-legend { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }\n.bwe-legendOld, .bwe-legendNew { padding: 1px 8px; border-radius: var(--dsw-radius-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwe-legendOld { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }\n.bwe-legendNew { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); }\n.bwe-legendOld b { color: var(--dsw-alias-state-error-primary); }\n.bwe-legendNew b { color: var(--dsw-alias-state-success-primary); }\n.bwe-viewing {\n  display: flex; align-items: center; gap: 8px; padding: 5px 8px; font-size: 12px; border-radius: var(--dsw-radius-sm); border-inline-start: 4px solid;\n}\n.bwe-viewingOnline { border-color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent); }\n.bwe-viewingLocal { border-color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 11%, transparent); }\n\n/* diff tables */\n.bwe-dTable {\n  border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-sm);\n  overflow: auto; max-height: 55vh;\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; line-height: 17px;\n}\n.bwe-dRow { display: flex; min-width: max-content; }\n.bwe-dNo {\n  flex: none; width: 38px; padding: 0 5px; text-align: right; user-select: none;\n  color: var(--dsw-alias-label-secondary); opacity: 0.8; font-variant-numeric: tabular-nums;\n}\n.bwe-dSign { flex: none; width: 14px; text-align: center; user-select: none; font-weight: 700; }\n.bwe-dText { white-space: pre; padding-inline-end: 8px; }\n.bwe-dAdd { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 15%, transparent); }\n.bwe-dDel { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 15%, transparent); }\n.bwe-dAdd .bwe-dSign { color: var(--dsw-alias-state-success-primary); }\n.bwe-dDel .bwe-dSign { color: var(--dsw-alias-state-error-primary); }\n.bwe-dAdd .bwe-dNo { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); }\n.bwe-dDel .bwe-dNo { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }\n.bwe-markAdd { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 42%, transparent); color: inherit; border-radius: 2px; }\n.bwe-markDel { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 42%, transparent); color: inherit; border-radius: 2px; }\n.bwe-dHunk { min-width: max-content; padding: 1px 8px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-1); }\n.bwe-dSplit .bwe-dPair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }\n.bwe-dSplit .bwe-dHunk { min-width: 0; }\n.bwe-dHalf { display: flex; min-width: 0; border-inline-start: 1px solid var(--dsw-alias-border-l1); }\n.bwe-dHalf:first-child { border-inline-start: none; }\n.bwe-dSplit .bwe-dText { white-space: pre-wrap; word-break: break-all; min-width: 0; flex: 1; }\n.bwe-dEmpty { background: var(--dsw-alias-bg-layer-1); }\n.bwe-cmpLoading { padding: 12px 2px; }\n\n/* foldable sections */\n.bwe-foldHead {\n  display: flex; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; min-height: 28px; padding: 2px 6px;\n  border: none; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1);\n  color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer;\n}\n.bwe-foldHead:disabled { cursor: default; background: transparent; padding-inline-start: 2px; }\n@media (hover: hover) { .bwe-foldHead:not(:disabled):hover { background: var(--dsw-alias-bg-layer-2); } }\n.bwe-foldHead:focus-visible, .bwe-inspectToggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -2px; }\n.bwe-foldTitle { flex: 1; min-width: 0; }\n.bwe-foldHint { flex: none; font-size: 11px; color: var(--dsw-alias-label-secondary); }\n.bwe-inspectToggle {\n  flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 6px;\n  border: none; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1);\n  color: inherit; font: inherit; text-align: left; cursor: pointer;\n}\n@media (hover: hover) { .bwe-inspectToggle:hover { background: var(--dsw-alias-bg-layer-2); } }\n\n/* ---- GitHub = white card, light-grey stripe -------------------------\n   Always a white card with dark text (in every theme), edged by a light-grey\n   stripe. This computer stays amber. */\n.bwe-sideOnlineText { color: var(--dsw-alias-label-primary); font-weight: 600; }\n.bwe-sideOnline { background: #ffffff; color: #1f2328; box-shadow: inset 0 0 0 1px #d0d7de; }\n.bwe-bannerOnline,\n.bwe-viewingOnline,\n.bwe-noteOnline {\n  background: #ffffff;\n  color: #1f2328;\n  border-color: #d0d7de;\n  border-inline-start: 4px solid #d0d7de;\n  box-shadow: inset 0 0 0 1px #eaeef2;\n}\n.bwe-bannerOnline .bwe-bannerWho,\n.bwe-bannerOnline .bwe-bannerRef,\n.bwe-viewingOnline span { color: #1f2328; }\n.bwe-bannerOnline .bwe-bannerInfo { color: #57606a; }\n\n/* ---- Workspace overview (Conversation View + right sidebar) -------- */\n.bwe-ovRoot {\n  color: var(--dsw-alias-label-primary);\n  font-size: 13px;\n  line-height: 20px;\n  box-sizing: border-box;\n  min-width: 0;\n}\n.bwe-ovRootView { width: 100%; }\n.bwe-ovRootSidebar { height: 100%; overflow-y: auto; }\n.bwe-ovInner {\n  width: 100%;\n  box-sizing: border-box;\n  margin: 0 auto;\n  padding: 22px 24px 40px;\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n}\n.bwe-ovRootView .bwe-ovInner { max-width: 1120px; }\n.bwe-ovRootSidebar .bwe-ovInner { padding: 10px 12px 20px; gap: 12px; }\n\n.bwe-ovHero { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }\n.bwe-ovHeroMain { min-width: 0; }\n.bwe-ovEyebrow {\n  margin-bottom: 2px;\n  font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;\n  color: var(--dsw-alias-label-tertiary);\n}\n.bwe-ovTitle {\n  margin: 0;\n  font-size: 22px; line-height: 28px; font-weight: 650; letter-spacing: -0.01em;\n  overflow-wrap: anywhere;\n}\n.bwe-ovRootSidebar .bwe-ovTitle { font-size: 17px; line-height: 24px; }\n.bwe-ovPath {\n  margin-top: 2px;\n  font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary);\n  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;\n}\n.bwe-ovHeroActions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }\n\n.bwe-ovGrid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));\n  gap: 14px;\n  align-items: start;\n}\n.bwe-ovRootSidebar .bwe-ovGrid { grid-template-columns: minmax(0, 1fr); gap: 12px; }\n\n.bwe-ovCard {\n  min-width: 0;\n  display: flex; flex-direction: column; gap: 10px;\n  padding: 14px 16px 16px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-layer-1);\n}\n.bwe-ovRootSidebar .bwe-ovCard { padding: 11px 12px 12px; gap: 8px; background: transparent; }\n.bwe-ovCardHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }\n.bwe-ovHeading { display: flex; align-items: center; gap: 6px; min-width: 0; }\n.bwe-ovGlyph { display: inline-flex; min-width: 18px; justify-content: center; color: var(--dsw-alias-label-secondary); }\n.bwe-ovH2 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 650; }\n.bwe-ovH3 {\n  margin: 4px 0 0;\n  font-size: 11px; line-height: 16px; font-weight: 650; letter-spacing: 0.03em; text-transform: uppercase;\n  color: var(--dsw-alias-label-secondary);\n}\n.bwe-ovPill {\n  flex: none; font-size: 11px; line-height: 18px; padding: 0 7px; border-radius: 9px;\n  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); white-space: nowrap;\n}\n.bwe-ovBody { display: flex; flex-direction: column; gap: 8px; min-width: 0; }\n.bwe-ovHint { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 17px; }\n.bwe-ovQuiet { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.bwe-ovNotice {\n  padding: 6px 8px; border-radius: var(--dsw-radius-sm);\n  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary);\n  font-size: 12px; line-height: 18px;\n}\n.bwe-ovError { color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }\n.bwe-ovErrorBlock { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }\n\n.bwe-ovRepos { display: flex; flex-direction: column; gap: 8px; }\n.bwe-ovRepo {\n  display: flex; flex-direction: column; gap: 5px;\n  padding: 10px 11px;\n  border: 1px solid var(--dsw-alias-border-l1);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-base);\n}\n.bwe-ovRootSidebar .bwe-ovRepo { padding: 8px 9px; }\n.bwe-ovRepoTop { display: flex; align-items: center; gap: 6px; min-width: 0; }\n.bwe-ovRepoName { flex: 0 1 auto; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwe-ovRepoTop .bwe-badge { flex: none; }\n.bwe-ovRepoStatus { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 17px; }\n.bwe-ovCounts { color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }\n.bwe-ovRepoActions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }\n\n.bwe-ovList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }\n.bwe-ovList > li + li { border-top: 1px solid var(--dsw-alias-border-l1); }\n.bwe-ovRow { display: flex; align-items: center; gap: 8px; min-height: 28px; min-width: 0; }\n.bwe-ovList > li.bwe-ovRow { padding: 3px 0; }\n.bwe-ovServer { padding: 4px 0; min-width: 0; }\n.bwe-ovServer .bwe-ovRow { min-height: 24px; }\n.bwe-ovName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.bwe-ovTransport {\n  flex: none; font-size: 11px; line-height: 18px; padding: 0 6px; border-radius: 9px;\n  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); white-space: nowrap;\n}\n.bwe-ovState {\n  flex: none; display: inline-flex; align-items: center; gap: 5px;\n  height: 20px; padding: 0 7px; border-radius: 10px;\n  font-size: 11px; line-height: 18px; font-weight: 600; white-space: nowrap;\n  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary);\n}\n.bwe-ovState::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\n.bwe-ovStateOn { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); }\n.bwe-ovStateOff { color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2); }\n.bwe-ovStateFailed { color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }\n.bwe-ovStateMuted { color: var(--dsw-alias-label-tertiary); background: transparent; border: 1px dashed var(--dsw-alias-border-l2); }\n.bwe-ovStateMuted::before { opacity: 0.55; }\n\n/* ---- Session roll-up dots on folders, workspaces and the section title ----\n   The dot is the same one a session row shows (amber = waiting for you, red = failed,\n   green = finished and not viewed, spinner = running), on the corner of the folder icon. */\n.bwe-slotHost { position: relative; }\n.bwe-attn { display: inline-flex; align-items: center; gap: 3px; flex: none; }\n.bwe-attn-icon {\n  position: absolute;\n  top: -2px;\n  right: -4px;\n  line-height: 0;\n  border-radius: 50%;\n  box-shadow: 0 0 0 2px var(--dsw-specific-sidebar-fill, var(--dsw-alias-bg-base));\n  background: var(--dsw-specific-sidebar-fill, var(--dsw-alias-bg-base));\n}\n.bwe-attn-inline { margin-inline-start: 6px; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--dsw-alias-label-secondary); }\n.bwe-attn-inline[data-attention='warning'] { color: var(--dsw-alias-state-warn-primary); }\n.bwe-attn-inline[data-attention='error'] { color: var(--dsw-alias-state-error-primary); }\n.bwe-attn-inline[data-attention='done'] { color: var(--dsw-alias-state-success-primary); }\n.bwe-attnCount { line-height: 1; }\n\n/* ---- Plugins row: are the plugins up to date? ---- */\n.bwe-pmark { display: inline-flex; align-items: center; justify-content: center; gap: 2px; flex: none; margin-inline-start: 6px; line-height: 1; }\n.bwe-pmark-ok { color: var(--dsw-alias-state-success-primary); opacity: 0.85; }\n.bwe-pmark-update {\n  height: 16px; min-width: 16px; padding: 0 5px; box-sizing: border-box; border-radius: 8px;\n  font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;\n  color: #fff; background: var(--dsw-alias-brand-primary);\n}\n.bwe-pmark-unknown {\n  width: 14px; height: 14px; border-radius: 50%; font-size: 10px; font-weight: 700;\n  color: var(--dsw-alias-label-secondary); box-shadow: inset 0 0 0 1.5px currentColor;\n}\n.bwe-pmark-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dsw-alias-brand-primary); margin-inline-start: 0; }\n\n/* ---- Plugins page: Versions tab and version tag ---- */\n.bwe-pv { padding: 4px 2px 16px; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-primary); }\n.bwe-pvHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }\n.bwe-pvHeadline { font-weight: 600; }\n.bwe-pvWhen { font-weight: 400; color: var(--dsw-alias-label-secondary); }\n.bwe-pvTable { width: 100%; border-collapse: collapse; }\n.bwe-pvTable th {\n  text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase;\n  color: var(--dsw-alias-label-secondary); padding: 6px 10px; border-bottom: 1px solid var(--dsw-alias-border-l1);\n}\n.bwe-pvTable td { padding: 8px 10px; vertical-align: top; border-bottom: 1px solid var(--dsw-alias-border-l1); }\n.bwe-pvRowUpdate { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, transparent); }\n.bwe-pvName {\n  border: none; background: transparent; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; text-align: left;\n}\n@media (hover: hover) { .bwe-pvName:hover { text-decoration: underline; } }\n.bwe-pvName:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }\n.bwe-pvPkg { font-size: 11px; color: var(--dsw-alias-label-secondary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }\n.bwe-pvVer { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }\n.bwe-pvNewer { color: var(--dsw-alias-brand-primary); font-weight: 600; }\n.bwe-pvChip, .bwe-pvBadge { display: inline-block; font-size: 11px; line-height: 18px; padding: 0 8px; border-radius: 9px; white-space: nowrap; }\n.bwe-pvChip-update, .bwe-pvBadge-update { color: #fff; background: var(--dsw-alias-brand-primary); }\n.bwe-pvChip-current, .bwe-pvBadge-ok { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent); }\n.bwe-pvChip-unknown { color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 14%, transparent); }\n.bwe-pvChip-untracked { color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2); }\n.bwe-pvBadge { margin-inline-start: 6px; }\n.bwe-pvHow { margin-top: 16px; padding: 10px 12px; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); font-size: 12px; }\n.bwe-pvHowTitle { font-weight: 600; color: var(--dsw-alias-label-primary); margin-bottom: 2px; }\n.bwe-pvHow ul { margin: 0; padding-inline-start: 18px; }\n";
     document.head.appendChild(tag);
     return () => {
       tag.remove();
@@ -8077,6 +8224,18 @@ function apply(ctx) {
     console.warn("[b-dsh-workspace-enhancer] sidebar row seat unavailable", error);
   }
   try {
+    slots.inject("plugins.tab", () => slots.register(
+      { name: "plugins.tab", id: "b-enhancer-versions", label: () => tr("versions.tab") },
+      PluginsVersionsTab
+    ));
+    slots.inject("plugins.detail.badge", () => slots.register(
+      { name: "plugins.detail.badge", id: "b-enhancer.version-badge" },
+      PluginVersionBadge
+    ));
+  } catch (error) {
+    console.warn("[b-dsh-workspace-enhancer] Plugins page seats unavailable", error);
+  }
+  try {
     slots.inject("conversation.session.header.utilities", () => slots.register(
       { name: "conversation.session.header.utilities", id: "b-enhancer.git-chip", order: 40 },
       SessionGitChip
@@ -8097,10 +8256,10 @@ function apply(ctx) {
     if (entry === void 0 || seated.has(entry)) return;
     const Shipped = entry.component;
     if (typeof Shipped !== "function") return;
-    const Organized = (props) => (0, import_react11.createElement)(
+    const Organized = (props) => (0, import_react12.createElement)(
       SeatBoundary,
-      { fallback: (0, import_react11.createElement)(Shipped, props) },
-      (0, import_react11.createElement)(WorkspaceBrowser, props)
+      { fallback: (0, import_react12.createElement)(Shipped, props) },
+      (0, import_react12.createElement)(WorkspaceBrowser, props)
     );
     seated.set(entry, Shipped);
     entry.component = Organized;
