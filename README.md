@@ -21,7 +21,7 @@ See [docs/DETAIL.md](docs/DETAIL.md) for the user guide.
 
 - `src/enhancer/` is our own code: git stores, menus, dialogs, the Git changes panel and the chip, and the Workspace overview (`overview.tsx`).
 - `src/client/index.tsx` registers everything through DSH 0.3.0 extension seats (`sidebarRightTabs`, `sidebar.right.pane.tab`, `conversation.session.header.utilities`, `contextMenus`, `shell.overlay`). When a seat is unavailable the feature is skipped with a console warning, never an error.
-- `upstream/dsh-client-ui-workspace@0.3.0-rc.2/` is the untouched copy of DSH's own workspace list that `src/browser/` was ported from, kept so a DSH update can be compared file by file.
+- `upstream/dsh-client-ui-workspace@0.3.0-rc.3/` is the untouched copy of DSH's own workspace list that `src/browser/` was ported from, kept so a DSH update can be compared file by file.
 
 ## Develop
 
