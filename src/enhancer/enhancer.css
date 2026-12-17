@@ -671,3 +671,11 @@
 .bwe-pvHow { margin-top: 16px; padding: 10px 12px; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .bwe-pvHowTitle { font-weight: 600; color: var(--dsw-alias-label-primary); margin-bottom: 2px; }
 .bwe-pvHow ul { margin: 0; padding-inline-start: 18px; }
+
+/* Updates tab: the Update buttons */
+.bwe-pvHeadBtns { display: flex; gap: 8px; flex: none; }
+.bwe-pvBusy { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.bwe-pvBlock { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 220px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.bwe-pvOutcome { margin-top: 4px; font-size: 12px; line-height: 17px; max-width: 360px; }
+.bwe-pvOutcome-ok { color: var(--dsw-alias-state-success-primary); }
+.bwe-pvOutcome-bad { color: var(--dsw-alias-state-error-primary); }

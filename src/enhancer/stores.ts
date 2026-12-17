@@ -11,7 +11,7 @@
  * `useSyncExternalStore`, so a change re-renders only what reads it.
  */
 import { useSyncExternalStore } from 'react'
-import { api, type Folder, type PluginUpdatesPayload, type EnhancerState, type RepoStatus, type StatusPayload, type WorkspaceGit } from './api.ts'
+import { api, type Folder, type PluginUpdateOutcome, type PluginUpdatesPayload, type EnhancerState, type RepoStatus, type StatusPayload, type WorkspaceGit } from './api.ts'
 
 /* ------------------------------------------------------------------ */
 /* A minimal observable                                                */
@@ -486,4 +486,37 @@ export function startPluginUpdates(): () => void {
     clearInterval(timer)
     document.removeEventListener('visibilitychange', onVisible)
   }
+}
+
+/** The update being applied now (one at a time), and what each one that ran said. */
+export interface PluginUpdateRun {
+  /** The plugin being updated, or null. */
+  name: string | null
+  /** Package name → the outcome of its last update, shown beside its row. */
+  outcomes: Readonly<Record<string, PluginUpdateOutcome>>
+}
+export const pluginUpdateRun = observable<PluginUpdateRun>({ name: null, outcomes: {} })
+
+/** Apply one plugin's update, then check again so the list shows the new state. */
+export async function updatePlugin(name: string): Promise<PluginUpdateOutcome> {
+  const { [name]: _forgotten, ...rest } = pluginUpdateRun.get().outcomes
+  pluginUpdateRun.set({ name, outcomes: rest })
+  let outcome: PluginUpdateOutcome
+  try {
+    outcome = await api.pluginUpdate(name)
+  } catch (error) {
+    outcome = { ok: false, restartRequired: false, message: error instanceof Error ? error.message : String(error) }
+  }
+  pluginUpdateRun.set({ name: null, outcomes: { ...pluginUpdateRun.get().outcomes, [name]: outcome } })
+  await checkPluginUpdates(true)
+  return outcome
+}
+
+/** Apply several updates one after another; a failure does not stop the rest. */
+export async function updatePlugins(names: readonly string[]): Promise<void> {
+  for (const name of names) await updatePlugin(name)
+}
+
+export function forgetUpdateOutcomes(): void {
+  pluginUpdateRun.set({ name: pluginUpdateRun.get().name, outcomes: {} })
 }

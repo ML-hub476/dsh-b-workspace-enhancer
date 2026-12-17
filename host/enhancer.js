@@ -18,6 +18,7 @@
  *   GET  /file?repo=…&file=…&at=local|online   one file's whole text, from this computer or from GitHub
  *   GET  /tree?repo=…       every file, for the "all files" tree
  *   GET  /plugin-updates[?refresh=1]  is every installed plugin up to date? (registry, Git and linked plugins)
+ *   POST /plugin-update     { name } apply the update the last check found for one plugin
  *   GET  /apps              which apps can open a folder or file (Finder, VS Code, …)
  *   POST /open              { repo, file?, app, reveal? } open it in that app
  *   GET  /state             saved enhancer layout
@@ -92,7 +93,7 @@ export function normalizeConfig(config) {
  * @param {(app: string, path: string, opts: object) => Promise<{ ok: boolean, output: string }>} [options.opener] - starts another app (tests replace it).
  * @param {() => Array<{ id: string, label: string }>} [options.appList] - which apps to offer (tests replace it).
  * @param {() => any} [options.getPluginManager] - the Host plugin manager, when it runs (for the plugin update check).
- * @param {{ check: (o?: { force?: boolean }) => Promise<any> }} [options.updateChecker] - tests replace the update check.
+ * @param {{ check: (o?: { force?: boolean }) => Promise<any>, update: (name: unknown) => Promise<any> }} [options.updateChecker] - tests replace the update check.
  * @param {() => Promise<any>} [options.readConnectors] - reads the DSH Connectors summary (official bundles + custom MCP servers).
  */
 export function createEnhancer(options) {
@@ -586,6 +587,10 @@ export function createEnhancer(options) {
       }
       if (method === 'GET' && route === '/apps') return sendJson(response, 200, { apps: appList() })
       if (method === 'GET' && route === '/connectors') return sendJson(response, 200, await readConnectors())
+      if (method === 'POST' && route === '/plugin-update') {
+        const body = await readJsonBody(request)
+        return sendJson(response, 200, await updateChecker.update(body.name))
+      }
       if (method === 'GET' && route === '/plugin-updates') {
         return sendJson(response, 200, await updateChecker.check({ force: url.searchParams.get('refresh') === '1' }))
       }

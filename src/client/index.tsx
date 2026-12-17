@@ -17,7 +17,7 @@ import { registerMenus } from '../enhancer/menus.ts'
 import { en, followLocale, NS, runtime, tr, zh } from '../enhancer/runtime.ts'
 import { flushLayout, loadLayout, startPluginUpdates, startPolling } from '../enhancer/stores.ts'
 import { PLUGINS_PANEL_ID, PluginsUpdateMark } from '../enhancer/pluginmark.tsx'
-import { PluginsVersionsTab, PluginVersionBadge } from '../enhancer/pluginversions.tsx'
+import { PluginsUpdatesTab, PluginVersionBadge } from '../enhancer/pluginupdates.tsx'
 import { EnhancerDialogs } from '../enhancer/ui.tsx'
 import { GitGuideArt, GitPanelBody, PANEL_ID, PANEL_KIND, SessionGitChip } from '../enhancer/panel.tsx'
 import {
@@ -178,10 +178,10 @@ export function apply(ctx: Ctx): void {
     console.warn('[b-dsh-workspace-enhancer] sidebar row seat unavailable', error)
   }
 
-  // Plugins page: a Versions tab (installed / newest version of every plugin) and a tag on each plugin's own page.
+  // Plugins page: an Updates tab (installed / newest version of every plugin, with Update buttons) and a tag on each plugin's own page.
   try {
     slots.inject('plugins.tab', () => slots.register(
-      { name: 'plugins.tab', id: 'b-enhancer-versions', label: () => tr('versions.tab') }, PluginsVersionsTab,
+      { name: 'plugins.tab', id: 'b-enhancer-updates', label: () => tr('versions.tab') }, PluginsUpdatesTab,
     ))
     slots.inject('plugins.detail.badge', () => slots.register(
       { name: 'plugins.detail.badge', id: 'b-enhancer.version-badge' }, PluginVersionBadge,

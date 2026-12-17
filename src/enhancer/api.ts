@@ -195,10 +195,23 @@ export interface PluginUpdateItem {
   latest: string | null
   /** For a GitHub-installed plugin that moved on: the short commit it is now at. */
   latestCommit?: string
+  /** For an `update` item: whether the Update button can apply it. */
+  canUpdate?: boolean
+  /** When it cannot: `diverged` (the folder has commits GitHub lacks), `no-new-version` (new commits, same version number), `unknown-spec`. */
+  updateBlock?: 'diverged' | 'no-new-version' | 'unknown-spec'
   /** For a linked folder: commits GitHub has that it lacks. */
   behind?: number
   /** One English sentence; used for the reason a check failed. */
   detail: string
+}
+
+/** What happened when an update was applied. */
+export interface PluginUpdateOutcome {
+  ok: boolean
+  message: string
+  /** DSH or the plugin must be restarted or reloaded before the new code runs. */
+  restartRequired: boolean
+  output?: string
 }
 
 export interface PluginUpdatesPayload {
@@ -290,6 +303,7 @@ export const api = {
     request<{ repo: string; paths: string[]; truncated: boolean }>('GET', `/tree?repo=${encodeURIComponent(repo)}`, undefined, signal),
   pluginUpdates: (refresh = false, signal?: AbortSignal) =>
     request<PluginUpdatesPayload>('GET', `/plugin-updates${refresh ? '?refresh=1' : ''}`, undefined, signal),
+  pluginUpdate: (name: string) => request<PluginUpdateOutcome>('POST', '/plugin-update', { name }),
   apps: (signal?: AbortSignal) => request<{ apps: AppInfo[] }>('GET', '/apps', undefined, signal),
   connectors: (signal?: AbortSignal) => request<ConnectorSummary>('GET', '/connectors', undefined, signal),
   open: (repo: string, app: string, file?: string, reveal = false) =>

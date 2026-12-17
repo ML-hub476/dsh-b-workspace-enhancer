@@ -11,17 +11,23 @@
  * Plugins installed any other way are listed as `untracked`: they never count as "up to date"
  * or "outdated". Plugins shipped with DSH follow the DSH version and are not listed at all.
  *
- * Nothing here changes a plugin. The only write is `git fetch` in a linked plugin's own
- * repository, which updates its remote-tracking copy and nothing else.
+ * `check()` changes nothing. The only write is `git fetch` in a linked plugin's own repository, which
+ * updates its remote-tracking copy and nothing else.
  *
- *   createUpdateChecker({ pluginManager, ... }).check({ force })
+ * `update(name)` applies one update the check found, the way each kind is updated:
+ *   registry / git  DSH's own `updateBundle` (removes the old version, installs the new one, and puts the
+ *                   old one back if that fails);
+ *   link            `git pull --ff-only` in the plugin's folder (never a merge, never forced).
+ *
+ *   createUpdateChecker({ getPluginManager, ... }).check({ force })
+ *   createUpdateChecker({ getPluginManager, ... }).update(name)
  *
  * Every outside dependency is injectable so the tests need no network.
  */
 import { realpath } from 'node:fs/promises'
 import { relative, sep } from 'node:path'
 import { runGit } from './exec.js'
-import { fetchRepo, readRepoStatus } from './git.js'
+import { fetchRepo, pullRepo, readRepoStatus } from './git.js'
 
 /** A result younger than this is reused unless the caller forces a new check. */
 export const CACHE_MS = 20 * 60_000
@@ -40,6 +46,8 @@ const CONCURRENCY = 3
  * @property {'current'|'update'|'unknown'|'untracked'} state
  * @property {string | null} latest - the newest version known: the installed one when it is current, the newer one when there is one, null when it cannot be told.
  * @property {string} [latestCommit] - for a GitHub-installed plugin that has moved on: the short commit it is now at.
+ * @property {boolean} [canUpdate] - for `update` items: whether `update(name)` can apply it.
+ * @property {'diverged'|'no-new-version'|'unknown-spec'} [updateBlock] - when `canUpdate` is false, why.
  * @property {number} [behind] - for a linked plugin: how many commits GitHub has that this folder lacks.
  * @property {string} detail - one plain sentence.
  */
@@ -112,12 +120,61 @@ const realGit = {
     }
   },
   fetch: fetchRepo,
+  pull: pullRepo,
   status: readRepoStatus,
   /** The text of a file at the upstream commit, or null. */
   async showUpstream(repo, file) {
     const result = await runGit(['-C', repo, 'show', `@{u}:${file}`], { timeoutMs: SHOW_TIMEOUT_MS })
     return result.code === 0 ? result.stdout : null
   },
+}
+
+/**
+ * Whether `a` is a higher dotted version than `b` (`1.10.0` > `1.9.2`). A prerelease suffix is ignored,
+ * so a prerelease is never newer than its release.
+ * @param {string | null | undefined} a
+ * @param {string | null | undefined} b
+ */
+export function isNewerVersion(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false
+  const parts = (value) => value.split('-')[0].split('.').map((piece) => Number.parseInt(piece, 10) || 0)
+  const left = parts(a)
+  const right = parts(b)
+  for (let i = 0; i < Math.max(left.length, right.length); i += 1) {
+    const x = left[i] ?? 0
+    const y = right[i] ?? 0
+    if (x !== y) return x > y
+  }
+  return false
+}
+
+/**
+ * Turn DSH's `PluginUpdateResult` into one sentence for the user.
+ * @param {any} out
+ * @param {string} title
+ * @param {string} to
+ * @returns {{ ok: boolean, message: string, restartRequired: boolean, output?: string }}
+ */
+export function describeUpdateResult(out, title, to) {
+  const change = out?.result
+  const application = change?.application
+  if (application === 'applied' || application === 'overridden') {
+    return { ok: true, message: `Updated ${title} to ${out?.to ?? to}.`, restartRequired: false }
+  }
+  if (application === 'restart-required') {
+    return { ok: true, message: `Updated ${title} to ${out?.to ?? to}. Restart DSH to finish.`, restartRequired: true }
+  }
+  const restored = out?.restore !== undefined && out.restore?.application !== 'failed'
+  if (Array.isArray(change?.pendingBuilds) && change.pendingBuilds.length > 0) {
+    return { ok: false, restartRequired: false, message: `${title} needs your permission to run build scripts (${change.pendingBuilds.join(', ')}). Open its page and press Update there to approve them.` }
+  }
+  const diagnostic = change?.error?.diagnostic ?? (typeof change?.packageResult?.output === 'string' ? change.packageResult.output.trim().split('\n').slice(-3).join(' ') : '')
+  return {
+    ok: false,
+    restartRequired: false,
+    message: `Could not update ${title}${diagnostic === '' ? '' : `: ${diagnostic}`}${restored ? ' The old version was put back.' : ''}`,
+    ...(typeof change?.packageResult?.output === 'string' ? { output: change.packageResult.output } : {}),
+  }
 }
 
 /**
@@ -133,6 +190,9 @@ export function createUpdateChecker({ getPluginManager, now = Date.now, git = {}
   let cache = null
   /** @type {Promise<any> | null} */
   let inflight = null
+  /** What `update(name)` needs and the browser must not choose: the repo folder or the pinned spec. */
+  let secrets = new Map()
+  let updating = false
 
   /** One linked folder. */
   async function checkLink(bundle, base) {
@@ -157,7 +217,12 @@ export function createUpdateChecker({ getPluginManager, now = Date.now, git = {}
         if (typeof version === 'string' && version !== base.version) latest = version
       } catch { /* the upstream package.json is not readable: no version to show */ }
       const commits = status.behind === 1 ? '1 new commit' : `${status.behind} new commits`
-      return { ...base, state: 'update', latest, behind: status.behind, detail: `${commits} on GitHub${latest === null ? '' : ` (version ${latest})`}${note}` }
+      secrets.set(bundle.name, { repo: top })
+      return {
+        ...base, state: 'update', latest, behind: status.behind,
+        canUpdate: status.ahead === 0, ...(status.ahead === 0 ? {} : { updateBlock: 'diverged' }),
+        detail: `${commits} on GitHub${latest === null ? '' : ` (version ${latest})`}${note}`,
+      }
     }
     return { ...base, state: fetched.ok ? 'current' : 'unknown', latest: fetched.ok ? base.version : null, detail: fetched.ok ? 'Matches GitHub.' : `Could not reach GitHub${note}` }
   }
@@ -172,8 +237,12 @@ export function createUpdateChecker({ getPluginManager, now = Date.now, git = {}
       return { ...base, state: 'current', latest: base.version, detail: 'Matches the repository.' }
     }
     const version = await ops.remoteVersion(spec.url, head)
+    // DSH's update replaces one version with a newer one, so a new commit with the same version number cannot be applied this way.
+    const canUpdate = version !== null && isNewerVersion(version, base.version)
+    secrets.set(bundle.name, { spec: spec.url.startsWith('https://github.com/') ? `github:${spec.url.slice('https://github.com/'.length).replace(/\.git$/, '')}#${head}` : `git+${spec.url}#${head}` })
     return {
       ...base, state: 'update', latest: version, latestCommit: head.slice(0, 7),
+      canUpdate, ...(canUpdate ? {} : { updateBlock: 'no-new-version' }),
       detail: `The repository has moved on: now at ${head.slice(0, 7)}${version === null ? '' : ` (version ${version})`}, installed ${spec.commit.slice(0, 7)}.`,
     }
   }
@@ -189,11 +258,12 @@ export function createUpdateChecker({ getPluginManager, now = Date.now, git = {}
       return { ...base, state: 'unknown', latest: null, detail: `Could not check: ${list.reason ?? list.problem}` }
     }
     const candidate = pickCandidate(list)
-    if (candidate !== null) return { ...base, state: 'update', latest: candidate, detail: `Version ${candidate} is available.` }
+    if (candidate !== null) return { ...base, state: 'update', latest: candidate, canUpdate: true, detail: `Version ${candidate} is available.` }
     return { ...base, state: 'current', latest: base.version, detail: 'This is the newest version.' }
   }
 
   async function run() {
+    secrets = new Map()
     const pm = getPluginManager()
     if (pm === undefined || pm === null || typeof pm.listBundles !== 'function') {
       return { available: false, checkedAt: now(), tracked: 0, updates: 0, unknown: 0, items: [] }
@@ -232,16 +302,60 @@ export function createUpdateChecker({ getPluginManager, now = Date.now, git = {}
     }
   }
 
-  return {
-    /**
-     * @param {{ force?: boolean }} [options]
-     */
-    async check({ force = false } = {}) {
-      if (!force && cache !== null && now() - cache.at < CACHE_MS) return cache.value
-      if (inflight === null) {
-        inflight = run().then((value) => { cache = { at: now(), value }; return value }).finally(() => { inflight = null })
-      }
-      return inflight
-    },
+  /**
+   * @param {{ force?: boolean }} [options]
+   */
+  async function check({ force = false } = {}) {
+    if (!force && cache !== null && now() - cache.at < CACHE_MS) return cache.value
+    if (inflight === null) {
+      inflight = run().then((value) => { cache = { at: now(), value }; return value }).finally(() => { inflight = null })
+    }
+    return inflight
   }
+
+  /** @returns {{ ok: boolean, message: string, restartRequired: boolean, output?: string }} */
+  const refuse = (message) => ({ ok: false, restartRequired: false, message })
+
+  /**
+   * Apply the update the last check found for one plugin. The browser only names the plugin; the folder,
+   * the version and the commit come from the check, never from the request.
+   * @param {unknown} name - the package name.
+   */
+  async function update(name) {
+    if (typeof name !== 'string' || name === '') return refuse('Say which plugin to update.')
+    if (updating) return refuse('Another update is still running. Wait for it to finish.')
+    updating = true
+    try {
+      const current = await check()
+      const item = current.items.find((candidate) => candidate.name === name)
+      if (item === undefined || item.state !== 'update') return refuse(`${name} has no update to apply. Check again first.`)
+      if (item.canUpdate !== true) return refuse(`${item.title} cannot be updated from here.`)
+      const secret = secrets.get(name)
+      let result
+      if (item.kind === 'link') {
+        if (secret?.repo === undefined) return refuse('The plugin folder is not known. Check again first.')
+        const pulled = await ops.pull(secret.repo)
+        result = pulled.ok
+          ? { ok: true, restartRequired: true, message: `Updated ${item.title}: pulled the new commits from GitHub. Reload or restart DSH to run the new code.` }
+          : { ok: false, restartRequired: false, message: `Could not update ${item.title}: ${pulled.output || 'git pull failed'}`, output: pulled.output }
+      } else {
+        const pm = getPluginManager()
+        if (pm === undefined || pm === null || typeof pm.updateBundle !== 'function') return refuse('DSH\'s plugin manager is not running.')
+        if (item.latest === null) return refuse('The newest version is not known. Check again first.')
+        const options = item.kind === 'git' ? { spec: secret?.spec } : {}
+        if (item.kind === 'git' && typeof options.spec !== 'string') return refuse('The repository address is not known. Check again first.')
+        let out
+        try { out = await pm.updateBundle(name, item.latest, options) } catch (error) {
+          return refuse(`Could not update ${item.title}: ${error instanceof Error ? error.message : String(error)}`)
+        }
+        result = describeUpdateResult(out, item.title, item.latest)
+      }
+      cache = null // the next check starts fresh
+      return result
+    } finally {
+      updating = false
+    }
+  }
+
+  return { check, update }
 }
